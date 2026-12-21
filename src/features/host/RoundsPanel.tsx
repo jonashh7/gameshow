@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight, Clapperboard, Eye, EyeOff, Pause, Play, RotateCcw, Send } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link } from 'react-router'
 import { pointsFor, revealSteps, ROUND_KIND_LABEL, type Question, type Round } from '../../core/content'
@@ -57,7 +58,7 @@ export function RoundsPanel({ showId }: { showId: string }) {
         {rounds.map((r, i) => (
           <button
             key={r.id}
-            className={`btn shrink-0 ${r.id === round?.id ? 'btn-on' : 'btn-ghost'}`}
+            className={`btn tone c-cyan shrink-0 ${r.id === round?.id ? 'is-on' : ''}`}
             onClick={() => select(r.id, null)}
           >
             {i + 1}. {r.title || 'Uden navn'}
@@ -69,8 +70,8 @@ export function RoundsPanel({ showId }: { showId: string }) {
       {round && (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <button className="btn btn-ghost" disabled={!live.isLive} onClick={() => showRoundIntro(round)}>
-              Vis rundeintro
+            <button className="btn tone c-purple" disabled={!live.isLive} onClick={() => showRoundIntro(round)}>
+              <Clapperboard size={18} /> Vis rundeintro
             </button>
             <span className="text-sm text-white/50">
               {ROUND_KIND_LABEL[round.kind]} · {round.defaultPoints} point
@@ -120,12 +121,13 @@ function PreparedCard({ round, q, index }: { round: Round; q: Question; index: n
       <div className="mb-1 text-xs font-semibold tracking-widest text-white/50 uppercase">Forberedt · spørgsmål {index + 1}</div>
       <QuestionDetails round={round} q={q} />
       <button
-        className="btn btn-pink mt-3 w-full text-lg"
+        className="btn tone c-pink solid mt-3 w-full text-lg"
         disabled={!isLive || liveQId === q.id}
         onClick={() => showQuestion(round, q)}
         title="Genvej: N"
       >
-        {liveQId === q.id ? 'Er på skærmen' : 'Send spørgsmål til skærm ▶'}
+        <Send size={20} />
+        {liveQId === q.id ? 'Er på skærmen' : 'Send spørgsmål til skærm'}
       </button>
     </div>
   )
@@ -153,37 +155,42 @@ function LiveQuestionCard() {
       </div>
       <QuestionDetails round={r} q={q} />
       <div className="mt-3 grid grid-cols-3 gap-2">
-        <button className="btn btn-ghost" onClick={prevStep} disabled={lq.step === 0 && lq.answer === null} title="Genvej: ←">
-          ◀
+        <button className="btn tone c-slate" onClick={prevStep} disabled={lq.step === 0 && lq.answer === null} title="Genvej: ←">
+          <ChevronLeft size={22} /> Tilbage
         </button>
-        <button className="btn btn-on col-span-2" onClick={nextStep} disabled={lq.answer !== null} title="Genvej: mellemrum / →">
-          {nextLabel}
+        <button
+          className={`btn tone ${lq.step >= steps ? 'c-green' : 'c-cyan'} solid col-span-2 text-lg`}
+          onClick={nextStep}
+          disabled={lq.answer !== null}
+          title="Genvej: mellemrum / →"
+        >
+          {nextLabel} <ChevronRight size={22} />
         </button>
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2">
         {lq.answer === null ? (
-          <button className="btn btn-ghost col-span-2" onClick={revealAnswer} title="Genvej: A">
-            Afslør svar nu
+          <button className="btn tone c-green col-span-2" onClick={revealAnswer} title="Genvej: A">
+            <Eye size={18} /> Afslør svar nu
           </button>
         ) : (
-          <button className="btn btn-ghost col-span-2" onClick={hideAnswer}>
-            Skjul svar igen
+          <button className="btn tone c-slate col-span-2" onClick={hideAnswer}>
+            <EyeOff size={18} /> Skjul svar igen
           </button>
         )}
       </div>
       {q.media && q.media.kind !== 'image' && (
         <div className="mt-2 grid grid-cols-3 gap-2">
           {lq.mediaPlaying ? (
-            <button className="btn btn-ghost" onClick={() => mediaControl('pause')} title="Genvej: M">
-              ⏸ Pause
+            <button className="btn tone c-orange solid" onClick={() => mediaControl('pause')} title="Genvej: M">
+              <Pause size={18} /> Pause
             </button>
           ) : (
-            <button className="btn btn-pink" onClick={() => mediaControl('play')} title="Genvej: M">
-              ▶ Afspil
+            <button className="btn tone c-green solid" onClick={() => mediaControl('play')} title="Genvej: M">
+              <Play size={18} /> Afspil
             </button>
           )}
-          <button className="btn btn-ghost col-span-2" onClick={() => mediaControl('restart')}>
-            ⟲ Forfra
+          <button className="btn tone c-slate col-span-2" onClick={() => mediaControl('restart')}>
+            <RotateCcw size={18} /> Forfra
           </button>
         </div>
       )}

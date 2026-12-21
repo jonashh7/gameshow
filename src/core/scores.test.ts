@@ -67,3 +67,19 @@ describe('reducer', () => {
     expect(s.events).toHaveLength(1)
   })
 })
+
+describe('show.restart', () => {
+  it('clears points and live state, optionally keeps teams', () => {
+    let s = emptySnapshot('x')
+    s = reduce(s, { type: 'team.add', team: team('a') })
+    s = reduce(s, { type: 'score.add', event: ev('a', 3) })
+    s = reduce(s, { type: 'live.set', patch: { isLive: true, scene: 'scoreboard', defaultPoints: 2 } })
+    const kept = reduce(s, { type: 'show.restart', keepTeams: true })
+    expect(kept.events).toHaveLength(0)
+    expect(kept.teams).toHaveLength(1)
+    expect(kept.live.isLive).toBe(false)
+    expect(kept.live.scene).toBe('waiting')
+    expect(kept.live.version).toBeGreaterThan(s.live.version)
+    expect(reduce(s, { type: 'show.restart', keepTeams: false }).teams).toHaveLength(0)
+  })
+})

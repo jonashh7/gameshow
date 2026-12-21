@@ -94,7 +94,7 @@ body {
 
 /* Knapper i kontrolpanelet: store, tydelige, lette at ramme på en telefon */
 .btn {
-  @apply inline-flex min-h-12 items-center justify-center rounded-xl px-4 py-2 font-semibold select-none transition active:scale-95 disabled:opacity-35 disabled:active:scale-100;
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-2 font-semibold select-none transition active:scale-95 disabled:opacity-35 disabled:active:scale-100;
 }
 .btn-ghost {
   @apply bg-white/10 hover:bg-white/15;
@@ -117,3 +117,30 @@ body {
 select.input option {
   background: #160a26;
 }
+
+/* Farvede knapper: .tone + farve (.c-red osv.). .is-on = aktiv/fuld farve. */
+.tone {
+  --c: #94a3b8;
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+  color: color-mix(in srgb, var(--c) 80%, white);
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+}
+.tone:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--c) 26%, transparent);
+}
+.tone.is-on,
+.tone.solid {
+  background: var(--c);
+  color: #0b0614;
+  border-color: var(--c);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--c) 55%, transparent);
+}
+.c-red { --c: #ef4444; }
+.c-green { --c: #22c55e; }
+.c-cyan { --c: #00f0ff; }
+.c-pink { --c: #ff2bd6; }
+.c-purple { --c: #a855f7; }
+.c-yellow { --c: #facc15; }
+.c-orange { --c: #fb923c; }
+.c-blue { --c: #60a5fa; }
+.c-slate { --c: #94a3b8; }

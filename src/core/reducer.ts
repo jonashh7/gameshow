@@ -1,4 +1,4 @@
-import type { Mutation, Snapshot } from './types'
+import { initialLive, type Mutation, type Snapshot } from './types'
 
 /** Ren funktion: anvender en ændring på et snapshot. Delt af host, skærm og tests. */
 export function reduce(s: Snapshot, m: Mutation): Snapshot {
@@ -17,6 +17,13 @@ export function reduce(s: Snapshot, m: Mutation): Snapshot {
     case 'score.add':
       if (s.events.some((e) => e.id === m.event.id)) return s
       return { ...s, events: [...s.events, m.event] }
+    case 'show.restart':
+      return {
+        ...s,
+        events: [],
+        teams: m.keepTeams ? s.teams : [],
+        live: { ...initialLive(), defaultPoints: s.live.defaultPoints, version: s.live.version + 1 },
+      }
     case 'score.reset':
       return { ...s, events: [] }
     case 'show.rename':

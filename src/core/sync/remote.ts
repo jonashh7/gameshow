@@ -125,6 +125,11 @@ export async function applyRemote(db: SupabaseClient, m: Mutation, after: Snapsh
       )
       return
     }
+    case 'show.restart':
+      check(await db.from('score_events').delete().eq('show_id', showId))
+      if (!m.keepTeams) check(await db.from('teams').delete().eq('show_id', showId))
+      check(await db.from('live_state').upsert(liveToRow(showId, after.live)))
+      return
     case 'score.reset':
       check(await db.from('score_events').delete().eq('show_id', showId))
       return

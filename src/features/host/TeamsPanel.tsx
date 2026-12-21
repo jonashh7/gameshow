@@ -1,3 +1,4 @@
+import { Minus, Pencil, Plus, Trash2, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { newId, nextColor, TEAM_COLORS } from '../../core/ids'
 import { lastUndoable, scoresByTeam } from '../../core/scores'
@@ -18,7 +19,7 @@ export function TeamsPanel() {
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-lg font-extrabold">Hold og point</h2>
         <button
-          className="btn btn-ghost"
+          className="btn tone c-orange"
           disabled={!undoable}
           onClick={() => {
             const m = undoMutation(events)
@@ -26,7 +27,7 @@ export function TeamsPanel() {
           }}
           title="Genvej: Ctrl+Z"
         >
-          ↶ Fortryd{undoable && undoTeam ? `: ${undoTeam.name} ${fmt(undoable.delta)}` : ''}
+          <Undo2 size={18} /> Fortryd{undoable && undoTeam ? `: ${undoTeam.name} ${fmt(undoable.delta)}` : ''}
         </button>
       </div>
 
@@ -59,26 +60,27 @@ function TeamRow({ team, score, n, onDelta }: { team: Team; score: number; n: nu
     <div className="rounded-xl border-l-8 bg-black/30 p-3" style={{ borderColor: team.color }}>
       <div className="flex items-center gap-3">
         <button className="min-w-0 flex-1 truncate text-left text-lg font-bold" onClick={() => setEditing((e) => !e)}>
-          {team.name} <span className="text-sm font-normal text-white/40">✎</span>
+          {team.name} <Pencil size={14} className="inline text-white/40" />
         </button>
         <div className="w-16 text-right text-4xl font-black tabular-nums">{score}</div>
       </div>
 
       <div className="mt-2 grid grid-cols-4 gap-2">
-        <button className="btn btn-ghost text-lg" onClick={() => onDelta(-1)}>
-          −1
+        <button className="btn tone c-red text-lg" onClick={() => onDelta(-1)}>
+          <Minus size={18} />1
         </button>
         {n === 1 ? (
-          <button className="btn btn-pink col-span-3 text-lg" onClick={() => onDelta(1)}>
-            +1
+          <button className="btn tone c-green solid col-span-3 text-lg" onClick={() => onDelta(1)}>
+            <Plus size={20} />1
           </button>
         ) : (
           <>
-            <button className="btn btn-ghost text-lg" onClick={() => onDelta(1)}>
-              +1
+            <button className="btn tone c-green text-lg" onClick={() => onDelta(1)}>
+              <Plus size={18} />1
             </button>
-            <button className="btn btn-pink col-span-2 text-lg" onClick={() => onDelta(n)}>
-              +{n}
+            <button className="btn tone c-green solid col-span-2 text-lg" onClick={() => onDelta(n)}>
+              <Plus size={20} />
+              {n}
             </button>
           </>
         )}
@@ -124,10 +126,10 @@ function TeamRow({ team, score, n, onDelta }: { team: Team; score: number; n: nu
               value={exact}
               onChange={(e) => setExact(e.target.value.replace(/[^\d-]/g, ''))}
             />
-            <button className="btn btn-ghost flex-1">Sæt point</button>
+            <button className="btn tone c-blue flex-1">Sæt point</button>
           </form>
           <button
-            className={`btn ${confirmDelete ? 'btn-danger' : 'btn-ghost'}`}
+            className={`btn tone c-red ${confirmDelete ? 'is-on' : ''}`}
             onClick={() => {
               if (confirmDelete) dispatch({ type: 'team.remove', id: team.id })
               else {
@@ -136,6 +138,7 @@ function TeamRow({ team, score, n, onDelta }: { team: Team; score: number; n: nu
               }
             }}
           >
+            <Trash2 size={16} />
             {confirmDelete ? 'Tryk igen for at slette holdet og dets point' : 'Slet hold'}
           </button>
         </div>
@@ -175,7 +178,9 @@ function AddTeam() {
         value={name}
         onChange={(e) => setName(e.target.value)}
       />
-      <button className="btn btn-ghost">Tilføj hold</button>
+      <button className="btn tone c-cyan">
+        <Plus size={18} /> Tilføj hold
+      </button>
     </form>
   )
 }

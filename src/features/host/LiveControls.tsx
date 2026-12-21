@@ -1,3 +1,4 @@
+import { Clapperboard, Hourglass, MonitorOff, Pause, Play, Radio, Sparkles, Square, Trophy, type LucideIcon } from 'lucide-react'
 import { useShow } from '../../core/store'
 import type { Scene } from '../../core/types'
 
@@ -27,76 +28,82 @@ export function LiveControls() {
     })
   const goLive = () =>
     dispatch({ type: 'live.set', patch: { isLive: true, scene: 'intro', introStartedAt: Date.now(), resumeScene: null } })
+  const playIntro = () => dispatch({ type: 'live.set', patch: { scene: 'intro', introStartedAt: Date.now(), resumeScene: null } })
   const resume = () => show(live.resumeScene ?? 'scoreboard')
   const interrupted = live.scene === 'pause' || live.scene === 'black'
 
   return (
-    <section className="card">
+    <section className={`card ${live.isLive ? 'border-red-500/50' : ''}`}>
       <div className="mb-3 flex items-center justify-between gap-3">
         <div>
           <div className="text-xs font-semibold tracking-widest text-white/50 uppercase">På skærmen nu</div>
           <div className="flex items-center gap-2 text-xl font-extrabold">
-            <span className={`inline-block size-3 rounded-full ${live.isLive ? 'animate-pulse bg-red-500' : 'bg-white/30'}`} />
-            {live.isLive ? SCENE_LABEL[onAir] : 'Ikke live (venteskærm)'}
+            {live.isLive ? (
+              <span className="rounded bg-red-600 px-2 py-0.5 text-sm font-black tracking-wider text-white">● LIVE</span>
+            ) : (
+              <span className="rounded bg-white/15 px-2 py-0.5 text-sm font-bold tracking-wider text-white/70">OFFLINE</span>
+            )}
+            {live.isLive ? SCENE_LABEL[onAir] : 'Venteskærm'}
           </div>
         </div>
         {live.isLive ? (
-          <button className="btn btn-ghost" onClick={() => dispatch({ type: 'live.set', patch: { isLive: false } })}>
-            Afslut live
+          <button className="btn tone c-slate text-sm" onClick={() => dispatch({ type: 'live.set', patch: { isLive: false } })}>
+            <Square size={16} /> Afslut live
           </button>
         ) : (
-          <button className="btn bg-red-600 px-6 text-lg text-white" onClick={goLive} title="Genvej: L">
-            ● Gå live
+          <button className="btn tone c-red solid px-6 text-lg" onClick={goLive} title="Genvej: L">
+            <Radio size={22} /> Gå live
           </button>
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-        <button className={`btn ${onAir === 'waiting' && live.isLive ? 'btn-on' : 'btn-ghost'}`} disabled={!live.isLive} onClick={() => show('waiting')}>
-          Venteskærm
-        </button>
-        <button
-          className={`btn ${onAir === 'intro' ? 'btn-on' : 'btn-ghost'}`}
+      <div className="grid grid-cols-3 gap-2 lg:grid-cols-6">
+        <SceneButton icon={Hourglass} label="Venteskærm" color="c-slate" on={live.isLive && onAir === 'waiting'} disabled={!live.isLive} onClick={() => show('waiting')} />
+        <SceneButton
+          icon={Sparkles}
+          label={onAir === 'intro' ? 'Intro forfra' : 'Spil intro'}
+          color="c-purple"
+          on={onAir === 'intro'}
           disabled={!live.isLive}
-          onClick={() => dispatch({ type: 'live.set', patch: { scene: 'intro', introStartedAt: Date.now(), resumeScene: null } })}
-          title="Genvej: I"
-        >
-          {onAir === 'intro' ? 'Start intro forfra' : 'Spil intro'}
-        </button>
-        <button
-          className={`btn ${onAir === 'content' ? 'btn-on' : 'btn-ghost'}`}
-          disabled={!live.isLive || !live.content}
-          onClick={() => show('content')}
-          title="Genvej: R"
-        >
-          Vis runde
-        </button>
-        <button
-          className={`btn ${onAir === 'scoreboard' ? 'btn-on' : 'btn-ghost'}`}
-          disabled={!live.isLive}
-          onClick={() => show('scoreboard')}
-          title="Genvej: S"
-        >
-          Vis pointtavle
-        </button>
-        {interrupted ? (
-          <button className="btn btn-pink" disabled={!live.isLive} onClick={resume} title="Genvej: P">
-            Fortsæt show
-          </button>
+          onClick={playIntro}
+          hint="I"
+        />
+        <SceneButton icon={Clapperboard} label="Vis runde" color="c-cyan" on={onAir === 'content'} disabled={!live.isLive || !live.content} onClick={() => show('content')} hint="R" />
+        <SceneButton icon={Trophy} label="Pointtavle" color="c-yellow" on={onAir === 'scoreboard'} disabled={!live.isLive} onClick={() => show('scoreboard')} hint="S" />
+        {interrupted && onAir === 'pause' ? (
+          <SceneButton icon={Play} label="Fortsæt" color="c-green" on disabled={!live.isLive} onClick={resume} hint="P" />
         ) : (
-          <button className="btn btn-ghost" disabled={!live.isLive} onClick={() => interrupt('pause')} title="Genvej: P">
-            Pause show
-          </button>
+          <SceneButton icon={Pause} label="Pause" color="c-orange" on={false} disabled={!live.isLive} onClick={() => interrupt('pause')} hint="P" />
         )}
-        <button
-          className={`btn ${onAir === 'black' ? 'btn-on' : 'btn-danger'}`}
-          disabled={!live.isLive}
-          onClick={() => (onAir === 'black' ? resume() : interrupt('black'))}
-          title="Genvej: B"
-        >
-          {onAir === 'black' ? 'Fjern sort' : 'Sort skærm'}
-        </button>
+        {onAir === 'black' ? (
+          <SceneButton icon={Play} label="Fjern sort" color="c-green" on disabled={!live.isLive} onClick={resume} hint="B" />
+        ) : (
+          <SceneButton icon={MonitorOff} label="Sort skærm" color="c-red" on={false} disabled={!live.isLive} onClick={() => interrupt('black')} hint="B" />
+        )}
       </div>
     </section>
+  )
+}
+
+function SceneButton(props: {
+  icon: LucideIcon
+  label: string
+  color: string
+  on: boolean
+  disabled?: boolean
+  onClick: () => void
+  hint?: string
+}) {
+  const Icon = props.icon
+  return (
+    <button
+      className={`btn tone ${props.color} ${props.on ? 'is-on' : ''} min-h-20 flex-col gap-1 text-sm`}
+      disabled={props.disabled}
+      onClick={props.onClick}
+      title={props.hint ? `Genvej: ${props.hint}` : undefined}
+    >
+      <Icon size={26} />
+      {props.label}
+    </button>
   )
 }

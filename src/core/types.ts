@@ -63,6 +63,8 @@ export type Mutation =
   | { type: 'team.remove'; id: string }
   | { type: 'score.add'; event: ScoreEvent }
   | { type: 'score.reset' }
+  /** Genstart quizzen: alle point og skærmstatus nulstilles. Holdene beholdes, hvis keepTeams. */
+  | { type: 'show.restart'; keepTeams: boolean }
   | { type: 'show.rename'; title: string; subtitle: string }
   | { type: 'show.introCues'; cues: Partial<IntroCues> | null }
   | { type: 'live.set'; patch: Partial<Omit<LiveState, 'version'>> }

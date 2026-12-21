@@ -1,3 +1,4 @@
+import { LogOut, Tv } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useShow, type SyncStatus } from '../../core/store'
@@ -54,14 +55,14 @@ function HostPanel({ showId }: { showId: string }) {
         <div className="flex items-center gap-2">
           <StatusPill status={status} />
           <button
-            className="btn btn-ghost"
+            className="btn tone c-cyan"
             onClick={() => window.open(`/screen/${showId}`, `screen-${showId}`, 'popup,width=1280,height=720')}
           >
-            Åbn skærm ↗
+            <Tv size={18} /> Åbn skærm
           </button>
           {supabase && (
-            <button className="btn btn-ghost" onClick={() => void supabase!.auth.signOut()}>
-              Log ud
+            <button className="btn tone c-slate" onClick={() => void supabase!.auth.signOut()} title="Log ud">
+              <LogOut size={18} />
             </button>
           )}
         </div>
