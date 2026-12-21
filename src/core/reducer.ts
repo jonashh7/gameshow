@@ -21,6 +21,8 @@ export function reduce(s: Snapshot, m: Mutation): Snapshot {
       return { ...s, events: [] }
     case 'show.rename':
       return { ...s, title: m.title, subtitle: m.subtitle }
+    case 'show.introCues':
+      return { ...s, introCues: m.cues }
     case 'live.set':
       return { ...s, live: { ...s.live, ...m.patch, version: s.live.version + 1 } }
   }

@@ -4,6 +4,7 @@ import { useParams } from 'react-router'
 import { useShow } from '../../core/store'
 import { ContentScene } from './ContentScene'
 import { INTRO_SRC, IntroScene } from './IntroScene'
+import { resolveCues } from '../../core/introCues'
 import { PauseScene, ScoreboardScene, WaitingScene } from './Scenes'
 import { ScorePops } from './ScorePops'
 import { Stage } from './Stage'
@@ -12,7 +13,7 @@ import { Stage } from './Stage'
 export function ScreenPage() {
   const { showId = '' } = useParams()
   const connect = useShow((s) => s.connect)
-  const { teams, events, live, title, subtitle } = useShow((s) => s.snapshot)
+  const { teams, events, live, title, subtitle, introCues } = useShow((s) => s.snapshot)
 
   // Hent introsangen med det samme, så den er klar, når hosten går live.
   useEffect(() => {
@@ -40,7 +41,7 @@ export function ScreenPage() {
           transition={{ duration: 0.6 }}
         >
           {scene === 'intro' && (
-            <IntroScene startedAt={live.introStartedAt!} title={title} subtitle={subtitle} teams={teams} />
+            <IntroScene startedAt={live.introStartedAt!} title={title} subtitle={subtitle} teams={teams} cues={resolveCues(introCues)} />
           )}
           {scene === 'waiting' && <WaitingScene title={title} subtitle={subtitle} />}
           {scene === 'pause' && <PauseScene />}

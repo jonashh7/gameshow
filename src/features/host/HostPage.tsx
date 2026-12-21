@@ -92,7 +92,10 @@ function HostPanel({ showId }: { showId: string }) {
             Genveje: L gå live (med intro) · I spil intro · R vis runde · S pointtavle · P pause/fortsæt · B sort skærm · Ctrl+Z fortryd · N send
             forberedt spørgsmål · Mellemrum/→ næste trin · ← tilbage · A afslør svar · M afspil/pause
           </p>
-          <p className="text-center text-xs text-white/40">
+          <p className="flex justify-center gap-4 text-center text-xs text-white/40">
+            <Link to={`/host/${showId}/intro`} className="underline">
+              Intro-timing
+            </Link>
             <Link to="/" className="underline">
               Forside
             </Link>

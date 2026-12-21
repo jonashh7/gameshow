@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { ContentPage } from './features/content/ContentPage'
 import { HomePage } from './features/home/HomePage'
+import { IntroTimingPage } from './features/host/IntroTimingPage'
 import { HostPage } from './features/host/HostPage'
 import { ScreenPage } from './features/screen/ScreenPage'
 
@@ -11,6 +12,7 @@ export default function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/host/:showId" element={<HostPage />} />
         <Route path="/host/:showId/indhold" element={<ContentPage />} />
+        <Route path="/host/:showId/intro" element={<IntroTimingPage />} />
         <Route path="/screen/:showId" element={<ScreenPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

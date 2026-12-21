@@ -76,13 +76,14 @@ export async function fetchSnapshot(db: SupabaseClient, showId: string): Promise
     db.from('score_events').select('*').eq('show_id', showId).order('created_at').order('id'),
     db.from('live_state').select('*').eq('show_id', showId).maybeSingle(),
   ])
-  const showRow = check(show) as { id: string; name: string; subtitle?: string } | null
+  const showRow = check(show) as { id: string; name: string; subtitle?: string; intro_cues?: Snapshot['introCues'] } | null
   if (!showRow) return null
   const liveRow = check(live) as LiveRow | null
   return {
     showId,
     title: showRow.name,
     subtitle: showRow.subtitle ?? '',
+    introCues: showRow.intro_cues ?? null,
     teams: (check(teams) as TeamRow[]).map(teamFromRow),
     events: (check(events) as EventRow[]).map(eventFromRow),
     live: liveRow ? liveFromRow(liveRow) : initialLive(),
@@ -129,6 +130,9 @@ export async function applyRemote(db: SupabaseClient, m: Mutation, after: Snapsh
       return
     case 'show.rename':
       check(await db.from('shows').update({ name: m.title, subtitle: m.subtitle }).eq('id', showId))
+      return
+    case 'show.introCues':
+      check(await db.from('shows').update({ intro_cues: m.cues }).eq('id', showId))
       return
     case 'live.set':
       check(await db.from('live_state').upsert(liveToRow(showId, after.live)))
