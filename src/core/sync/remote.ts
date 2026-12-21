@@ -22,6 +22,7 @@ type LiveRow = {
   resume_scene: LiveState['scene'] | null
   default_points: number
   content: LiveContent | null
+  intro_started_at: number | null
   version: number
 }
 
@@ -48,6 +49,7 @@ const liveFromRow = (r: LiveRow): LiveState => ({
   resumeScene: r.resume_scene,
   defaultPoints: r.default_points,
   content: r.content,
+  introStartedAt: r.intro_started_at === null ? null : Number(r.intro_started_at),
   version: r.version,
 })
 const liveToRow = (showId: string, l: LiveState): LiveRow => ({
@@ -57,6 +59,7 @@ const liveToRow = (showId: string, l: LiveState): LiveRow => ({
   resume_scene: l.resumeScene,
   default_points: l.defaultPoints,
   content: l.content,
+  intro_started_at: l.introStartedAt,
   version: l.version,
 })
 

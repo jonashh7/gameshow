@@ -89,7 +89,7 @@ function HostPanel({ showId }: { showId: string }) {
             </div>
           </div>
           <p className="text-center text-xs text-white/40">
-            Genveje: L gå live · R vis runde · S pointtavle · P pause/fortsæt · B sort skærm · Ctrl+Z fortryd · N send
+            Genveje: L gå live (med intro) · I spil intro · R vis runde · S pointtavle · P pause/fortsæt · B sort skærm · Ctrl+Z fortryd · N send
             forberedt spørgsmål · Mellemrum/→ næste trin · ← tilbage · A afslør svar · M afspil/pause
           </p>
           <p className="text-center text-xs text-white/40">
@@ -163,8 +163,10 @@ function useShortcuts() {
       }
       if (e.ctrlKey || e.metaKey || e.altKey) return
 
-      if (key === 'l') dispatch({ type: 'live.set', patch: { isLive: true } })
+      if (key === 'l' && !live.isLive)
+        dispatch({ type: 'live.set', patch: { isLive: true, scene: 'intro', introStartedAt: Date.now(), resumeScene: null } })
       if (!live.isLive) return
+      if (key === 'i') dispatch({ type: 'live.set', patch: { scene: 'intro', introStartedAt: Date.now(), resumeScene: null } })
       const interrupted = live.scene === 'pause' || live.scene === 'black'
       const resumeTo = live.resumeScene ?? 'scoreboard'
       if (key === 'r' && live.content) dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null } })

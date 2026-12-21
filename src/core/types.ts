@@ -26,7 +26,7 @@ export type ScoreEvent = {
 
 import type { LiveContent } from './content'
 
-export type Scene = 'waiting' | 'scoreboard' | 'pause' | 'black' | 'content'
+export type Scene = 'waiting' | 'intro' | 'scoreboard' | 'pause' | 'black' | 'content'
 
 export type LiveState = {
   /** Før showet går live, viser skærmen altid venteskærmen. */
@@ -38,6 +38,8 @@ export type LiveState = {
   defaultPoints: number
   /** Det rundeindhold, skærmen viser i scenen 'content'. Indeholder KUN det offentliggjorte. */
   content: LiveContent | null
+  /** Tidspunkt (ms) hvor introen blev startet. Skærmen afspiller fra den position. */
+  introStartedAt: number | null
   /** Stiger ved hver ændring. Bruges til "seneste handling vinder". */
   version: number
 }
@@ -67,6 +69,7 @@ export const initialLive = (): LiveState => ({
   resumeScene: null,
   defaultPoints: 1,
   content: null,
+  introStartedAt: null,
   version: 0,
 })
 

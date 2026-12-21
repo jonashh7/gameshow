@@ -7,6 +7,7 @@ const SCENE_LABEL: Record<Scene, string> = {
   pause: 'Pauseskærm',
   black: 'Sort skærm',
   content: 'Runde',
+  intro: 'Intro',
 }
 
 /** "På skærmen nu" + knapperne der styrer deltagerskærmen. */
@@ -24,6 +25,8 @@ export function LiveControls() {
         resumeScene: live.scene === 'pause' || live.scene === 'black' ? live.resumeScene : live.scene,
       },
     })
+  const goLive = () =>
+    dispatch({ type: 'live.set', patch: { isLive: true, scene: 'intro', introStartedAt: Date.now(), resumeScene: null } })
   const resume = () => show(live.resumeScene ?? 'scoreboard')
   const interrupted = live.scene === 'pause' || live.scene === 'black'
 
@@ -42,15 +45,23 @@ export function LiveControls() {
             Afslut live
           </button>
         ) : (
-          <button className="btn bg-red-600 px-6 text-lg text-white" onClick={() => dispatch({ type: 'live.set', patch: { isLive: true } })}>
+          <button className="btn bg-red-600 px-6 text-lg text-white" onClick={goLive} title="Genvej: L">
             ● Gå live
           </button>
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         <button className={`btn ${onAir === 'waiting' && live.isLive ? 'btn-on' : 'btn-ghost'}`} disabled={!live.isLive} onClick={() => show('waiting')}>
           Venteskærm
+        </button>
+        <button
+          className={`btn ${onAir === 'intro' ? 'btn-on' : 'btn-ghost'}`}
+          disabled={!live.isLive}
+          onClick={() => dispatch({ type: 'live.set', patch: { scene: 'intro', introStartedAt: Date.now(), resumeScene: null } })}
+          title="Genvej: I"
+        >
+          {onAir === 'intro' ? 'Start intro forfra' : 'Spil intro'}
         </button>
         <button
           className={`btn ${onAir === 'content' ? 'btn-on' : 'btn-ghost'}`}
