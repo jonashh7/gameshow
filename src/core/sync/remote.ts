@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { LiveContent } from '../content'
 import type { LiveState, Mutation, ScoreEvent, Snapshot, Team } from '../types'
 import { initialLive } from '../types'
 
@@ -20,6 +21,7 @@ type LiveRow = {
   scene: LiveState['scene']
   resume_scene: LiveState['scene'] | null
   default_points: number
+  content: LiveContent | null
   version: number
 }
 
@@ -45,6 +47,7 @@ const liveFromRow = (r: LiveRow): LiveState => ({
   scene: r.scene,
   resumeScene: r.resume_scene,
   defaultPoints: r.default_points,
+  content: r.content,
   version: r.version,
 })
 const liveToRow = (showId: string, l: LiveState): LiveRow => ({
@@ -53,6 +56,7 @@ const liveToRow = (showId: string, l: LiveState): LiveRow => ({
   scene: l.scene,
   resume_scene: l.resumeScene,
   default_points: l.defaultPoints,
+  content: l.content,
   version: l.version,
 })
 
@@ -64,23 +68,26 @@ function check<T>(res: { data: T; error: { message: string } | null }): T {
 /** Returnerer null, hvis showet ikke findes endnu. */
 export async function fetchSnapshot(db: SupabaseClient, showId: string): Promise<Snapshot | null> {
   const [show, teams, events, live] = await Promise.all([
-    db.from('shows').select('id').eq('id', showId).maybeSingle(),
+    db.from('shows').select('*').eq('id', showId).maybeSingle(),
     db.from('teams').select('*').eq('show_id', showId).order('sort'),
     db.from('score_events').select('*').eq('show_id', showId).order('created_at').order('id'),
     db.from('live_state').select('*').eq('show_id', showId).maybeSingle(),
   ])
-  if (!check(show)) return null
+  const showRow = check(show) as { id: string; name: string; subtitle?: string } | null
+  if (!showRow) return null
   const liveRow = check(live) as LiveRow | null
   return {
     showId,
+    title: showRow.name,
+    subtitle: showRow.subtitle ?? '',
     teams: (check(teams) as TeamRow[]).map(teamFromRow),
     events: (check(events) as EventRow[]).map(eventFromRow),
     live: liveRow ? liveFromRow(liveRow) : initialLive(),
   }
 }
 
-export async function createShow(db: SupabaseClient, showId: string, name: string) {
-  check(await db.from('shows').insert({ id: showId, name }))
+export async function createShow(db: SupabaseClient, showId: string, name: string, subtitle: string) {
+  check(await db.from('shows').insert({ id: showId, name, subtitle }))
   check(await db.from('live_state').insert(liveToRow(showId, initialLive())))
 }
 
@@ -116,6 +123,9 @@ export async function applyRemote(db: SupabaseClient, m: Mutation, after: Snapsh
     }
     case 'score.reset':
       check(await db.from('score_events').delete().eq('show_id', showId))
+      return
+    case 'show.rename':
+      check(await db.from('shows').update({ name: m.title, subtitle: m.subtitle }).eq('id', showId))
       return
     case 'live.set':
       check(await db.from('live_state').upsert(liveToRow(showId, after.live)))

@@ -25,6 +25,11 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Monoton har et meget smalt mellemrum */
+.font-display {
+  word-spacing: 0.35em;
+}
+
 /* Neon-tekst */
 .neon-pink {
   color: #ffd6f6;
@@ -51,9 +56,9 @@ body {
 .synth-sun {
   position: absolute;
   left: 50%;
-  top: 22%;
-  width: 640px;
-  height: 640px;
+  top: 34%;
+  width: 560px;
+  height: 560px;
   transform: translateX(-50%);
   border-radius: 50%;
   background: linear-gradient(#ffe14d 0%, #ff8a3d 35%, #ff2bd6 70%, #a855f7 100%);
@@ -105,4 +110,10 @@ body {
 }
 .card {
   @apply rounded-2xl border border-white/10 bg-white/5 p-4;
+}
+.input {
+  @apply w-full rounded-lg bg-white/10 px-3 py-2 text-base text-white;
+}
+select.input option {
+  background: #160a26;
 }

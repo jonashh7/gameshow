@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import { useShow } from '../../core/store'
+import { ContentScene } from './ContentScene'
 import { PauseScene, ScoreboardScene, WaitingScene } from './Scenes'
 import { ScorePops } from './ScorePops'
 import { Stage } from './Stage'
@@ -10,7 +11,7 @@ import { Stage } from './Stage'
 export function ScreenPage() {
   const { showId = '' } = useParams()
   const connect = useShow((s) => s.connect)
-  const { teams, events, live } = useShow((s) => s.snapshot)
+  const { teams, events, live, title, subtitle } = useShow((s) => s.snapshot)
   const [started, setStarted] = useState(false)
 
   useEffect(() => connect(showId), [connect, showId])
@@ -31,9 +32,10 @@ export function ScreenPage() {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.6 }}
         >
-          {scene === 'waiting' && <WaitingScene />}
+          {scene === 'waiting' && <WaitingScene title={title} subtitle={subtitle} />}
           {scene === 'pause' && <PauseScene />}
           {scene === 'scoreboard' && <ScoreboardScene teams={teams} events={events} />}
+          {scene === 'content' && <ContentScene content={live.content} />}
         </motion.div>
       </AnimatePresence>
 

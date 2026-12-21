@@ -10,6 +10,30 @@ export function SettingsPanel() {
   return (
     <section className="card flex flex-col gap-3">
       <h2 className="text-lg font-extrabold">Indstillinger</h2>
+      <label className="flex flex-col gap-1 text-sm text-white/60">
+        Showets titel (venteskærmen)
+        <input
+          key={snapshot.title}
+          className="rounded-lg bg-white/10 px-3 py-2 text-base text-white"
+          defaultValue={snapshot.title}
+          onBlur={(e) => {
+            const title = e.target.value.trim()
+            if (title && title !== snapshot.title) dispatch({ type: 'show.rename', title, subtitle: snapshot.subtitle })
+          }}
+        />
+      </label>
+      <label className="flex flex-col gap-1 text-sm text-white/60">
+        Undertitel
+        <input
+          key={snapshot.subtitle}
+          className="rounded-lg bg-white/10 px-3 py-2 text-base text-white"
+          defaultValue={snapshot.subtitle}
+          onBlur={(e) => {
+            const subtitle = e.target.value.trim()
+            if (subtitle !== snapshot.subtitle) dispatch({ type: 'show.rename', title: snapshot.title, subtitle })
+          }}
+        />
+      </label>
       <div className="flex items-center justify-between gap-3">
         <span>Standardpoint (+N-knappen)</span>
         <div className="flex items-center gap-2">

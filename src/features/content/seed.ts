@@ -1,0 +1,26 @@
+import type { Round } from '../../core/content'
+import { newId } from '../../core/ids'
+
+/** De seks runder fra projektplanen, uden spørgsmål. */
+export function seedRounds(): Round[] {
+  const r = (sort: number, kind: Round['kind'], title: string, subtitle: string, extra: Partial<Round> = {}): Round => ({
+    id: newId(),
+    sort,
+    kind,
+    title,
+    subtitle,
+    enabled: true,
+    defaultPoints: 1,
+    powerupsAllowed: true,
+    config: {},
+    ...extra,
+  })
+  return [
+    r(0, 'sequence', 'Var det 2026?', 'Skete det i 2026? Hold JA eller NEJ op!'),
+    r(1, 'board', 'Kategorier', 'Vælg en kategori og et felt'),
+    r(2, 'sequence', 'Musikquiz', 'Buzz ind, når I kender sangen'),
+    r(3, 'timer', 'Kort sagt', 'Forklar ordene, før tiden løber ud', { config: { timerSeconds: 60 } }),
+    r(4, 'sequence', 'Buzzer-runden', 'Hurtigste hold får chancen'),
+    r(5, 'sequence', 'Alle hader TV 2', 'Finalen', { powerupsAllowed: false }),
+  ]
+}

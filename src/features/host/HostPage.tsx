@@ -3,10 +3,15 @@ import { Link, useParams } from 'react-router'
 import { useShow, type SyncStatus } from '../../core/store'
 import { supabase } from '../../core/supabase'
 import { createShow } from '../../core/sync/remote'
+import { DEFAULT_SUBTITLE, DEFAULT_TITLE } from '../../core/types'
 import { useHostAuth } from '../../core/useHostAuth'
 import { HistoryPanel } from './HistoryPanel'
 import { LiveControls } from './LiveControls'
 import { LoginForm } from './LoginForm'
+import { RoundsPanel } from './RoundsPanel'
+import { currentLiveQuestion, mediaControl, nextStep, prevStep, revealAnswer, showQuestion } from './liveContent'
+import { usePrepared } from './prepared'
+import { useContent } from '../../core/contentStore'
 import { undoMutation } from './score'
 import { SettingsPanel } from './SettingsPanel'
 import { TeamsPanel } from './TeamsPanel'
@@ -30,11 +35,17 @@ function HostPanel({ showId }: { showId: string }) {
   const status = useShow((s) => s.status)
   const lastError = useShow((s) => s.lastError)
 
+  const loadContent = useContent((s) => s.load)
+  const contentError = useContent((s) => s.error)
+
   useEffect(() => connect(showId), [connect, showId])
+  useEffect(() => {
+    void loadContent(showId)
+  }, [loadContent, showId])
   useShortcuts()
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4 p-3 pb-16 sm:p-6">
+    <div className="mx-auto flex max-w-6xl flex-col gap-4 p-3 pb-16 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="text-xs tracking-widest text-white/50 uppercase">Kontrolpanel</div>
@@ -62,16 +73,24 @@ function HostPanel({ showId }: { showId: string }) {
         </div>
       )}
 
+      {contentError && <div className="rounded-xl bg-red-900/60 p-3 text-sm">Indhold: {contentError}</div>}
+
       {!showExists ? (
         <CreateShow showId={showId} />
       ) : (
         <>
           <LiveControls />
-          <TeamsPanel />
-          <HistoryPanel />
-          <SettingsPanel />
+          <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
+            <RoundsPanel showId={showId} />
+            <div className="flex flex-col gap-4">
+              <TeamsPanel />
+              <HistoryPanel />
+              <SettingsPanel />
+            </div>
+          </div>
           <p className="text-center text-xs text-white/40">
-            Genveje: L gå live · S pointtavle · P pause/fortsæt · B sort skærm · Ctrl+Z fortryd
+            Genveje: L gå live · R vis runde · S pointtavle · P pause/fortsæt · B sort skærm · Ctrl+Z fortryd · N send
+            forberedt spørgsmål · Mellemrum/→ næste trin · ← tilbage · A afslør svar · M afspil/pause
           </p>
           <p className="text-center text-xs text-white/40">
             <Link to="/" className="underline">
@@ -112,7 +131,7 @@ function CreateShow({ showId }: { showId: string }) {
         className="btn btn-pink"
         onClick={async () => {
           try {
-            await createShow(supabase!, showId, 'Nytårs Gameshow 2026')
+            await createShow(supabase!, showId, DEFAULT_TITLE, DEFAULT_SUBTITLE)
             await refresh()
           } catch (e) {
             setError((e as Error).message)
@@ -148,6 +167,24 @@ function useShortcuts() {
       if (!live.isLive) return
       const interrupted = live.scene === 'pause' || live.scene === 'black'
       const resumeTo = live.resumeScene ?? 'scoreboard'
+      if (key === 'r' && live.content) dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null } })
+      if (key === ' ' || key === 'arrowright') {
+        e.preventDefault()
+        nextStep()
+      }
+      if (key === 'arrowleft') prevStep()
+      if (key === 'a') revealAnswer()
+      if (key === 'm') {
+        const cur = currentLiveQuestion()
+        if (cur?.q.media && cur.q.media.kind !== 'image') mediaControl(cur.live.mediaPlaying ? 'pause' : 'play')
+      }
+      if (key === 'n') {
+        const { roundId, questionId } = usePrepared.getState()
+        const c = useContent.getState().content
+        const r = c.rounds.find((x) => x.id === roundId)
+        const q = c.questions.find((x) => x.id === questionId)
+        if (r && q) showQuestion(r, q)
+      }
       if (key === 's') dispatch({ type: 'live.set', patch: { scene: 'scoreboard', resumeScene: null } })
       if (key === 'p')
         dispatch({

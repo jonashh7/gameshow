@@ -1,0 +1,45 @@
+# Indholdsformat (JSON-import)
+
+Kontrolpanel → **Redigér indhold** → **Importér JSON** erstatter alt indhold med filens.
+**Eksportér JSON** giver en fil i samme format, så det nemmeste er at eksportere, rette og importere igen.
+
+```json
+{
+  "rounds": [
+    {
+      "id": "r1",
+      "sort": 0,
+      "kind": "sequence",
+      "title": "Var det 2026?",
+      "subtitle": "Hold JA eller NEJ op!",
+      "enabled": true,
+      "defaultPoints": 1,
+      "powerupsAllowed": true,
+      "config": {}
+    }
+  ],
+  "questions": [
+    {
+      "id": "q1",
+      "roundId": "r1",
+      "sort": 0,
+      "prompt": "Danmark vandt Eurovision",
+      "media": { "kind": "image", "url": "https://…/billede.jpg" },
+      "clues": [],
+      "zoom": null,
+      "answer": "NEJ",
+      "notes": "Det var i 2013",
+      "points": null
+    }
+  ]
+}
+```
+
+- `kind` for runder: `sequence` (spørgsmål med trin), `timer` (fysisk runde, `config.timerSeconds`), `board` (kategorier).
+- `media.kind`: `image`, `video`, `audio` eller `youtube`. YouTube kan have `start`/`end` i sekunder.
+  `"audioOnly": true` skjuler billedet af en video, indtil svaret afsløres (musikquiz).
+- `clues`: ledetråde, der afsløres én ad gangen, før svaret.
+- `zoom`: `{ "start": 6, "x": 50, "y": 40 }` gør et billede til "zoom ud" (x/y er fokuspunkt i %).
+- `points`: `null` = rundens `defaultPoints`.
+- `id`'er skal bare være unikke i filen og bruges til at koble spørgsmål til runder (`roundId`). De udskiftes automatisk ved import, så korte navne som `r1`, `q1` er fine.
+- Felter, der udelades, får standardværdier (`subtitle`, `enabled`, `clues`, `notes` osv.).

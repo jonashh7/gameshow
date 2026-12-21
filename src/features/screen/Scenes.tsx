@@ -3,22 +3,27 @@ import { standings } from '../../core/scores'
 import type { ScoreEvent, Team } from '../../core/types'
 import { AnimatedNumber } from './AnimatedNumber'
 
-export function WaitingScene() {
+export function WaitingScene({ title, subtitle }: { title: string; subtitle: string }) {
+  // Titlen fylder højst to linjer; skriftstørrelsen tilpasses længden.
+  const perLine = Math.max(8, Math.ceil(title.length / (title.length > 14 ? 2 : 1)))
+  const size = Math.min(150, Math.floor(1700 / (perLine * 0.9)))
   return (
     <div className="absolute inset-0">
       <div className="synth-bg">
         <div className="synth-sun" />
         <div className="synth-grid" />
       </div>
-      <div className="absolute inset-x-0 top-[120px] flex flex-col items-center gap-6 text-center">
+      <div className="absolute inset-x-[110px] top-[90px] flex flex-col items-center gap-8 text-center">
+        <div className="font-retro text-[44px] font-black tracking-[0.5em] neon-cyan">GAMESHOW</div>
         <motion.h1
-          className="font-display text-[150px] leading-none neon-pink"
+          className="font-display leading-[1.1] neon-pink"
+          style={{ fontSize: size }}
           animate={{ opacity: [1, 0.82, 1, 0.95, 1] }}
           transition={{ duration: 3, repeat: Infinity }}
         >
-          GAMESHOW
+          {title}
         </motion.h1>
-        <div className="font-retro text-[64px] font-black tracking-[0.3em] neon-cyan">NYTÅR 2026</div>
+        {subtitle && <div className="font-retro text-[56px] font-bold italic neon-cyan">{subtitle}</div>}
       </div>
       <motion.div
         className="absolute inset-x-0 bottom-[70px] text-center font-retro text-[40px] tracking-[0.4em] text-white/85"

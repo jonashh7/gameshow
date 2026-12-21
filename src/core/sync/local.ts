@@ -1,4 +1,4 @@
-import type { Snapshot } from '../types'
+import { emptySnapshot, initialLive, type Snapshot } from '../types'
 
 /**
  * Lokal synk mellem faner/vinduer i samme browser. Det er den hurtige vej, når host
@@ -10,7 +10,10 @@ const key = (showId: string) => `gameshow:${showId}:snapshot`
 export function loadLocal(showId: string): Snapshot | null {
   try {
     const raw = localStorage.getItem(key(showId))
-    return raw ? (JSON.parse(raw) as Snapshot) : null
+    if (!raw) return null
+    // Flet med standardværdier, så snapshots fra en ældre version stadig kan læses.
+    const s = JSON.parse(raw) as Partial<Snapshot>
+    return { ...emptySnapshot(showId), ...s, live: { ...initialLive(), ...s.live } }
   } catch {
     return null
   }

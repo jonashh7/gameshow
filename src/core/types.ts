@@ -24,7 +24,9 @@ export type ScoreEvent = {
   createdAt: string
 }
 
-export type Scene = 'waiting' | 'scoreboard' | 'pause' | 'black'
+import type { LiveContent } from './content'
+
+export type Scene = 'waiting' | 'scoreboard' | 'pause' | 'black' | 'content'
 
 export type LiveState = {
   /** Før showet går live, viser skærmen altid venteskærmen. */
@@ -32,14 +34,19 @@ export type LiveState = {
   scene: Scene
   /** Scenen der var før pause/sort skærm, så "Fortsæt" kan vende tilbage. */
   resumeScene: Scene | null
-  /** Standardpoint for +N-knappen. Bliver pr. runde i trin 2. */
+  /** Standardpoint for +N-knappen. Sættes automatisk fra runden/spørgsmålet, der er live. */
   defaultPoints: number
+  /** Det rundeindhold, skærmen viser i scenen 'content'. Indeholder KUN det offentliggjorte. */
+  content: LiveContent | null
   /** Stiger ved hver ændring. Bruges til "seneste handling vinder". */
   version: number
 }
 
 export type Snapshot = {
   showId: string
+  /** Showets titel, vises på venteskærmen. */
+  title: string
+  subtitle: string
   teams: Team[]
   events: ScoreEvent[]
   live: LiveState
@@ -51,6 +58,7 @@ export type Mutation =
   | { type: 'team.remove'; id: string }
   | { type: 'score.add'; event: ScoreEvent }
   | { type: 'score.reset' }
+  | { type: 'show.rename'; title: string; subtitle: string }
   | { type: 'live.set'; patch: Partial<Omit<LiveState, 'version'>> }
 
 export const initialLive = (): LiveState => ({
@@ -58,11 +66,17 @@ export const initialLive = (): LiveState => ({
   scene: 'waiting',
   resumeScene: null,
   defaultPoints: 1,
+  content: null,
   version: 0,
 })
 
+export const DEFAULT_TITLE = "Jonas's store nytårs quiz 2026"
+export const DEFAULT_SUBTITLE = 'elsker alle Rasmus?'
+
 export const emptySnapshot = (showId: string): Snapshot => ({
   showId,
+  title: DEFAULT_TITLE,
+  subtitle: DEFAULT_SUBTITLE,
   teams: [],
   events: [],
   live: initialLive(),

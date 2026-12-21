@@ -6,6 +6,7 @@ const SCENE_LABEL: Record<Scene, string> = {
   scoreboard: 'Pointtavle',
   pause: 'Pauseskærm',
   black: 'Sort skærm',
+  content: 'Runde',
 }
 
 /** "På skærmen nu" + knapperne der styrer deltagerskærmen. */
@@ -47,9 +48,17 @@ export function LiveControls() {
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         <button className={`btn ${onAir === 'waiting' && live.isLive ? 'btn-on' : 'btn-ghost'}`} disabled={!live.isLive} onClick={() => show('waiting')}>
           Venteskærm
+        </button>
+        <button
+          className={`btn ${onAir === 'content' ? 'btn-on' : 'btn-ghost'}`}
+          disabled={!live.isLive || !live.content}
+          onClick={() => show('content')}
+          title="Genvej: R"
+        >
+          Vis runde
         </button>
         <button
           className={`btn ${onAir === 'scoreboard' ? 'btn-on' : 'btn-ghost'}`}
