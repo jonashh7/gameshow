@@ -1,0 +1,146 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { LiveState, Mutation, ScoreEvent, Snapshot, Team } from '../types'
+import { initialLive } from '../types'
+
+/** Supabase er "sandheden" i baggrunden: gemmer alt og synker til telefon/iPad. */
+
+type TeamRow = { id: string; show_id: string; name: string; color: string; photo_url: string | null; sort: number }
+type EventRow = {
+  id: string
+  show_id: string
+  team_id: string
+  delta: number
+  reason: string
+  undo_of: string | null
+  created_at: string
+}
+type LiveRow = {
+  show_id: string
+  is_live: boolean
+  scene: LiveState['scene']
+  resume_scene: LiveState['scene'] | null
+  default_points: number
+  version: number
+}
+
+const teamFromRow = (r: TeamRow): Team => ({ id: r.id, name: r.name, color: r.color, photoUrl: r.photo_url, sort: r.sort })
+const teamToRow = (showId: string, t: Team): TeamRow => ({
+  id: t.id,
+  show_id: showId,
+  name: t.name,
+  color: t.color,
+  photo_url: t.photoUrl,
+  sort: t.sort,
+})
+const eventFromRow = (r: EventRow): ScoreEvent => ({
+  id: r.id,
+  teamId: r.team_id,
+  delta: r.delta,
+  reason: r.reason,
+  undoOf: r.undo_of,
+  createdAt: r.created_at,
+})
+const liveFromRow = (r: LiveRow): LiveState => ({
+  isLive: r.is_live,
+  scene: r.scene,
+  resumeScene: r.resume_scene,
+  defaultPoints: r.default_points,
+  version: r.version,
+})
+const liveToRow = (showId: string, l: LiveState): LiveRow => ({
+  show_id: showId,
+  is_live: l.isLive,
+  scene: l.scene,
+  resume_scene: l.resumeScene,
+  default_points: l.defaultPoints,
+  version: l.version,
+})
+
+function check<T>(res: { data: T; error: { message: string } | null }): T {
+  if (res.error) throw new Error(res.error.message)
+  return res.data
+}
+
+/** Returnerer null, hvis showet ikke findes endnu. */
+export async function fetchSnapshot(db: SupabaseClient, showId: string): Promise<Snapshot | null> {
+  const [show, teams, events, live] = await Promise.all([
+    db.from('shows').select('id').eq('id', showId).maybeSingle(),
+    db.from('teams').select('*').eq('show_id', showId).order('sort'),
+    db.from('score_events').select('*').eq('show_id', showId).order('created_at').order('id'),
+    db.from('live_state').select('*').eq('show_id', showId).maybeSingle(),
+  ])
+  if (!check(show)) return null
+  const liveRow = check(live) as LiveRow | null
+  return {
+    showId,
+    teams: (check(teams) as TeamRow[]).map(teamFromRow),
+    events: (check(events) as EventRow[]).map(eventFromRow),
+    live: liveRow ? liveFromRow(liveRow) : initialLive(),
+  }
+}
+
+export async function createShow(db: SupabaseClient, showId: string, name: string) {
+  check(await db.from('shows').insert({ id: showId, name }))
+  check(await db.from('live_state').insert(liveToRow(showId, initialLive())))
+}
+
+/** Skriver én ændring til databasen. `after` er snapshot efter ændringen. */
+export async function applyRemote(db: SupabaseClient, m: Mutation, after: Snapshot) {
+  const showId = after.showId
+  switch (m.type) {
+    case 'team.add':
+      check(await db.from('teams').insert(teamToRow(showId, m.team)))
+      return
+    case 'team.update': {
+      const t = after.teams.find((x) => x.id === m.id)
+      if (t) check(await db.from('teams').update(teamToRow(showId, t)).eq('id', m.id))
+      return
+    }
+    case 'team.remove':
+      check(await db.from('teams').delete().eq('id', m.id))
+      return
+    case 'score.add': {
+      const e = m.event
+      check(
+        await db.from('score_events').insert({
+          id: e.id,
+          show_id: showId,
+          team_id: e.teamId,
+          delta: e.delta,
+          reason: e.reason,
+          undo_of: e.undoOf,
+          created_at: e.createdAt,
+        }),
+      )
+      return
+    }
+    case 'score.reset':
+      check(await db.from('score_events').delete().eq('show_id', showId))
+      return
+    case 'live.set':
+      check(await db.from('live_state').upsert(liveToRow(showId, after.live)))
+      return
+  }
+}
+
+/** Kalder onChange (debounced), når noget ændrer sig i databasen. */
+export function subscribeRemote(db: SupabaseClient, showId: string, onChange: () => void, onStatus: (ok: boolean) => void) {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const bump = () => {
+    clearTimeout(timer)
+    timer = setTimeout(onChange, 120)
+  }
+  const ch = db.channel(`show:${showId}`)
+  for (const table of ['teams', 'score_events', 'live_state']) {
+    // DELETE kan ikke filtreres på show_id i Supabase Realtime, så vi lytter ufiltreret og henter igen.
+    ch.on('postgres_changes', { event: '*', schema: 'public', table }, bump)
+  }
+  ch.subscribe((status) => {
+    onStatus(status === 'SUBSCRIBED')
+    if (status === 'SUBSCRIBED') bump() // hent igen efter genforbindelse
+  })
+  return () => {
+    clearTimeout(timer)
+    void db.removeChannel(ch)
+  }
+}

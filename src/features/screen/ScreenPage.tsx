@@ -1,0 +1,61 @@
+import { AnimatePresence, motion } from 'motion/react'
+import { useEffect, useState } from 'react'
+import { useParams } from 'react-router'
+import { useShow } from '../../core/store'
+import { PauseScene, ScoreboardScene, WaitingScene } from './Scenes'
+import { ScorePops } from './ScorePops'
+import { Stage } from './Stage'
+
+/** Deltagerskærmen. Viser KUN det, hosten har sendt live. Ingen knapper, ingen svar. */
+export function ScreenPage() {
+  const { showId = '' } = useParams()
+  const connect = useShow((s) => s.connect)
+  const { teams, events, live } = useShow((s) => s.snapshot)
+  const [started, setStarted] = useState(false)
+
+  useEffect(() => connect(showId), [connect, showId])
+  useEffect(() => {
+    document.title = 'Skærm · Gameshow'
+  }, [])
+
+  const scene = live.isLive ? live.scene : 'waiting'
+
+  return (
+    <Stage>
+      <AnimatePresence mode="sync">
+        <motion.div
+          key={scene}
+          className="absolute inset-0"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.6 }}
+        >
+          {scene === 'waiting' && <WaitingScene />}
+          {scene === 'pause' && <PauseScene />}
+          {scene === 'scoreboard' && <ScoreboardScene teams={teams} events={events} />}
+        </motion.div>
+      </AnimatePresence>
+
+      {/* Panikknap: sort skærm lægges øverst med det samme, uden at vente på overgange. */}
+      {scene === 'black' && <div className="absolute inset-0 z-10 bg-black" />}
+
+      {live.isLive && scene !== 'black' && <ScorePops teams={teams} events={events} />}
+
+      {!started && (
+        // Browsere kræver et klik før lyd og fuldskærm. Klikket låser begge op.
+        <button
+          className="absolute inset-0 flex cursor-pointer items-end justify-center bg-black/30 pb-[180px]"
+          onClick={() => {
+            setStarted(true)
+            void document.documentElement.requestFullscreen?.().catch(() => {})
+          }}
+        >
+          <span className="rounded-full border-2 border-neon-cyan bg-black/80 px-14 py-6 font-retro text-[40px] text-neon-cyan">
+            Klik for fuldskærm og lyd
+          </span>
+        </button>
+      )}
+    </Stage>
+  )
+}

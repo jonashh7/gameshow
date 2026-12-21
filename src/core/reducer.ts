@@ -1,0 +1,25 @@
+import type { Mutation, Snapshot } from './types'
+
+/** Ren funktion: anvender en ændring på et snapshot. Delt af host, skærm og tests. */
+export function reduce(s: Snapshot, m: Mutation): Snapshot {
+  switch (m.type) {
+    case 'team.add':
+      if (s.teams.some((t) => t.id === m.team.id)) return s
+      return { ...s, teams: [...s.teams, m.team] }
+    case 'team.update':
+      return { ...s, teams: s.teams.map((t) => (t.id === m.id ? { ...t, ...m.patch } : t)) }
+    case 'team.remove':
+      return {
+        ...s,
+        teams: s.teams.filter((t) => t.id !== m.id),
+        events: s.events.filter((e) => e.teamId !== m.id),
+      }
+    case 'score.add':
+      if (s.events.some((e) => e.id === m.event.id)) return s
+      return { ...s, events: [...s.events, m.event] }
+    case 'score.reset':
+      return { ...s, events: [] }
+    case 'live.set':
+      return { ...s, live: { ...s.live, ...m.patch, version: s.live.version + 1 } }
+  }
+}
