@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOARD_SIZE, boardTurn, nextTeam, publishBoard, publishQuestion, revealSteps, roundTimerMs, timerLeft, usedTiles, type LiveTimer, type Question, type Round } from './content'
+import { BOARD_SIZE, boardTurn, introVideo, nextTeam, publishBoard, publishQuestion, revealSteps, roundTimerMs, timerLeft, usedTiles, type LiveTimer, type Question, type Round } from './content'
 
 const round: Round = {
   id: 'r',
@@ -69,6 +69,14 @@ describe('musikquiz', () => {
     expect(plain.points).toBe(9)
     expect(plain.snippet).toBeUndefined()
     expect(revealSteps({ ...song, media: { ...song.media!, kind: 'image' } })).toBe(0)
+  })
+})
+
+describe('introvideo', () => {
+  it('only accepts videos that ship with the app', () => {
+    expect(introVideo(round)).toBeNull()
+    expect(introVideo({ ...round, config: { introVideo: 'finale' } })).toBe('finale')
+    expect(introVideo({ ...round, config: { introVideo: 'https://example.com' } })).toBeNull()
   })
 })
 
