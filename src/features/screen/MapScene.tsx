@@ -125,7 +125,7 @@ export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
           strokeWidth={8}
           strokeLinecap="round"
           strokeDasharray="4 30"
-          animate={{ strokeDashoffset: [34, 0] }}
+          animate={preview ? undefined : { strokeDashoffset: [34, 0] }}
           transition={{ duration: 1.2, repeat: Infinity, ease: 'linear' }}
         />
       </svg>
@@ -140,7 +140,8 @@ export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
             stop={stop}
             number={stops.slice(0, i + 1).filter((s) => s.art !== 'chance').length}
             p={p}
-            active={i === at}
+            active={i === at && !preview}
+            still={preview}
             picked={picked && i === target}
             done={!looping && i < target}
             dimmed={picked && i !== target}
@@ -188,16 +189,17 @@ export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
   )
 }
 
-type StopProps = { stop: MapStop; number: number; p: { x: number; y: number; s: number }; active: boolean; picked: boolean; done: boolean; dimmed: boolean }
+type StopProps = { stop: MapStop; number: number; p: { x: number; y: number; s: number }; active: boolean; picked: boolean; done: boolean; dimmed: boolean; still: boolean }
 
-function Stop({ stop, number, p, active, picked, done, dimmed }: StopProps) {
+function Stop({ stop, number, p, active, picked, done, dimmed, still }: StopProps) {
   const color = COLORS[stop.art]
   const big = stop.art === 'chance' // chancehjulet skal kunne ses
   return (
     <div className="absolute" style={{ left: p.x, top: p.y, transform: `scale(${p.s})`, opacity: dimmed ? 0.4 : 1, transition: 'opacity 0.5s' }}>
       <motion.div animate={{ scale: picked ? 1.35 : active ? 1.14 : 1 }} transition={{ type: 'spring', stiffness: 160, damping: 12 }}>
         {/* Skiven, brikken står på */}
-        <svg className="absolute top-[-75px] left-[-180px]" width={360} height={180} viewBox="-180 -75 360 180" style={{ filter: `drop-shadow(0 0 ${active || big ? 34 : 12}px ${color})` }}>
+        <svg className="absolute top-[-75px] left-[-180px]" width={360} height={180} viewBox="-180 -75 360 180" style={{ overflow: 'visible' }}>
+          <ellipse rx={176} ry={66} fill="none" stroke={color} strokeWidth={20} strokeOpacity={active || picked || big ? 0.3 : 0.1} />
           <path d="M -160 0 V 28 A 160 56 0 0 0 160 28 V 0" fill="#12061f" stroke={color} strokeWidth={4} />
           <ellipse rx={160} ry={56} fill={active ? color : '#24103f'} fillOpacity={active ? 0.55 : 1} stroke={color} strokeWidth={6} />
         </svg>
@@ -206,7 +208,7 @@ function Stop({ stop, number, p, active, picked, done, dimmed }: StopProps) {
           animate={{ y: active ? [0, -16, 0] : 0 }}
           transition={active ? { duration: 1.3, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.3 }}
         >
-          <Art art={stop.art} />
+          <Art art={stop.art} still={still} />
         </motion.div>
       </motion.div>
       <div className="absolute top-[88px] left-[-190px] w-[380px] text-center">
@@ -224,12 +226,12 @@ function Stop({ stop, number, p, active, picked, done, dimmed }: StopProps) {
 }
 
 /** Brikkens grafik. Højden er ca. 180 px; chancehjulet er større. */
-function Art({ art }: { art: MapStop['art'] }) {
-  if (art === 'mixtape') return <Cassette spin className="h-[150px] w-[240px]" />
+function Art({ art, still }: { art: MapStop['art']; still: boolean }) {
+  if (art === 'mixtape') return <Cassette spin={!still} className="h-[150px] w-[240px]" />
   if (art === 'chance')
     return (
       <div className="relative">
-        <motion.svg width={230} height={230} viewBox="-100 -100 200 200" animate={{ rotate: 360 }} transition={{ duration: 6, repeat: Infinity, ease: 'linear' }}>
+        <motion.svg width={230} height={230} viewBox="-100 -100 200 200" animate={still ? undefined : { rotate: 360 }} transition={{ duration: 6, repeat: Infinity, ease: 'linear' }}>
           {Array.from({ length: 8 }, (_, i) => {
             const a = (i * Math.PI) / 4
             const b = a + Math.PI / 4
@@ -272,7 +274,7 @@ function Art({ art }: { art: MapStop['art'] }) {
         <g>
           <rect x={86} y={10} width={28} height={20} rx={4} fill="#fff" />
           <circle cx={100} cy={100} r={72} fill="#1b0b33" stroke="#ff8a3d" strokeWidth={12} />
-          <motion.path d="M100 100 V48" stroke="#fff" strokeWidth={9} strokeLinecap="round" style={{ transformBox: 'view-box', transformOrigin: '100px 100px' }} animate={{ rotate: 360 }} transition={{ duration: 3, repeat: Infinity, ease: 'linear' }} />
+          <motion.path d="M100 100 V48" stroke="#fff" strokeWidth={9} strokeLinecap="round" style={{ transformBox: 'view-box', transformOrigin: '100px 100px' }} animate={still ? undefined : { rotate: 360 }} transition={{ duration: 3, repeat: Infinity, ease: 'linear' }} />
           <circle cx={100} cy={100} r={10} fill="#ff8a3d" />
         </g>
       )}
@@ -288,7 +290,7 @@ function Art({ art }: { art: MapStop['art'] }) {
         <g>
           <rect x={40} y={74} width={120} height={98} rx={18} fill="#2d0f4f" stroke="#a855f7" strokeWidth={8} />
           <path d="M64 74 V50 a36 36 0 0 1 72 0 V74" fill="none" stroke="#a855f7" strokeWidth={14} />
-          <motion.text x={100} y={148} textAnchor="middle" fontFamily="Orbitron, sans-serif" fontWeight={900} fontSize={76} fill="#fff" animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 1.6, repeat: Infinity }}>
+          <motion.text x={100} y={148} textAnchor="middle" fontFamily="Orbitron, sans-serif" fontWeight={900} fontSize={76} fill="#fff" animate={still ? undefined : { opacity: [1, 0.3, 1] }} transition={{ duration: 1.6, repeat: Infinity }}>
             ?
           </motion.text>
         </g>

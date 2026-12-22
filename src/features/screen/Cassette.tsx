@@ -21,7 +21,11 @@ export function Cassette({ spin, speed = 1, className }: { spin: boolean; speed?
     </g>
   )
   return (
-    <svg viewBox="0 0 1000 630" className={className} style={{ filter: 'drop-shadow(0 0 28px #ff2bd6aa)', overflow: 'visible' }} aria-hidden>
+    <svg viewBox="0 0 1000 630" className={className} style={{ overflow: 'visible' }} aria-hidden>
+      {/* Glød uden CSS-filter: et filter skal regnes om, hver gang spolerne drejer, og det er tungt på telefoner. */}
+      {[60, 36].map((w) => (
+        <rect key={w} x={8} y={8} width={984} height={614} rx={44} fill="none" stroke="#ff2bd6" strokeOpacity={0.14} strokeWidth={w} />
+      ))}
       <rect x={8} y={8} width={984} height={614} rx={44} fill="#1b0b33" stroke="#ff2bd6" strokeWidth={12} />
       {[
         [48, 48],
