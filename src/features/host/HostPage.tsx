@@ -36,6 +36,7 @@ function HostPanel({ showId }: { showId: string }) {
   const connect = useShow((s) => s.connect)
   const showExists = useShow((s) => s.showExists)
   const status = useShow((s) => s.status)
+  const pending = useShow((s) => s.pending)
   const live = useShow((s) => s.snapshot.live)
   const lastError = useShow((s) => s.lastError)
 
@@ -52,7 +53,7 @@ function HostPanel({ showId }: { showId: string }) {
     <div className="mx-auto flex max-w-7xl flex-col gap-3 p-3 pb-16 sm:px-6">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="flex items-center gap-3 font-black sm:text-lg">
-          Kontrolpanel <StatusPill status={status} />
+          Kontrolpanel <StatusPill status={status} pending={pending} />
         </h1>
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -71,7 +72,7 @@ function HostPanel({ showId }: { showId: string }) {
 
       {lastError && (
         <div className="rounded-xl bg-red-900/60 p-3 text-sm">
-          Kunne ikke gemme i databasen: {lastError}. Skærmen på denne computer er stadig opdateret.
+          Databasen afviste en ændring: {lastError}. Tjek, at point og hold passer.
         </div>
       )}
 
@@ -125,12 +126,12 @@ function HostPanel({ showId }: { showId: string }) {
   )
 }
 
-function StatusPill({ status }: { status: SyncStatus }) {
+function StatusPill({ status, pending }: { status: SyncStatus; pending: number }) {
   const map: Record<SyncStatus, [string, string]> = {
     local: ['Kun denne computer', 'bg-yellow-400'],
     connecting: ['Forbinder…', 'bg-yellow-400'],
     online: ['Online', 'bg-green-400'],
-    offline: ['Offline: kører lokalt', 'bg-red-500'],
+    offline: [pending ? `Offline: ${pending} venter på nettet` : 'Offline: kører lokalt', 'bg-red-500'],
   }
   const [label, dot] = map[status]
   return (

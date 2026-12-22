@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Content, Question, Round } from '../content'
+import { check } from './errors'
 
 type RoundRow = {
   id: string
@@ -78,11 +79,6 @@ const questionToRow = (showId: string, q: Question): QuestionRow => ({
   notes: q.notes,
   points: q.points,
 })
-
-function check<T>(res: { data: T; error: { message: string } | null }): T {
-  if (res.error) throw new Error(res.error.message)
-  return res.data
-}
 
 export async function fetchContent(db: SupabaseClient, showId: string): Promise<Content> {
   const [rounds, questions] = await Promise.all([
