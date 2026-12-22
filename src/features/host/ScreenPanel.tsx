@@ -1,4 +1,4 @@
-import { Clapperboard, Crown, Dices, FerrisWheel, Hourglass, MonitorOff, Pause, Play, Radio, Sparkles, Square, Trophy, type LucideIcon } from 'lucide-react'
+import { Clapperboard, Crown, Dices, FerrisWheel, Hourglass, MonitorOff, Music, Pause, Play, Radio, Sparkles, Square, Trophy, VolumeX, type LucideIcon } from 'lucide-react'
 import { useShow } from '../../core/store'
 import type { Scene } from '../../core/types'
 import { useState } from 'react'
@@ -78,6 +78,13 @@ export function ScreenPanel({ showId }: { showId: string }) {
           <SceneButton icon={Hourglass} label="Vent" color="c-slate" on={live.isLive && onAir === 'waiting'} disabled={off} onClick={() => show('waiting')} />
         </div>
       </div>
+
+      <button
+        className={`btn tone ${live.musicOff ? 'c-slate' : 'c-blue'} min-h-9 text-xs`}
+        onClick={() => dispatch({ type: 'live.set', patch: { musicOff: !live.musicOff } })}
+      >
+        {live.musicOff ? <VolumeX size={16} /> : <Music size={16} />} Baggrundsmusik: {live.musicOff ? 'fra' : 'til'}
+      </button>
 
       {off ? (
         <button className="btn tone c-red solid min-h-14 text-lg" onClick={goLive} title="Genvej: L">

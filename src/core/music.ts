@@ -1,0 +1,33 @@
+import type { LiveState } from './types'
+
+/** Længden (sek.) på de ting, der selv har lyd. Baggrundsmusikken kommer ind, når de er færdige. */
+export const INTRO_SECONDS = 24
+export const WINNER_SECONDS = 17
+export const FINALE_SECONDS = 42.5
+
+/**
+ * Hvor højt baggrundsmusikken skal spille lige nu (0-1), og hvornår det skal vurderes igen (ms),
+ * fordi en sang eller video slutter. Ren funktion, så den kan testes.
+ */
+export function musicLevel(live: LiveState, now: number): { level: number; recheckAt: number | null } {
+  const level = (l: number) => ({ level: l, recheckAt: null })
+  const after = (startedAt: number | null | undefined, seconds: number) => {
+    const end = (startedAt ?? 0) + seconds * 1000
+    return now < end ? { level: 0, recheckAt: end } : level(1)
+  }
+
+  if (live.musicOff) return level(0)
+  if (!live.isLive) return level(1) // venteskærmen, mens gæsterne kommer
+  if (live.scene === 'black') return level(0)
+  if (live.scene === 'intro') return after(live.introStartedAt, INTRO_SECONDS)
+  if (live.scene === 'winner') return after(live.winnerAt, WINNER_SECONDS)
+  if (live.scene === 'wheel') return level(0.5)
+  if (live.scene === 'content' && live.content) {
+    const c = live.content
+    if (c.kind === 'round-intro' && c.video) return after(c.startedAt, FINALE_SECONDS)
+    // Spørgsmål med lyd eller video: helt stille, også mellem afspilningerne.
+    if (c.kind === 'question' && c.media && c.media.kind !== 'image') return level(0)
+    if (c.kind === 'timer') return level(0.4)
+  }
+  return level(1)
+}

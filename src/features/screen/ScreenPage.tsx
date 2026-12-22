@@ -4,7 +4,8 @@ import { useShow } from '../../core/store'
 import { INTRO_SRC } from './IntroScene'
 import { WINNER_SRC } from './WinnerScene'
 import { ScreenView } from './ScreenView'
-import { loadFx } from './sound'
+import { BackgroundMusic } from './BackgroundMusic'
+import { loadFx, unlockSound } from './sound'
 import { Stage } from './Stage'
 
 /** Deltagerskærmen. Viser KUN det, hosten har sendt live. Ingen knapper, ingen svar. */
@@ -30,6 +31,7 @@ export function ScreenPage() {
   return (
     <Stage>
       <ScreenView showId={showId} />
+      <BackgroundMusic />
 
       {!started && (
         // Browsere kræver et klik før lyd og fuldskærm. Klikket låser begge op.
@@ -37,6 +39,7 @@ export function ScreenPage() {
           className="absolute inset-0 flex cursor-pointer items-end justify-center bg-black/30 pb-[180px]"
           onClick={() => {
             setStarted(true)
+            unlockSound()
             void document.documentElement.requestFullscreen?.().catch(() => {})
           }}
         >

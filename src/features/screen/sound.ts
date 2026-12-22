@@ -105,3 +105,56 @@ export function playFx(name: Fx) {
   src.connect(ctx.destination)
   src.start()
 }
+
+// Baggrundsmusikken. Looper og fader: hurtigt ned, når noget andet skal høres, og langsomt op igen.
+
+const MUSIC_VOLUME = 0.22
+/** Skal passe med scripts/make-bed.py: 16 takter ved 142 BPM, med et halvt sekund ekstra i hver ende. */
+const LOOP_SECONDS = (16 * 4 * 60) / 142
+let music: GainNode | null = null
+let musicTarget = 0
+
+export function setMusicLevel(level: number) {
+  const up = level > musicTarget
+  musicTarget = level
+  if (!ctx || !music) return
+  music.gain.cancelScheduledValues(ctx.currentTime)
+  music.gain.setTargetAtTime(level * MUSIC_VOLUME, ctx.currentTime, up ? 1.2 : 0.25)
+}
+
+export function startMusic() {
+  let src: AudioBufferSourceNode | null = null
+  let stopped = false
+  void (async () => {
+    try {
+      ctx ??= new AudioContext()
+      const res = await fetch(`${import.meta.env.BASE_URL}audio/baggrund.mp3`)
+      if (!res.ok) return
+      const buffer = await ctx.decodeAudioData(await res.arrayBuffer())
+      if (stopped) return
+      music = ctx.createGain()
+      music.gain.value = 0
+      src = ctx.createBufferSource()
+      src.buffer = buffer
+      src.loop = true
+      src.loopStart = 0.5
+      src.loopEnd = 0.5 + LOOP_SECONDS
+      src.connect(music).connect(ctx.destination)
+      src.start(0, 0.5)
+      const target = musicTarget
+      musicTarget = 0
+      setMusicLevel(target)
+    } catch {
+      /* uden lyd virker resten stadig */
+    }
+  })()
+  return () => {
+    stopped = true
+    src?.stop()
+    music?.disconnect()
+    music = null
+  }
+}
+
+/** Browseren kræver et klik, før der må komme lyd. */
+export const unlockSound = () => void ctx?.resume()

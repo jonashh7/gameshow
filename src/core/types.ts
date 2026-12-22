@@ -49,6 +49,8 @@ export type LiveState = {
   wheel: WheelState
   /** Tidspunkt (ms) hvor vinderfejringen blev startet. */
   winnerAt: number | null
+  /** Hosten har slået baggrundsmusikken fra. */
+  musicOff: boolean
   /** Stiger ved hver ændring. Bruges til "seneste handling vinder". */
   version: number
 }
@@ -87,6 +89,7 @@ export const initialLive = (): LiveState => ({
   signupOpen: true,
   wheel: initialWheel(),
   winnerAt: null,
+  musicOff: false,
   version: 0,
 })
 

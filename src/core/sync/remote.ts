@@ -28,6 +28,7 @@ type LiveRow = {
   signup_open: boolean
   wheel: WheelState | null
   winner_at: number | null
+  music_off: boolean
   version: number
 }
 
@@ -59,6 +60,7 @@ const liveFromRow = (r: LiveRow): LiveState => ({
   signupOpen: r.signup_open,
   wheel: { ...initialWheel(), ...r.wheel },
   winnerAt: r.winner_at === null ? null : Number(r.winner_at),
+  musicOff: r.music_off,
   version: r.version,
 })
 const liveToRow = (showId: string, l: LiveState): LiveRow => ({
@@ -72,6 +74,7 @@ const liveToRow = (showId: string, l: LiveState): LiveRow => ({
   signup_open: l.signupOpen,
   wheel: l.wheel,
   winner_at: l.winnerAt,
+  music_off: l.musicOff,
   version: l.version,
 })
 
