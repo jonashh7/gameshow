@@ -187,6 +187,7 @@ function useShortcuts() {
         }
         if ([' ', 'arrowright', 'arrowleft', 'a', 'm', 'n'].includes(key)) return
       }
+      if (live.scene === 'winner' && [' ', 'arrowright', 'arrowleft', 'a', 'm', 'n'].includes(key)) return // afslutningen afbrydes ikke ved et uheld
       if (key === 'r' && live.content) dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null } })
       if (key === ' ' || key === 'arrowright') {
         e.preventDefault()

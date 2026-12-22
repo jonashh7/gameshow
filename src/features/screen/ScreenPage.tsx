@@ -12,6 +12,7 @@ import { WaitingScene } from './WaitingScene'
 import { ScorePops } from './ScorePops'
 import { Stage } from './Stage'
 import { WheelScene } from './WheelScene'
+import { WinnerScene } from './WinnerScene'
 
 /** Deltagerskærmen. Viser KUN det, hosten har sendt live. Ingen knapper, ingen svar. */
 export function ScreenPage() {
@@ -51,6 +52,7 @@ export function ScreenPage() {
           {scene === 'pause' && <PauseScene />}
           {scene === 'scoreboard' && <ScoreboardScene teams={teams} events={events} />}
           {scene === 'wheel' && <WheelScene wheel={live.wheel} teams={teams} />}
+          {scene === 'winner' && <WinnerScene key={live.winnerAt} startedAt={live.winnerAt ?? 0} teams={teams} events={events} />}
           {scene === 'content' && <ContentScene content={live.content} teams={teams} />}
         </motion.div>
       </AnimatePresence>

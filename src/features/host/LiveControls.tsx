@@ -1,6 +1,9 @@
-import { Clapperboard, Hourglass, MonitorOff, Pause, Play, Radio, Sparkles, Square, Trophy, type LucideIcon } from 'lucide-react'
+import { Clapperboard, Crown, Hourglass, MonitorOff, Pause, Play, Radio, Sparkles, Square, Trophy, type LucideIcon } from 'lucide-react'
 import { useShow } from '../../core/store'
 import type { Scene } from '../../core/types'
+import { useState } from 'react'
+import { standings } from '../../core/scores'
+import { ConfirmDialog } from './ConfirmDialog'
 
 const SCENE_LABEL: Record<Scene, string> = {
   waiting: 'Venteskærm',
@@ -10,6 +13,7 @@ const SCENE_LABEL: Record<Scene, string> = {
   content: 'Runde',
   intro: 'Intro',
   wheel: 'Lykkehjul',
+  winner: 'Vinderfejring',
 }
 
 /** "På skærmen nu" + knapperne der styrer deltagerskærmen. */
@@ -82,7 +86,49 @@ export function LiveControls() {
           <SceneButton icon={MonitorOff} label="Sort skærm" color="c-red" on={false} disabled={!live.isLive} onClick={() => interrupt('black')} hint="B" />
         )}
       </div>
+      <WinnerButton />
     </section>
+  )
+}
+
+/** Afslutningen. Pop-uppen viser stillingen, så hosten kan tjekke point, før vinderen afsløres. */
+function WinnerButton() {
+  const { teams, events, live } = useShow((s) => s.snapshot)
+  const dispatch = useShow((s) => s.dispatch)
+  const [open, setOpen] = useState(false)
+  const rows = standings(teams, events)
+  const winners = rows.filter((r) => r.rank === 1)
+  return (
+    <>
+      <button className={`btn tone c-yellow mt-2 w-full ${live.isLive && live.scene === 'winner' ? 'is-on' : ''}`} disabled={!live.isLive || rows.length === 0} onClick={() => setOpen(true)}>
+        <Crown size={20} /> Kår vinderen
+      </button>
+      {open && (
+        <ConfirmDialog
+          title="Klar til at kåre vinderen?"
+          confirmLabel="Ja, kør!"
+          onCancel={() => setOpen(false)}
+          onConfirm={() => {
+            dispatch({ type: 'live.set', patch: { scene: 'winner', winnerAt: Date.now(), resumeScene: null } })
+            setOpen(false)
+          }}
+        >
+          <ul className="flex flex-col gap-1">
+            {rows.map((r) => (
+              <li key={r.team.id} className="flex justify-between gap-3">
+                <span className="min-w-0 truncate">
+                  {r.rank}. {r.team.name}
+                </span>
+                <b className="shrink-0">{r.score} point</b>
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm text-white/60">
+            {winners.length > 1 ? 'Det står lige. Skærmen viser uafgjort, så stil et ekstra spørgsmål først, hvis I vil have én vinder.' : 'Tjek, at alle point er givet. Vinderen bliver afsløret på skærmen.'}
+          </p>
+        </ConfirmDialog>
+      )}
+    </>
   )
 }
 

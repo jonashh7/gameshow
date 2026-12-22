@@ -30,7 +30,7 @@ import type { LiveContent } from './content'
 import type { IntroCues } from './introCues'
 import { initialWheel, type Powerups, type WheelState } from './wheel'
 
-export type Scene = 'waiting' | 'intro' | 'scoreboard' | 'pause' | 'black' | 'content' | 'wheel'
+export type Scene = 'waiting' | 'intro' | 'scoreboard' | 'pause' | 'black' | 'content' | 'wheel' | 'winner'
 
 export type LiveState = {
   /** Før showet går live, viser skærmen altid venteskærmen. */
@@ -47,6 +47,8 @@ export type LiveState = {
   /** Må gæster oprette hold via QR-koden? Gælder kun, før showet er live. */
   signupOpen: boolean
   wheel: WheelState
+  /** Tidspunkt (ms) hvor vinderfejringen blev startet. */
+  winnerAt: number | null
   /** Stiger ved hver ændring. Bruges til "seneste handling vinder". */
   version: number
 }
@@ -84,6 +86,7 @@ export const initialLive = (): LiveState => ({
   introStartedAt: null,
   signupOpen: true,
   wheel: initialWheel(),
+  winnerAt: null,
   version: 0,
 })
 
