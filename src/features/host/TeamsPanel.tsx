@@ -7,7 +7,7 @@ import { isDoubled, powerupsOf } from '../../core/wheel'
 import { canSignUp, MAX_TEAMS, type Team } from '../../core/types'
 import { PowerupRow } from './PowerupRow'
 import { fmt, scoreMutation, undoMutation } from './score'
-import { disarmDouble } from './wheelActions'
+import { givePoints } from './wheelActions'
 
 export function TeamsPanel() {
   const { teams, events, live } = useShow((s) => s.snapshot)
@@ -18,11 +18,11 @@ export function TeamsPanel() {
   const n = live.defaultPoints
 
   return (
-    <section className="card flex flex-col gap-3">
+    <section className="card flex flex-col gap-2 p-3 lg:col-start-2 lg:row-start-2">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-extrabold">Hold og point</h2>
+        <h2 className="shrink-0 font-extrabold">Hold og point</h2>
         <button
-          className="btn tone c-orange"
+          className="btn tone c-orange min-h-9 min-w-0 px-3 text-xs"
           disabled={!undoable}
           onClick={() => {
             const m = undoMutation(events)
@@ -30,13 +30,14 @@ export function TeamsPanel() {
           }}
           title="Genvej: Ctrl+Z"
         >
-          <Undo2 size={18} /> Fortryd{undoable && undoTeam ? `: ${undoTeam.name} ${fmt(undoable.delta)}` : ''}
+          <Undo2 size={16} className="shrink-0" />
+          <span className="truncate">Fortryd{undoable && undoTeam ? ` ${fmt(undoable.delta)} ${undoTeam.name}` : ''}</span>
         </button>
       </div>
 
-      <SignupSwitch />
+      {!live.isLive && <SignupSwitch />}
 
-      {teams.length === 0 && <p className="text-white/60">Ingen hold endnu. Tilføj dem nedenfor.</p>}
+      {teams.length === 0 && <p className="text-white/60">Ingen hold endnu.</p>}
 
       {[...teams]
         .sort((a, b) => a.sort - b.sort)
@@ -47,11 +48,11 @@ export function TeamsPanel() {
             score={scores.get(t.id) ?? 0}
             n={n}
             doubled={isDoubled(powerupsOf(t), live)}
-            onDelta={(d, reason) => dispatch(scoreMutation(t.id, d, reason))}
+            onDelta={(d) => dispatch(scoreMutation(t.id, d))}
           />
         ))}
 
-      <AddTeam />
+      {(!live.isLive || teams.length === 0) && <AddTeam />}
     </section>
   )
 }
@@ -85,14 +86,14 @@ function SignupSwitch() {
   )
 }
 
-function TeamRow({ team, score, n, doubled, onDelta }: { team: Team; score: number; n: number; doubled: boolean; onDelta: (d: number, reason?: string) => void }) {
+function TeamRow({ team, score, n, doubled, onDelta }: { team: Team; score: number; n: number; doubled: boolean; onDelta: (d: number) => void }) {
   const dispatch = useShow((s) => s.dispatch)
   const [editing, setEditing] = useState(false)
   const [exact, setExact] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   return (
-    <div className="rounded-xl border-l-8 bg-black/30 p-3" style={{ borderColor: team.color }}>
+    <div className="rounded-xl border-l-8 bg-black/30 p-2.5" style={{ borderColor: team.color }}>
       <div className="flex items-center gap-3">
         {team.photoUrl && <img src={team.photoUrl} alt="" className="size-11 shrink-0 rounded-lg object-cover" />}
         <button className="min-w-0 flex-1 truncate text-left text-lg font-bold" onClick={() => setEditing((e) => !e)}>
@@ -108,10 +109,7 @@ function TeamRow({ team, score, n, doubled, onDelta }: { team: Team; score: numb
         {doubled ? (
           <button
             className="btn tone c-yellow solid col-span-3 text-lg"
-            onClick={() => {
-              onDelta(n * 2, 'Double Up')
-              disarmDouble(team, false)
-            }}
+            onClick={() => givePoints(team)}
           >
             <Plus size={20} />
             {n * 2} (dobbelt)
@@ -201,7 +199,7 @@ function TeamRow({ team, score, n, doubled, onDelta }: { team: Team; score: numb
   )
 }
 
-function AddTeam() {
+export function AddTeam() {
   const teams = useShow((s) => s.snapshot.teams)
   const dispatch = useShow((s) => s.dispatch)
   const [name, setName] = useState('')

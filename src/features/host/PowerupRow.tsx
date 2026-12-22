@@ -15,7 +15,7 @@ export function PowerupRow({ team, doubled, editing }: { team: Team; doubled: bo
   if (!doubled && !owned.length && !editing) return null
 
   return (
-    <div className="mt-3 flex flex-col gap-2">
+    <div className="mt-2 flex flex-col gap-2">
       {doubled && (
         <div className="flex items-center justify-between gap-2 rounded-lg bg-yellow-400/15 px-3 py-2 text-sm font-semibold text-yellow-200">
           {WHEEL_FIELDS.double.icon} Double Up er i spil

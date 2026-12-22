@@ -4,6 +4,7 @@ import type { IntroCues } from '../../core/introCues'
 import type { Team } from '../../core/types'
 import { Burst } from './Burst'
 import { FaceOff } from './FaceOff'
+import { usePreview } from './preview'
 
 export const INTRO_SRC = '/audio/intro.mp3'
 export const INTRO_LENGTH = 24
@@ -22,15 +23,15 @@ export function IntroScene({ startedAt, title, teams, cues: CUES }: Props) {
   const goEnd = Math.min(CUES.go + 1.1, CUES.end)
   const STABS = [CUES.hook1, CUES.hook2, CUES.w1, CUES.w3, CUES.teams, CUES.go, goEnd]
   const FLASHES = [CUES.hook1, CUES.hook2, CUES.w3, CUES.teams, CUES.go]
+  const preview = usePreview() // uden lyd følger tiden uret
   const audioRef = useRef<HTMLAudioElement>(null)
   const [t, setT] = useState(() => Math.max(0, (Date.now() - startedAt) / 1000))
   const [blocked, setBlocked] = useState(false)
 
   useEffect(() => {
     const a = audioRef.current
-    if (!a) return
     const offset = (Date.now() - startedAt) / 1000
-    if (offset < INTRO_LENGTH) {
+    if (a && offset < INTRO_LENGTH) {
       a.currentTime = Math.max(0, offset)
       a.play().catch((e: DOMException) => {
         // AbortError = afspilningen blev afbrudt (f.eks. ny intro); kun NotAllowedError betyder blokeret lyd.
@@ -40,7 +41,7 @@ export function IntroScene({ startedAt, title, teams, cues: CUES }: Props) {
     // Tiden følger lyden; hvis lyden er blokeret, følger den uret.
     let raf = 0
     const tick = () => {
-      const audioT = a.paused || a.ended ? null : a.currentTime
+      const audioT = !a || a.paused || a.ended ? null : a.currentTime
       const clockT = (Date.now() - startedAt) / 1000
       setT(Math.round((audioT ?? clockT) * 40) / 40)
       raf = requestAnimationFrame(tick)
@@ -48,7 +49,7 @@ export function IntroScene({ startedAt, title, teams, cues: CUES }: Props) {
     raf = requestAnimationFrame(tick)
     return () => {
       cancelAnimationFrame(raf)
-      a.pause()
+      a?.pause()
     }
   }, [startedAt])
 
@@ -72,7 +73,7 @@ export function IntroScene({ startedAt, title, teams, cues: CUES }: Props) {
 
   return (
     <div className="absolute inset-0 overflow-hidden bg-black">
-      <audio ref={audioRef} src={INTRO_SRC} preload="auto" />
+      {!preview && <audio ref={audioRef} src={INTRO_SRC} preload="auto" />}
 
       <div ref={scope} className="absolute inset-0" style={{ transform: buildProgress > 0 && buildProgress < 1 ? `scale(${1 + buildProgress * 0.06})` : undefined }}>
         <motion.div className="synth-bg" animate={{ opacity: t < CUES.starting ? 0.25 : inDrop ? 0.3 : 1 }} transition={{ duration: 0.8 }}>

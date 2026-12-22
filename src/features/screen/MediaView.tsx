@@ -1,11 +1,13 @@
 import { motion } from 'motion/react'
 import { useEffect, useRef, type RefObject } from 'react'
 import { youtubeId, type LiveQuestion } from '../../core/content'
+import { usePreview } from './preview'
 
 type Props = { q: LiveQuestion; width: number; height: number }
 
 /** Viser spørgsmålets medie. Afspilning styres helt fra kontrolpanelet. */
 export function MediaView({ q, width, height }: Props) {
+  const preview = usePreview()
   const m = q.media
   if (!m) return null
   const hidePicture = !!m.audioOnly && q.answer === null
@@ -20,6 +22,15 @@ export function MediaView({ q, width, height }: Props) {
           className="h-full w-full object-contain transition-transform duration-[1200ms] ease-out"
           style={q.zoom ? { transform: `scale(${q.zoom.scale})`, transformOrigin: `${q.zoom.x}% ${q.zoom.y}%` } : undefined}
         />
+      </div>
+    )
+  }
+
+  if (preview) {
+    return (
+      <div className="relative rounded-3xl border-4 border-neon-pink/70 bg-[#0b0614]" style={box}>
+        <Equalizer playing={q.mediaPlaying} />
+        <div className="absolute inset-x-0 bottom-6 text-center font-retro text-[52px] font-bold">{q.mediaPlaying ? 'AFSPILLER' : 'PÅ PAUSE'}</div>
       </div>
     )
   }

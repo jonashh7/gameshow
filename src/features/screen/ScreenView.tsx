@@ -1,0 +1,49 @@
+import { AnimatePresence, motion } from 'motion/react'
+import { useShow } from '../../core/store'
+import { ContentScene } from './ContentScene'
+import { IntroScene } from './IntroScene'
+import { resolveCues } from '../../core/introCues'
+import { canSignUp } from '../../core/types'
+import { PauseScene, ScoreboardScene } from './Scenes'
+import { PowerupPop } from './PowerupPop'
+import { WaitingScene } from './WaitingScene'
+import { ScorePops } from './ScorePops'
+import { WheelScene } from './WheelScene'
+import { WinnerScene } from './WinnerScene'
+
+/** Alt, deltagerskærmen viser lige nu. Bruges både på storskærmen og i kontrolpanelets preview. */
+export function ScreenView({ showId }: { showId: string }) {
+  const { teams, events, live, title, introCues } = useShow((s) => s.snapshot)
+  const scene = !live.isLive || (live.scene === 'intro' && live.introStartedAt === null) ? 'waiting' : live.scene
+
+  return (
+    <>
+      <AnimatePresence mode="sync">
+        <motion.div
+          key={scene}
+          className="absolute inset-0"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.6 }}
+        >
+          {scene === 'intro' && (
+            <IntroScene startedAt={live.introStartedAt!} title={title} teams={teams} cues={resolveCues(introCues)} />
+          )}
+          {scene === 'waiting' && <WaitingScene showId={showId} teams={teams} signup={canSignUp(live)} />}
+          {scene === 'pause' && <PauseScene />}
+          {scene === 'scoreboard' && <ScoreboardScene teams={teams} events={events} />}
+          {scene === 'wheel' && <WheelScene wheel={live.wheel} teams={teams} />}
+          {scene === 'winner' && <WinnerScene key={live.winnerAt} startedAt={live.winnerAt ?? 0} teams={teams} events={events} />}
+          {scene === 'content' && <ContentScene content={live.content} teams={teams} />}
+        </motion.div>
+      </AnimatePresence>
+
+      {/* Panikknap: sort skærm lægges øverst med det samme, uden at vente på overgange. */}
+      {scene === 'black' && <div className="absolute inset-0 z-10 bg-black" />}
+
+      {live.isLive && scene !== 'black' && scene !== 'intro' && <ScorePops teams={teams} events={events} />}
+      <PowerupPop teams={teams} hidden={!live.isLive || scene === 'black' || scene === 'intro'} />
+    </>
+  )
+}

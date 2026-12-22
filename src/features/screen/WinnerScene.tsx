@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { standings } from '../../core/scores'
 import type { ScoreEvent, Team } from '../../core/types'
 import { Fireworks } from './Fireworks'
+import { usePreview } from './preview'
 import { TeamBadge } from './Scenes'
 import { drumroll, victory } from './sound'
 
@@ -15,6 +16,7 @@ type Phase = 'roll' | 'dark' | 'reveal'
 /** Showets afslutning: trommehvirvel, afsløring af vinderen og fyrværkeri. Bliver stående, til hosten skifter. */
 export function WinnerScene({ startedAt, teams, events }: { startedAt: number; teams: Team[]; events: ScoreEvent[] }) {
   // Genindlæses skærmen senere, vises vinderen med det samme uden optakt og lyd.
+  const preview = usePreview()
   const [late] = useState(() => Date.now() - startedAt > 20_000)
   const [phase, setPhase] = useState<Phase>(late ? 'reveal' : 'roll')
 
@@ -53,7 +55,7 @@ export function WinnerScene({ startedAt, teams, events }: { startedAt: number; t
               className="absolute inset-0"
               style={{ background: `radial-gradient(circle at 50% 45%, ${winners[0]?.team.color ?? '#ff2bd6'}77, transparent 65%)` }}
             />
-            <Fireworks colors={winners.map((w) => w.team.color)} sound={!late} />
+            {!preview && <Fireworks colors={winners.map((w) => w.team.color)} sound={!late} />}
             <Winners winners={winners.map((w) => w.team)} score={winners[0]?.score ?? 0} />
             {others.length > 0 && (
               <motion.div

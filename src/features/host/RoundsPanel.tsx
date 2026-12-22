@@ -1,14 +1,13 @@
 import { Check, ChevronLeft, ChevronRight, Clapperboard, Eye, EyeOff, LayoutGrid, Pause, Play, RotateCcw, Send, Timer } from 'lucide-react'
-import { useEffect, type CSSProperties } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 import { Link } from 'react-router'
-import { boardQuestions, boardTurn, configUsed, nextTeam, pointsFor, revealSteps, ROUND_KIND_LABEL, roundTimerMs, usedTiles, type Question, type Round } from '../../core/content'
+import { boardQuestions, boardTurn, configUsed, nextTeam, pointsFor, revealSteps, roundTimerMs, usedTiles, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { useShow } from '../../core/store'
 import { formatTimer, useTimerLeft } from '../../core/useTimerLeft'
 import {
   adjustTimer,
   currentLiveQuestion,
-  hideAnswer,
   mediaControl,
   nextStep,
   prevStep,
@@ -23,6 +22,7 @@ import {
   toggleUsed,
 } from './liveContent'
 import { usePrepared } from './prepared'
+import { QuickPoints } from './QuickPoints'
 
 export function RoundsPanel({ showId }: { showId: string }) {
   const content = useContent((s) => s.content)
@@ -36,10 +36,12 @@ export function RoundsPanel({ showId }: { showId: string }) {
   const prepared = questions.find((q) => q.id === questionId) ?? null
   const liveQ = live.content?.kind === 'question' ? live.content : null
 
-  // Vælg første runde automatisk.
+  // Vælg den runde, der er på skærmen, eller den første.
+  const liveRoundId = live.content?.roundId
   useEffect(() => {
-    if (!roundId && rounds[0]) select(rounds[0].id, null)
-  }, [roundId, rounds, select])
+    if (!roundId && rounds[0]) select(liveRoundId ?? rounds[0].id, null)
+  }, [roundId, rounds, select, liveRoundId])
+  const liveRound = rounds.find((r) => r.id === liveRoundId)
 
   if (rounds.length === 0) {
     return (
@@ -55,42 +57,48 @@ export function RoundsPanel({ showId }: { showId: string }) {
 
   return (
     <section className="card flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-extrabold">Runder</h2>
-        <Link to={`/host/${showId}/indhold`} className="text-sm text-white/60 underline">
-          Redigér indhold
-        </Link>
-      </div>
-
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+      <nav aria-label="Runder" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:flex-wrap">
         {rounds.map((r, i) => (
           <button
             key={r.id}
-            className={`btn tone c-cyan shrink-0 ${r.id === round?.id ? 'is-on' : ''}`}
+            className={`btn tone c-cyan min-h-10 shrink-0 px-3 text-sm ${r.id === round?.id ? 'is-on' : ''}`}
             onClick={() => select(r.id, null)}
           >
             {i + 1}. {r.title || 'Uden navn'}
             {live.content?.roundId === r.id && <span className="ml-2 size-2 rounded-full bg-red-500" />}
           </button>
         ))}
-      </div>
+      </nav>
 
       {round && (
         <>
-          <div className="flex flex-wrap items-center gap-2">
-            <button className="btn tone c-purple" disabled={!live.isLive} onClick={() => showRoundIntro(round)}>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <h2 className="text-2xl font-black">{round.title || 'Uden navn'}</h2>
+            <button className="btn tone c-purple min-h-10 text-sm" disabled={!live.isLive} onClick={() => showRoundIntro(round)}>
               <Clapperboard size={18} /> Vis rundeintro
             </button>
             <span className="text-sm text-white/50">
-              {ROUND_KIND_LABEL[round.kind]} · {round.defaultPoints} point
+              {round.defaultPoints} point
               {!round.powerupsAllowed && ' · ingen power-ups'}
             </span>
+            <Link to={`/host/${showId}/indhold`} className="ml-auto text-sm text-white/60 underline">
+              Redigér
+            </Link>
           </div>
 
-          {liveQ && <LiveQuestionCard />}
+          {liveRound && liveRound.id !== round.id && live.isLive && (
+            <button className="btn tone c-red min-h-10 justify-between text-sm" onClick={() => select(liveRound.id, null)}>
+              <span>På skærmen: {liveRound.title}</span>
+              <span className="flex items-center">
+                Gå til runden <ChevronRight size={18} />
+              </span>
+            </button>
+          )}
+          {liveQ?.roundId === round.id && <LiveQuestionCard />}
 
           {round.kind === 'sequence' ? (
             <>
+              {prepared && prepared.id !== liveQ?.questionId && <PreparedCard round={round} q={prepared} index={questions.indexOf(prepared)} />}
               <ol className="flex max-h-72 flex-col gap-1 overflow-y-auto">
                 {questions.length === 0 && <li className="text-white/50">Ingen spørgsmål i runden.</li>}
                 {questions.map((q, i) => (
@@ -108,7 +116,6 @@ export function RoundsPanel({ showId }: { showId: string }) {
                   </li>
                 ))}
               </ol>
-              {prepared && <PreparedCard round={round} q={prepared} index={questions.indexOf(prepared)} />}
             </>
           ) : round.kind === 'board' ? (
             <BoardControls round={round} questions={questions} prepared={prepared} />
@@ -195,7 +202,7 @@ function TimerControls({ round }: { round: Round }) {
   const label = running ? 'Pause' : left === 0 ? 'Ny omgang' : left < t.totalMs ? 'Fortsæt' : 'Start'
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-red-500/60 bg-red-500/10 p-3">
-      {live.scene !== 'content' && <span className="text-xs font-semibold text-yellow-300">Skjult: tryk "Vis runde"</span>}
+      <ShowAgain />
       <div role="timer" className={`text-center text-7xl font-black tabular-nums ${left <= 10_000 ? 'text-red-400' : ''}`}>
         {formatTimer(left)}
       </div>
@@ -204,15 +211,16 @@ function TimerControls({ round }: { round: Round }) {
       </button>
       <div className="grid grid-cols-3 gap-2">
         <button className="btn tone c-slate" onClick={() => adjustTimer(-10_000)}>
-          −10 sek.
+          −10 s
         </button>
         <button className="btn tone c-slate" onClick={() => adjustTimer(10_000)}>
-          +10 sek.
+          +10 s
         </button>
         <button className="btn tone c-slate" onClick={() => showTimer(round)}>
           <RotateCcw size={18} /> Nulstil
         </button>
       </div>
+      <QuickPoints />
     </div>
   )
 }
@@ -224,7 +232,7 @@ function TurnPicker({ label, active, onPick }: { label: string; active: string |
   return (
     <div className="flex flex-col gap-1">
       <span className="text-xs font-semibold tracking-widest text-white/50 uppercase">{label}</span>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {teamOrder(teams).map((id) => {
           const t = teams.find((x) => x.id === id)!
           return (
@@ -244,37 +252,57 @@ function TurnPicker({ label, active, onPick }: { label: string; active: string |
   )
 }
 
+/** Det næste spørgsmål. Kun hosten ser det, indtil det sendes. */
 function PreparedCard({ round, q, index }: { round: Round; q: Question; index: number }) {
   const isLive = useShow((s) => s.snapshot.live.isLive)
-  const liveQId = useShow((s) => (s.snapshot.live.content?.kind === 'question' ? s.snapshot.live.content.questionId : null))
+  // Mens et spørgsmål er på skærmen, er knappen nedtonet, så den store knap i det røde kort er den tydelige.
+  const busy = useShow((s) => s.snapshot.live.content?.kind === 'question')
+  const ref = useRef<HTMLDivElement>(null)
+  const isBoard = round.kind === 'board'
+  useEffect(() => {
+    if (isBoard) ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [isBoard, q.id])
   return (
-    <div className="rounded-xl border border-neon-purple/50 bg-neon-purple/10 p-3">
-      <div className="mb-1 text-xs font-semibold tracking-widest text-white/50 uppercase">Forberedt · {round.kind === 'board' ? q.category || `felt ${index + 1}` : `spørgsmål ${index + 1}`}</div>
-      <QuestionDetails round={round} q={q} />
-      <button
-        className="btn tone c-pink solid mt-3 w-full text-lg"
-        disabled={!isLive || liveQId === q.id}
-        onClick={() => showQuestion(round, q)}
-        title="Genvej: N"
-      >
-        <Send size={20} />
-        {liveQId === q.id ? 'Er på skærmen' : 'Send spørgsmål til skærm'}
+    <div ref={ref} className="rounded-xl border border-neon-purple/50 bg-neon-purple/10 p-3">
+      <div className="mb-1 text-xs font-semibold tracking-widest text-white/50 uppercase">
+        {isBoard ? `Valgt felt · ${q.category || index + 1}` : `Klar · spørgsmål ${index + 1}`}
+      </div>
+      <QuestionDetails round={round} q={q} compact />
+      <button className={`btn tone c-pink mt-3 w-full text-lg ${busy ? '' : 'solid'}`} disabled={!isLive} onClick={() => showQuestion(round, q)} title="Genvej: N">
+        <Send size={20} /> Send til skærm
       </button>
     </div>
   )
 }
 
-function LiveQuestionCard() {
+/** Er pointtavlen, pausen eller andet fremme, kan runden hentes tilbage herfra. */
+function ShowAgain() {
   const live = useShow((s) => s.snapshot.live)
-  useContent((s) => s.content) // gen-render når indhold indlæses
+  const dispatch = useShow((s) => s.dispatch)
+  if (!live.isLive || live.scene === 'content') return null
+  return (
+    <button className="btn tone c-yellow my-2 w-full" onClick={() => dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null } })} title="Genvej: R">
+      <Eye size={18} /> Ikke på skærmen lige nu. Vis igen
+    </button>
+  )
+}
+
+function LiveQuestionCard() {
+  const content = useContent((s) => s.content)
+  const select = usePrepared((s) => s.select)
   const cur = currentLiveQuestion()
   if (!cur) return null
   const { live: lq, q, r } = cur
   const steps = revealSteps(q)
-  const onScreen = live.isLive && live.scene === 'content'
   const isBoard = r.kind === 'board'
+  const answered = lq.answer !== null
+  // Når svaret er vist, fører den store knap videre: næste spørgsmål eller næste runde.
+  const qs = questionsOf(content, r.id)
+  const nextQ = answered && !isBoard ? qs[qs.findIndex((x) => x.id === q.id) + 1] : undefined
+  const rounds = roundsSorted(content).filter((x) => x.enabled)
+  const nextRound = answered && !isBoard && !nextQ ? rounds[rounds.findIndex((x) => x.id === r.id) + 1] : undefined
   const nextLabel =
-    lq.answer !== null ? (isBoard ? 'Tilbage til pladen' : 'Svar er afsløret') : lq.step < steps ? (q.clues.length ? `Vis ledetråd ${lq.step + 1}` : 'Zoom ud') : 'Afslør svar'
+    answered ? (isBoard ? 'Tilbage til pladen' : 'Sidste spørgsmål er slut') : lq.step < steps ? (q.clues.length ? `Vis ledetråd ${lq.step + 1}` : 'Zoom ud') : 'Afslør svar'
 
   return (
     <div className="rounded-xl border border-red-500/60 bg-red-500/10 p-3">
@@ -283,38 +311,48 @@ function LiveQuestionCard() {
           På skærmen · {isBoard ? lq.category || 'felt' : `spørgsmål ${lq.number}/${lq.total}`}
           {steps > 0 && ` · trin ${lq.step}/${steps}`}
         </span>
-        {!onScreen && <span className="text-yellow-300 normal-case">(skjult: tryk "Vis runde")</span>}
       </div>
-      <QuestionDetails round={r} q={q} />
+      <ShowAgain />
+      <QuestionDetails round={r} q={q} step={lq.step} />
       {isBoard && (
         <div className="mt-3">
           <TurnPicker label="Hvem svarer?" active={lq.turn ?? null} onPick={(id) => setTurn(r, id)} />
         </div>
       )}
       <div className="mt-3 grid grid-cols-3 gap-2">
-        <button className="btn tone c-slate" onClick={prevStep} disabled={lq.step === 0 && lq.answer === null} title="Genvej: ←">
-          <ChevronLeft size={22} /> Tilbage
+        <button className="btn tone c-slate" onClick={prevStep} disabled={lq.step === 0 && !answered} title="Genvej: ←">
+          {answered ? <EyeOff size={18} /> : <ChevronLeft size={22} />} {answered ? 'Skjul svar' : 'Tilbage'}
         </button>
-        <button
-          className={`btn tone ${lq.step >= steps ? 'c-green' : 'c-cyan'} solid col-span-2 text-lg`}
-          onClick={nextStep}
-          disabled={lq.answer !== null && !isBoard}
-          title="Genvej: mellemrum / →"
-        >
-          {nextLabel} <ChevronRight size={22} />
-        </button>
-      </div>
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        {lq.answer === null ? (
-          <button className="btn tone c-green col-span-2" onClick={revealAnswer} title="Genvej: A">
-            <Eye size={18} /> Afslør svar nu
+        {nextQ ? (
+          <button className="btn tone c-pink solid col-span-2 min-h-16 text-lg" onClick={() => showQuestion(r, nextQ)}>
+            <Send size={20} /> Næste spørgsmål
+          </button>
+        ) : nextRound ? (
+          <button
+            className="btn tone c-purple solid col-span-2 min-h-16 text-lg"
+            onClick={() => {
+              select(nextRound.id, null)
+              showRoundIntro(nextRound)
+            }}
+          >
+            <Clapperboard size={20} /> Næste runde: {nextRound.title}
           </button>
         ) : (
-          <button className="btn tone c-slate col-span-2" onClick={hideAnswer}>
-            <EyeOff size={18} /> Skjul svar igen
+          <button
+            className={`btn tone ${lq.step >= steps ? 'c-green' : 'c-cyan'} solid col-span-2 min-h-16 text-lg`}
+            onClick={nextStep}
+            disabled={answered && !isBoard}
+            title="Genvej: mellemrum / →"
+          >
+            {nextLabel} <ChevronRight size={22} />
           </button>
         )}
       </div>
+      {!answered && lq.step < steps && (
+        <button className="btn tone c-green mt-2 w-full" onClick={revealAnswer} title="Genvej: A">
+          <Eye size={18} /> Afslør svar nu
+        </button>
+      )}
       {q.media && q.media.kind !== 'image' && (
         <div className="mt-2 grid grid-cols-3 gap-2">
           {lq.mediaPlaying ? (
@@ -331,25 +369,30 @@ function LiveQuestionCard() {
           </button>
         </div>
       )}
+      <QuickPoints />
     </div>
   )
 }
 
-function QuestionDetails({ round, q }: { round: Round; q: Question }) {
+/** Spørgsmål og svar til hosten. `step` viser, hvilke ledetråde der er fremme på skærmen. */
+function QuestionDetails({ round, q, step, compact }: { round: Round; q: Question; step?: number; compact?: boolean }) {
   return (
     <div className="flex flex-col gap-2">
-      {q.prompt && <p className="text-lg font-semibold">{q.prompt}</p>}
+      {q.prompt && <p className={compact ? 'font-semibold' : 'text-xl leading-snug font-bold'}>{q.prompt}</p>}
       {q.media && <p className="text-sm text-white/60">{mediaLabel(q)}</p>}
       {q.clues.length > 0 && (
-        <ol className="list-inside list-decimal text-sm text-white/70">
+        <ol className="list-inside list-decimal text-sm">
           {q.clues.map((c, i) => (
-            <li key={i}>{c}</li>
+            <li key={i} className={step === undefined ? 'text-white/70' : i < step ? 'font-semibold text-white' : 'text-white/40'}>
+              {c}
+            </li>
           ))}
         </ol>
       )}
-      <div className="rounded-lg bg-green-500/15 px-3 py-2">
+      <div className="flex items-baseline gap-3 rounded-lg bg-green-500/15 px-3 py-2">
         <span className="text-xs font-bold tracking-widest text-green-300 uppercase">Svar</span>
-        <div className="text-xl font-extrabold text-green-200">{q.answer || '—'}</div>
+        <span className={`min-w-0 flex-1 font-extrabold text-green-200 ${compact ? '' : 'text-xl'}`}>{q.answer || '—'}</span>
+        <span className="shrink-0 text-sm text-white/50">{pointsFor(q, round)} point</span>
       </div>
       {q.notes && (
         <div className="rounded-lg bg-yellow-500/10 px-3 py-2 text-sm text-yellow-100">
@@ -357,7 +400,6 @@ function QuestionDetails({ round, q }: { round: Round; q: Question }) {
           {q.notes}
         </div>
       )}
-      <div className="text-sm text-white/50">{pointsFor(q, round)} point</div>
     </div>
   )
 }

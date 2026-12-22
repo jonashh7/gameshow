@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { CUE_DEFS, DEFAULT_CUES, resolveCues, type CueKey, type IntroCues } from '../../core/introCues'
 import { useShow } from '../../core/store'
 import { useHostAuth } from '../../core/useHostAuth'
 import { INTRO_SRC, IntroScene } from '../screen/IntroScene'
-import { STAGE_H, STAGE_W } from '../screen/Stage'
+import { ScaledStage } from '../screen/Stage'
 import { LoginForm } from './LoginForm'
 
 export function IntroTimingPage() {
@@ -233,26 +233,6 @@ function IntroTiming({ showId }: { showId: string }) {
         )}
         <p className="text-sm text-white/50">Tip: De fleste tapper lidt for sent. Hvis animationen kommer efter lyden, så tryk "Ryk alle −0,05" et par gange.</p>
       </section>
-    </div>
-  )
-}
-
-/** Et 1920×1080-lærred skaleret ned til boksens bredde. */
-function ScaledStage({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [scale, setScale] = useState(0.4)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const ro = new ResizeObserver(() => setScale(el.clientWidth / STAGE_W))
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
-  return (
-    <div ref={ref} className="relative w-full overflow-hidden rounded-xl" style={{ height: STAGE_H * scale }}>
-      <div className="absolute top-0 left-0 origin-top-left" style={{ width: STAGE_W, height: STAGE_H, transform: `scale(${scale})` }}>
-        {children}
-      </div>
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { AudioLines, LogOut, Tv } from 'lucide-react'
+import { AudioLines, LogOut, Settings, Tv } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useShow, type SyncStatus } from '../../core/store'
@@ -7,7 +7,7 @@ import { createShow } from '../../core/sync/remote'
 import { DEFAULT_SUBTITLE, DEFAULT_TITLE } from '../../core/types'
 import { useHostAuth } from '../../core/useHostAuth'
 import { HistoryPanel } from './HistoryPanel'
-import { LiveControls } from './LiveControls'
+import { ScreenPanel } from './ScreenPanel'
 import { LoginForm } from './LoginForm'
 import { RoundsPanel } from './RoundsPanel'
 import { currentLiveQuestion, toggleTimer, mediaControl, nextStep, prevStep, revealAnswer, showQuestion } from './liveContent'
@@ -15,8 +15,8 @@ import { usePrepared } from './prepared'
 import { useContent } from '../../core/contentStore'
 import { undoMutation } from './score'
 import { SettingsPanel } from './SettingsPanel'
-import { TeamsPanel } from './TeamsPanel'
-import { WheelPanel } from './WheelPanel'
+import { AddTeam, TeamsPanel } from './TeamsPanel'
+import { LuckyFields, WheelPanel } from './WheelPanel'
 import { closeWheel, openWheel, spinWheel, stopWheel } from './wheelActions'
 
 export function HostPage() {
@@ -36,6 +36,7 @@ function HostPanel({ showId }: { showId: string }) {
   const connect = useShow((s) => s.connect)
   const showExists = useShow((s) => s.showExists)
   const status = useShow((s) => s.status)
+  const live = useShow((s) => s.snapshot.live)
   const lastError = useShow((s) => s.lastError)
 
   const loadContent = useContent((s) => s.load)
@@ -48,25 +49,20 @@ function HostPanel({ showId }: { showId: string }) {
   useShortcuts()
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4 p-3 pb-16 sm:p-6">
+    <div className="mx-auto flex max-w-7xl flex-col gap-3 p-3 pb-16 sm:px-6">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <div className="text-xs tracking-widest text-white/50 uppercase">Kontrolpanel</div>
-          <h1 className="text-2xl font-black">{showId}</h1>
-        </div>
+        <h1 className="flex items-center gap-3 font-black sm:text-lg">
+          Kontrolpanel <StatusPill status={status} />
+        </h1>
         <div className="flex flex-wrap items-center gap-2">
-          <StatusPill status={status} />
           <button
-            className="btn tone c-cyan"
+            className="btn tone c-cyan min-h-10 text-sm"
             onClick={() => window.open(`/screen/${showId}`, `screen-${showId}`, 'popup,width=1280,height=720')}
           >
             <Tv size={18} /> Åbn skærm
           </button>
-          <Link to={`/host/${showId}/intro`} className="btn tone c-purple">
-            <AudioLines size={18} /> Intro-timing
-          </Link>
           {supabase && (
-            <button className="btn tone c-slate" onClick={() => void supabase!.auth.signOut()} title="Log ud">
+            <button className="btn tone c-slate min-h-10" onClick={() => void supabase!.auth.signOut()} title="Log ud">
               <LogOut size={18} />
             </button>
           )}
@@ -85,20 +81,39 @@ function HostPanel({ showId }: { showId: string }) {
         <CreateShow showId={showId} />
       ) : (
         <>
-          <LiveControls />
-          <WheelPanel />
-          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[3fr_2fr]">
-            <RoundsPanel showId={showId} />
-            <div className="flex flex-col gap-4">
-              <TeamsPanel />
-              <HistoryPanel />
-              <SettingsPanel />
-            </div>
+          {/* Computer: runden til venstre, skærm og point til højre. Telefon: skærm, runde, point. */}
+          <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[auto_1fr]">
+            <ScreenPanel showId={showId} />
+            <main className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+              <WheelPanel />
+              {!(live.isLive && live.scene === 'wheel') && <RoundsPanel showId={showId} />}
+            </main>
+            <TeamsPanel />
           </div>
-          <p className="text-center text-xs text-white/40">
-            Genveje: L gå live (med intro) · I spil intro · R vis runde · S pointtavle · P pause/fortsæt · B sort skærm · Ctrl+Z fortryd · N send
-            forberedt spørgsmål · Mellemrum/→ næste trin (start/pause på timeren) · ← tilbage · A afslør svar · H lykkehjul · C chancehjul (mellemrum = SPIN/STOP) · M afspil/pause
-          </p>
+          {/* Alt det, der ikke bruges midt i en runde */}
+          <details className="card" key={live.isLive ? 'live' : 'før'} open={!live.isLive}>
+            <summary className="flex cursor-pointer items-center gap-2 font-extrabold">
+              <Settings size={18} /> Opsætning og historik
+            </summary>
+            <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+              <SettingsPanel />
+              <div className="flex min-w-0 flex-col gap-4">
+                <section className="card flex flex-col gap-3">
+                  {live.isLive && <AddTeam />}
+                  <Link to={`/host/${showId}/intro`} className="btn tone c-purple">
+                    <AudioLines size={18} /> Intro-timing
+                  </Link>
+                  <LuckyFields />
+                </section>
+                <HistoryPanel />
+              </div>
+            </div>
+            <p className="mt-4 text-center text-xs text-white/40">
+              Genveje: L gå live (med intro) · I spil intro · R vis runde · S pointtavle · P pause/fortsæt · B sort skærm · Ctrl+Z fortryd · N send
+              forberedt spørgsmål · Mellemrum/→ næste trin (start/pause på timeren) · ← tilbage · A afslør svar · H lykkehjul · C chancehjul
+              (mellemrum = SPIN/STOP) · M afspil/pause
+            </p>
+          </details>
           <p className="flex justify-center gap-4 text-center text-xs text-white/40">
             <Link to="/" className="underline">
               Forside
@@ -112,14 +127,14 @@ function HostPanel({ showId }: { showId: string }) {
 
 function StatusPill({ status }: { status: SyncStatus }) {
   const map: Record<SyncStatus, [string, string]> = {
-    local: ['Lokal (kun denne computer)', 'bg-yellow-400'],
+    local: ['Kun denne computer', 'bg-yellow-400'],
     connecting: ['Forbinder…', 'bg-yellow-400'],
     online: ['Online', 'bg-green-400'],
     offline: ['Offline: kører lokalt', 'bg-red-500'],
   }
   const [label, dot] = map[status]
   return (
-    <span className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm">
+    <span className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold">
       <span className={`size-2 rounded-full ${dot}`} />
       {label}
     </span>

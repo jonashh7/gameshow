@@ -3,8 +3,9 @@ import { newId } from '../../core/ids'
 import { useShow } from '../../core/store'
 import type { LiveState, Mutation, Team } from '../../core/types'
 import {
-  drawResult, givePowerup, powerupsOf, spendPowerup, WHEEL_FIELDS, WHEEL_NAME, wheelFields, type PowerupKind, type Powerups, type WheelField, type WheelMode, type WheelState,
+  drawResult, givePowerup, isDoubled, powerupsOf, spendPowerup, WHEEL_FIELDS, WHEEL_NAME, wheelFields, type PowerupKind, type Powerups, type WheelField, type WheelMode, type WheelState,
 } from '../../core/wheel'
+import { scoreMutation } from './score'
 
 /** Handlinger for Lykkehjulet og holdenes power-ups. */
 
@@ -114,4 +115,13 @@ export function bindDoubleUp(questionId: string) {
     const p = powerupsOf(t)
     if (p.armed === 'next') savePowerups(t, { ...p, armed: questionId })
   }
+}
+
+/** Holdet svarede rigtigt: giv spørgsmålets point, dobbelt hvis en Double Up er i spil. */
+export function givePoints(team: Team) {
+  const { live } = state()
+  if (isDoubled(powerupsOf(team), live)) {
+    dispatch(scoreMutation(team.id, live.defaultPoints * 2, 'Double Up'))
+    disarmDouble(team, false)
+  } else dispatch(scoreMutation(team.id, live.defaultPoints))
 }

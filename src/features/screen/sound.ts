@@ -3,7 +3,15 @@
  */
 
 let ctx: AudioContext | null = null
+
+/** Kontrolpanelets preview skal være lydløst. Kun skærmvinduet spiller lyd. */
+let silent = false
+export const setSilent = (v: boolean) => {
+  silent = v
+}
+
 function beep(freq: number, seconds: number, type: OscillatorType, volume: number, delay = 0, out?: AudioNode) {
+  if (silent) return
   try {
     ctx ??= new AudioContext()
     void ctx.resume()
@@ -41,6 +49,7 @@ export const powerUp = () => [392, 523, 659, 784, 1047].forEach((f, i) => beep(f
 
 /** Kort støjslag: lilletromme eller fyrværkeribrag, alt efter tonehøjde og længde. */
 function noise(cutoff: number, seconds: number, volume: number, delay = 0, out?: AudioNode) {
+  if (silent) return
   try {
     ctx ??= new AudioContext()
     void ctx.resume()
@@ -65,6 +74,7 @@ function noise(cutoff: number, seconds: number, volume: number, delay = 0, out?:
 
 /** Alt, der spilles gennem en gruppe, kan stoppes på én gang, når scenen skifter. */
 function group(play: (out: AudioNode) => void): () => void {
+  if (silent) return () => {}
   try {
     ctx ??= new AudioContext()
     const master = ctx.createGain()
