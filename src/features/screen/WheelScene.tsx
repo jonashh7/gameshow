@@ -8,7 +8,7 @@ import { clink, fanfare, sadTrombone, wheelTick } from './sound'
 
 const R = 440
 
-/** Lykkehjulet på storskærmen. Hosten styrer SPIN og STOP; resultatet vises først, når hjulet står stille. */
+/** Lykkehjulet eller Chancehjulet på storskærmen. Hosten styrer SPIN og STOP; resultatet vises først, når hjulet står stille. */
 export function WheelScene({ wheel, teams }: { wheel: WheelState; teams: Team[] }) {
   const { spin, fields } = wheel
   const team = teams.find((t) => t.id === wheel.teamId) ?? null
@@ -33,7 +33,7 @@ export function WheelScene({ wheel, teams }: { wheel: WheelState; teams: Team[] 
       <div className="absolute top-[60px] left-[70px] size-[960px]">
         <Rim />
         <div ref={wheelRef} className="absolute inset-0 will-change-transform">
-          <Disc fields={fields} landed={landed ? spin!.result : null} />
+          <Disc fields={fields} landed={landed ? spin!.slot : null} />
         </div>
         {/* Pilen øverst */}
         <div ref={pointerRef} className="absolute top-[-34px] left-1/2 origin-top">
@@ -63,7 +63,7 @@ export function WheelScene({ wheel, teams }: { wheel: WheelState; teams: Team[] 
           ) : (
             <motion.div key="spil" className="flex w-full flex-col items-center gap-9" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }}>
               <h1 className="font-display text-[96px] leading-[1.1] neon-pink">
-                Lykke-
+                {wheel.mode === 'chance' ? 'Chance-' : 'Lykke-'}
                 <br />
                 hjulet
               </h1>
@@ -127,7 +127,7 @@ function useWheelMotion({ spin, fields }: WheelState) {
     const late = key === openedAt && spin ? Math.max(0, Date.now() - (stoppedAt ?? spin.startedAt)) : 0
     const begin = performance.now() - late
     const from = turn.current
-    const target = spin?.result ? stopTarget(from, restTurn(fields, spin.result, spin.frac)) : null
+    const target = spin?.result ? stopTarget(from, restTurn(fields.length, spin.slot, spin.frac)) : null
     let raf = 0
     const slots = Math.max(6, fields.length) // stifterne, pilen klikker mod
     let slot = Math.floor(turn.current * slots)
@@ -192,27 +192,27 @@ function Rim() {
 }
 
 /** Hjulskiven. Felterne deler cirklen ligeligt, uanset hvor mange der er slået til. */
-function Disc({ fields, landed }: { fields: WheelField[]; landed: WheelField | null }) {
+function Disc({ fields, landed }: { fields: WheelField[]; landed: number | null }) {
   const n = fields.length
   const at = (turn: number, r: number) => `${Math.sin(turn * 2 * Math.PI) * r} ${-Math.cos(turn * 2 * Math.PI) * r}`
   return (
     <svg viewBox="-480 -480 960 960" className="absolute inset-0">
       {fields.map((f, i) => {
         const field = WHEEL_FIELDS[f]
-        const dim = landed !== null && landed !== f
+        const dim = landed !== null && landed !== i
         return (
-          <g key={f} opacity={dim ? 0.3 : 1} style={{ transition: 'opacity 0.4s' }}>
+          <g key={i} opacity={dim ? 0.3 : 1} style={{ transition: 'opacity 0.4s' }}>
             {n === 1 ? (
               <circle r={R} fill={field.color} />
             ) : (
               <path d={`M0 0 L${at(i / n, R)} A${R} ${R} 0 0 1 ${at((i + 1) / n, R)} Z`} fill={field.color} stroke="#0b0614" strokeWidth="8" />
             )}
             <g transform={`rotate(${((i + 0.5) / n) * 360})`} textAnchor="middle" fill="#0b0614">
-              <text y={-R + 135} fontSize="110">
+              <text y={-R + 135} fontSize={n > 6 ? 96 : 110}>
                 {field.icon}
               </text>
               {field.name.split(' ').map((word, k) => (
-                <text key={word} y={-R + 195 + k * 44} fontSize="38" className="font-retro font-black">
+                <text key={word} y={-R + 190 + k * (n > 6 ? 38 : 44)} fontSize={n > 6 ? 31 : 38} className="font-retro font-black">
                   {word}
                 </text>
               ))}

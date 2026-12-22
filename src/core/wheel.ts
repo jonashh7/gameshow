@@ -15,6 +15,14 @@ export type WheelField = keyof typeof WHEEL_FIELDS
 export const ALL_FIELDS = Object.keys(WHEEL_FIELDS) as WheelField[]
 export type PowerupKind = 'double' | 'second'
 
+/** Lykkehjulet har felter, hosten vælger. Chancehjulet er fast: halvt minus, halvt gevinst. */
+export type WheelMode = 'lucky' | 'chance'
+export const WHEEL_NAME: Record<WheelMode, string> = { lucky: 'Lykkehjul', chance: 'Chancehjul' }
+
+/** Hvert andet felt er Minus 1, så chancen er 50/50. Uden power-ups er resten kun Gratis point. */
+const chanceFields = (powerups: boolean): WheelField[] =>
+  powerups ? ['minus', 'point', 'minus', 'double', 'minus', 'point', 'minus', 'second'] : ['minus', 'point', 'minus', 'point', 'minus', 'point', 'minus', 'point']
+
 export type WheelSpin = {
   /** Bruges også som id på pointhændelsen, så et resultat aldrig kan give point to gange. */
   id: string
@@ -22,6 +30,8 @@ export type WheelSpin = {
   /** Resultatet trækkes først, når hosten trykker STOP. */
   stoppedAt: number | null
   result: WheelField | null
+  /** Pladsen på hjulet, der blev trukket. Samme felt kan stå der flere gange. */
+  slot: number
   /** Hvor i feltet hjulet standser (0-1). */
   frac: number
   /** Er point eller power-up givet til holdet? */
@@ -29,9 +39,10 @@ export type WheelSpin = {
 }
 
 export type WheelState = {
+  mode: WheelMode
   /** Felterne, hosten har slået til. Huskes gennem hele showet. */
   enabled: WheelField[]
-  /** Felterne på hjulet nu: enabled uden power-ups, hvis runden ikke tillader dem. */
+  /** Pladserne på hjulet nu, i rækkefølge. Uden power-ups, hvis runden ikke tillader dem. */
   fields: WheelField[]
   teamId: string | null
   /** Scenen, der vises igen, når hjulet lukkes. */
@@ -39,15 +50,17 @@ export type WheelState = {
   spin: WheelSpin | null
 }
 
-export const initialWheel = (): WheelState => ({ enabled: ALL_FIELDS, fields: ALL_FIELDS, teamId: null, returnTo: 'scoreboard', spin: null })
+export const initialWheel = (): WheelState => ({ mode: 'lucky', enabled: ALL_FIELDS, fields: ALL_FIELDS, teamId: null, returnTo: 'scoreboard', spin: null })
 
-export function wheelFields(enabled: WheelField[], powerupsAllowed: boolean): WheelField[] {
+export function wheelFields(mode: WheelMode, enabled: WheelField[], powerupsAllowed: boolean): WheelField[] {
+  if (mode === 'chance') return chanceFields(powerupsAllowed)
   return ALL_FIELDS.filter((f) => enabled.includes(f) && (powerupsAllowed || !WHEEL_FIELDS[f].powerup))
 }
 
-/** Alle felter har samme sandsynlighed. Intet afgøres, før der trykkes STOP. */
-export function drawResult(fields: WheelField[], random: () => number = secureRandom): { result: WheelField; frac: number } {
-  return { result: fields[Math.floor(random() * fields.length)], frac: 0.12 + random() * 0.76 }
+/** Alle pladser har samme sandsynlighed. Intet afgøres, før der trykkes STOP. */
+export function drawResult(fields: WheelField[], random: () => number = secureRandom): Pick<WheelSpin, 'result' | 'slot' | 'frac'> {
+  const slot = Math.floor(random() * fields.length)
+  return { result: fields[slot], slot, frac: 0.12 + random() * 0.76 }
 }
 const secureRandom = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32
 
@@ -62,9 +75,9 @@ export const STOP_MS = 7000
 /** Omdrejninger siden SPIN: kommer op i fart og kører så jævnt. */
 export const spinTurns = (ms: number) => SPEED * (ms - RAMP_MS * (1 - Math.exp(-ms / RAMP_MS)))
 
-/** Hjulets hvilestilling (0-1 omdrejning), når pilen peger på feltet. */
-export function restTurn(fields: WheelField[], result: WheelField, frac: number): number {
-  return 1 - (fields.indexOf(result) + frac) / fields.length
+/** Hjulets hvilestilling (0-1 omdrejning), når pilen peger på pladsen. */
+export function restTurn(slots: number, slot: number, frac: number): number {
+  return 1 - (slot + frac) / slots
 }
 
 /** Hjulets slutposition: 2-3 omdrejninger videre fra `from`. */
@@ -81,10 +94,10 @@ export function stopTurns(from: number, target: number, ms: number): number {
   return from + distance * (1 - (1 - ms / STOP_MS) ** power)
 }
 
-/** Feltet under pilen ved en given stilling. */
-export function fieldAt(fields: WheelField[], turn: number): WheelField {
-  const t = (((-turn % 1) + 1) % 1) * fields.length
-  return fields[Math.min(fields.length - 1, Math.floor(t))]
+/** Pladsen under pilen ved en given stilling. */
+export function slotAt(slots: number, turn: number): number {
+  const t = (((-turn % 1) + 1) % 1) * slots
+  return Math.min(slots - 1, Math.floor(t))
 }
 
 // ---------- Power-ups ----------

@@ -1,12 +1,12 @@
 import { FerrisWheel, Hand, RotateCw, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useShow } from '../../core/store'
-import { ALL_FIELDS, STOP_MS, WHEEL_FIELDS, wheelFields } from '../../core/wheel'
+import { ALL_FIELDS, STOP_MS, WHEEL_FIELDS, WHEEL_NAME, wheelFields } from '../../core/wheel'
 import {
   applyWheel, closeWheel, isTurning, MIN_SPIN_MS, openWheel, pickWheelTeam, powerupsAllowed, spinWheel, stoppedHere, stopWheel, toggleField,
 } from './wheelActions'
 
-/** Lykkehjulet: åbn det når som helst, vælg hold, SPIN og STOP. Bagefter vender skærmen tilbage, hvor I slap. */
+/** Lykkehjulet og Chancehjulet: åbn et af dem når som helst, vælg hold, SPIN og STOP. Bagefter vender skærmen tilbage, hvor I slap. */
 export function WheelPanel() {
   const { live, teams } = useShow((s) => s.snapshot)
   const { wheel } = live
@@ -42,16 +42,21 @@ export function WheelPanel() {
     <section className={`card flex flex-col gap-3 ${open ? 'border-yellow-400/50' : ''}`}>
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-lg font-extrabold">
-          <FerrisWheel size={22} /> Lykkehjulet
+          <FerrisWheel size={22} /> {open ? `${WHEEL_NAME[wheel.mode]}et` : 'Hjul'}
         </h2>
         {open ? (
           <button className="btn tone c-slate" onClick={closeWheel} title="Genvej: H">
             <X size={18} /> Luk hjulet
           </button>
         ) : (
-          <button className="btn tone c-yellow" disabled={!live.isLive} onClick={openWheel} title="Genvej: H">
-            Vis hjulet
-          </button>
+          <div className="flex flex-wrap justify-end gap-2">
+            <button className="btn tone c-yellow" disabled={!live.isLive} onClick={() => openWheel('lucky')} title="Genvej: H">
+              Lykkehjul
+            </button>
+            <button className="btn tone c-pink" disabled={!live.isLive} onClick={() => openWheel('chance')} title="Genvej: C">
+              Chancehjul
+            </button>
+          </div>
         )}
       </div>
 
@@ -95,29 +100,35 @@ export function WheelPanel() {
         </>
       )}
 
-      <details>
-        <summary className="cursor-pointer text-sm text-white/60">
-          Felter på hjulet ({wheelFields(wheel.enabled, !noPowerups).length} af {ALL_FIELDS.length})
-        </summary>
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {ALL_FIELDS.map((f) => {
-            const on = wheel.enabled.includes(f)
-            const blocked = noPowerups && WHEEL_FIELDS[f].powerup
-            return (
-              <button
-                key={f}
-                className={`btn tone text-sm ${on ? 'c-green' : 'c-slate opacity-50'}`}
-                aria-pressed={on}
-                disabled={turning || blocked || (on && wheel.enabled.length === 1)}
-                onClick={() => toggleField(f)}
-              >
-                {WHEEL_FIELDS[f].icon} {WHEEL_FIELDS[f].name}
-              </button>
-            )
-          })}
-        </div>
-        {noPowerups && <p className="mt-2 text-sm text-white/50">Runden tillader ikke power-ups, så Double Up og Second Chance er ikke på hjulet.</p>}
-      </details>
+      {open && wheel.mode === 'chance' ? (
+        <p className="text-sm text-white/60">
+          50 % Minus 1 og 50 % gevinst: {noPowerups ? 'Gratis point (runden tillader ikke power-ups).' : 'Gratis point eller en power-up.'}
+        </p>
+      ) : (
+        <details>
+          <summary className="cursor-pointer text-sm text-white/60">
+            Felter på Lykkehjulet ({wheelFields('lucky', wheel.enabled, !noPowerups).length} af {ALL_FIELDS.length})
+          </summary>
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {ALL_FIELDS.map((f) => {
+              const on = wheel.enabled.includes(f)
+              const blocked = noPowerups && WHEEL_FIELDS[f].powerup
+              return (
+                <button
+                  key={f}
+                  className={`btn tone text-sm ${on ? 'c-green' : 'c-slate opacity-50'}`}
+                  aria-pressed={on}
+                  disabled={turning || blocked || (on && wheel.enabled.length === 1)}
+                  onClick={() => toggleField(f)}
+                >
+                  {WHEEL_FIELDS[f].icon} {WHEEL_FIELDS[f].name}
+                </button>
+              )
+            })}
+          </div>
+          {noPowerups && <p className="mt-2 text-sm text-white/50">Runden tillader ikke power-ups, så Double Up og Second Chance er ikke på hjulet.</p>}
+        </details>
+      )}
     </section>
   )
 }

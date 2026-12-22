@@ -2,21 +2,19 @@ import { describe, expect, it } from 'vitest'
 import { reduce } from './reducer'
 import { emptySnapshot, initialLive, type Team } from './types'
 import {
-  ALL_FIELDS, drawResult, fieldAt, isDoubled, powerupsOf, restTurn, spendPowerup, spinTurns, STOP_MS, stopTarget, stopTurns, wheelFields, type WheelField,
+  ALL_FIELDS, drawResult, isDoubled, powerupsOf, restTurn, slotAt, spendPowerup, spinTurns, STOP_MS, stopTarget, stopTurns, wheelFields,
 } from './wheel'
 
-const sets: WheelField[][] = [ALL_FIELDS, ['point'], ['double', 'minus'], ['double', 'second', 'point', 'cheers']]
-
 describe('hjulets bevægelse', () => {
-  it('standser altid på det trukne felt', () => {
-    for (const fields of sets)
-      for (const f of fields)
+  it('standser altid på den trukne plads', () => {
+    for (const n of [1, 2, 3, 6, 8])
+      for (let slot = 0; slot < n; slot++)
         for (const frac of [0.12, 0.5, 0.88])
           for (const from of [0, 0.37, 4.91, 123.456]) {
-            const target = stopTarget(from, restTurn(fields, f, frac))
+            const target = stopTarget(from, restTurn(n, slot, frac))
             expect(target - from).toBeGreaterThanOrEqual(2)
             expect(target - from).toBeLessThan(3.0001)
-            expect(fieldAt(fields, stopTurns(from, target, STOP_MS))).toBe(f)
+            expect(slotAt(n, stopTurns(from, target, STOP_MS))).toBe(slot)
           }
   })
   it('bremser jævnt uden ryk og aldrig baglæns', () => {
@@ -34,12 +32,31 @@ describe('hjulets bevægelse', () => {
 })
 
 describe('felter og lodtrækning', () => {
-  it('fjerner power-ups i runder uden power-ups', () => expect(wheelFields(ALL_FIELDS, false)).toEqual(['point', 'nitten', 'cheers', 'minus']))
-  it('viser kun aktive felter', () => expect(wheelFields(['minus', 'point'], true)).toEqual(['point', 'minus']))
+  it('fjerner power-ups i runder uden power-ups', () => expect(wheelFields('lucky', ALL_FIELDS, false)).toEqual(['point', 'nitten', 'cheers', 'minus']))
+  it('viser kun aktive felter', () => expect(wheelFields('lucky', ['minus', 'point'], true)).toEqual(['point', 'minus']))
   it('rammer alle felter lige ofte', () => {
     const n = { double: 0, second: 0, point: 0, nitten: 0, cheers: 0, minus: 0 }
-    for (let i = 0; i < 12000; i++) n[drawResult(ALL_FIELDS).result]++
+    for (let i = 0; i < 12000; i++) n[drawResult(ALL_FIELDS).result!]++
     for (const f of ALL_FIELDS) expect(Math.abs(n[f] - 2000)).toBeLessThan(250)
+  })
+})
+
+describe('Chancehjulet', () => {
+  for (const allowed of [true, false])
+    it(`er 50/50 mellem minus og gevinst (power-ups: ${allowed})`, () => {
+      const fields = wheelFields('chance', ['cheers'], allowed)
+      expect(fields.filter((f) => f === 'minus')).toHaveLength(fields.length / 2)
+      expect(fields.every((f) => ['minus', 'point', ...(allowed ? ['double', 'second'] : [])].includes(f))).toBe(true)
+      let minus = 0
+      for (let i = 0; i < 10000; i++) if (drawResult(fields).result === 'minus') minus++
+      expect(Math.abs(minus - 5000)).toBeLessThan(300)
+    })
+  it('resultatet hører til den trukne plads', () => {
+    const fields = wheelFields('chance', [], true)
+    for (let i = 0; i < 200; i++) {
+      const { slot, result } = drawResult(fields)
+      expect(fields[slot]).toBe(result)
+    }
   })
 })
 

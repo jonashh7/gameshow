@@ -3,7 +3,7 @@ import { newId } from '../../core/ids'
 import { useShow } from '../../core/store'
 import type { LiveState, Mutation, Team } from '../../core/types'
 import {
-  drawResult, givePowerup, powerupsOf, spendPowerup, WHEEL_FIELDS, wheelFields, type PowerupKind, type Powerups, type WheelField, type WheelState,
+  drawResult, givePowerup, powerupsOf, spendPowerup, WHEEL_FIELDS, WHEEL_NAME, wheelFields, type PowerupKind, type Powerups, type WheelField, type WheelMode, type WheelState,
 } from '../../core/wheel'
 
 /** Handlinger for Lykkehjulet og holdenes power-ups. */
@@ -24,7 +24,7 @@ export function powerupsAllowed(live: LiveState = state().live): boolean {
 
 export const isTurning = (w: WheelState) => w.spin !== null && !w.spin.applied
 
-export function openWheel() {
+export function openWheel(mode: WheelMode) {
   const { live, teams } = state()
   if (!live.isLive || live.scene === 'wheel') return
   const c = live.content
@@ -37,7 +37,7 @@ export function openWheel() {
   setWheel(
     {
       returnTo: interrupted ? (live.resumeScene ?? 'scoreboard') : live.scene === 'intro' || live.scene === 'waiting' ? 'scoreboard' : live.scene,
-      ...(unfinished ? {} : { fields: wheelFields(live.wheel.enabled, powerupsAllowed(live)), teamId, spin: null }),
+      ...(unfinished ? {} : { mode, fields: wheelFields(mode, live.wheel.enabled, powerupsAllowed(live)), teamId, spin: null }),
     },
     { scene: 'wheel', resumeScene: null, content },
   )
@@ -53,7 +53,7 @@ export function toggleField(f: WheelField) {
   if (isTurning(w)) return
   const enabled = w.enabled.includes(f) ? w.enabled.filter((x) => x !== f) : [...w.enabled, f]
   if (enabled.length === 0) return // mindst ét felt
-  setWheel({ enabled, fields: wheelFields(enabled, powerupsAllowed()), spin: null })
+  setWheel({ enabled, fields: wheelFields(w.mode, enabled, powerupsAllowed()), spin: null })
 }
 
 export function pickWheelTeam(teamId: string) {
@@ -64,7 +64,7 @@ export function spinWheel() {
   const { live, teams } = state()
   const w = live.wheel
   if (live.scene !== 'wheel' || isTurning(w) || w.fields.length === 0 || !teams.some((t) => t.id === w.teamId)) return
-  setWheel({ spin: { id: newId(), startedAt: Date.now(), stoppedAt: null, result: null, frac: 0.5, applied: false } })
+  setWheel({ spin: { id: newId(), startedAt: Date.now(), stoppedAt: null, result: null, slot: 0, frac: 0.5, applied: false } })
 }
 
 /** Spins, der blev stoppet på denne enhed. Den giver point; andre enheder er kun reserve. */
@@ -89,7 +89,7 @@ export function applyWheel(spinId: string) {
   if (field.points !== 0)
     dispatch({
       type: 'score.add',
-      event: { id: spin.id, teamId: team.id, delta: field.points, reason: 'Lykkehjul', undoOf: null, createdAt: new Date().toISOString() },
+      event: { id: spin.id, teamId: team.id, delta: field.points, reason: WHEEL_NAME[live.wheel.mode], undoOf: null, createdAt: new Date().toISOString() },
     })
   if (spin.result === 'double' || spin.result === 'second') savePowerups(team, givePowerup(powerupsOf(team), spin.result))
 }
