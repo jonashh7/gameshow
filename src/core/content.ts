@@ -91,6 +91,25 @@ export function configUsed(r: Round): string[] {
   return Array.isArray(used) ? used.filter((x): x is string => typeof x === 'string') : []
 }
 
+/** Holdet efter `id` i rækkefølgen. Ukendt eller manglende id giver det første hold. */
+export function nextTeam(teamIds: string[], id: string | null): string | null {
+  return teamIds[(id === null ? -1 : teamIds.indexOf(id)) + 1] ?? teamIds[0] ?? null
+}
+
+/**
+ * Hvem vælger det næste felt? Turen går videre, når svaret på det åbne felt er afsløret.
+ * Den regnes fra holdet, der åbnede feltet, også hvis et andet hold overtog spørgsmålet.
+ */
+export function boardTurn(r: Round, live: LiveContent | null, teamIds: string[]): string | null {
+  let turn = typeof r.config.turn === 'string' ? r.config.turn : null
+  if (live?.roundId === r.id) {
+    if (live.kind === 'board') turn = live.turn
+    if (live.kind === 'question' && live.opener !== undefined)
+      turn = live.answer !== null ? nextTeam(teamIds, live.opener) : live.opener
+  }
+  return turn !== null && teamIds.includes(turn) ? turn : (teamIds[0] ?? null)
+}
+
 /** Brugte felter lige nu. Det, der er live, vinder, så flere host-enheder er enige. */
 export function usedTiles(r: Round, live: LiveContent | null): string[] {
   if (live && live.roundId === r.id && live.kind !== 'round-intro' && live.used) return live.used
@@ -135,6 +154,9 @@ export type LiveQuestion = {
   /** Kun på kategoripladen: feltets kategori og de brugte felter. */
   category?: string
   used?: string[]
+  /** Holdet, der svarer nu, og holdet, der valgte feltet. */
+  turn?: string | null
+  opener?: string | null
 }
 
 /** Kategoripladen. Indeholder kun kategorinavne, aldrig spørgsmål eller svar. */
@@ -144,6 +166,8 @@ export type LiveBoard = {
   roundTitle: string
   tiles: { id: string; category: string }[]
   used: string[]
+  /** Holdet, der skal vælge et felt. */
+  turn: string | null
 }
 
 export type LiveRoundIntro = {
@@ -164,7 +188,7 @@ export function pointsFor(q: Question, r: Round): number {
 export function publishQuestion(
   q: Question,
   r: Round,
-  opts: { number: number; total: number; step: number; answered: boolean; mediaPlaying?: boolean; mediaNonce?: number; used?: string[] },
+  opts: { number: number; total: number; step: number; answered: boolean; mediaPlaying?: boolean; mediaNonce?: number; used?: string[]; turn?: string | null; opener?: string | null },
 ): LiveQuestion {
   const step = Math.min(Math.max(0, opts.step), revealSteps(q))
   return {
@@ -183,17 +207,18 @@ export function publishQuestion(
     answer: opts.answered ? q.answer : null,
     points: pointsFor(q, r),
     step,
-    ...(r.kind === 'board' && { category: q.category, used: opts.used ?? [] }),
+    ...(r.kind === 'board' && { category: q.category, used: opts.used ?? [], turn: opts.turn ?? null, opener: opts.opener ?? null }),
   }
 }
 
-export function publishBoard(r: Round, qs: Question[], used: string[]): LiveBoard {
+export function publishBoard(r: Round, qs: Question[], used: string[], turn: string | null): LiveBoard {
   return {
     kind: 'board',
     roundId: r.id,
     roundTitle: r.title,
     tiles: boardQuestions(qs).map((q) => ({ id: q.id, category: q.category })),
     used,
+    turn,
   }
 }
 

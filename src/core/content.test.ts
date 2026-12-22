@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOARD_SIZE, publishBoard, publishQuestion, revealSteps, usedTiles, type Question, type Round } from './content'
+import { BOARD_SIZE, boardTurn, nextTeam, publishBoard, publishQuestion, revealSteps, usedTiles, type Question, type Round } from './content'
 
 const round: Round = {
   id: 'r',
@@ -57,7 +57,7 @@ describe('kategoriplade', () => {
   const qs = Array.from({ length: 10 }, (_, i) => ({ ...q, id: `q${i}` }))
 
   it('shows at most 8 tiles and never leaks questions or answers', () => {
-    const b = publishBoard(board, [{ ...q, id: 'tom', prompt: '', media: null }, ...qs], [])
+    const b = publishBoard(board, [{ ...q, id: 'tom', prompt: '', media: null }, ...qs], [], null)
     expect(b.tiles.map((t) => t.id)).toEqual(qs.slice(0, BOARD_SIZE).map((x) => x.id))
     const json = JSON.stringify(b)
     for (const secret of ['HEMMELIGT', 'NOTE', 'Hvem?']) expect(json).not.toContain(secret)
@@ -67,8 +67,8 @@ describe('kategoriplade', () => {
     expect(usedTiles(board, null)).toEqual(['q1'])
     const intro = { kind: 'round-intro', roundId: 'r', number: 1, title: '', subtitle: '' } as const
     expect(usedTiles(board, intro)).toEqual(['q1'])
-    expect(usedTiles(board, publishBoard(board, qs, ['q1', 'q2']))).toEqual(['q1', 'q2'])
-    expect(usedTiles(board, { ...publishBoard(board, qs, ['q3']), roundId: 'anden' })).toEqual(['q1'])
+    expect(usedTiles(board, publishBoard(board, qs, ['q1', 'q2'], null))).toEqual(['q1', 'q2'])
+    expect(usedTiles(board, { ...publishBoard(board, qs, ['q3'], null), roundId: 'anden' })).toEqual(['q1'])
   })
 
   it('carries used tiles on the question so the board can be restored', () => {
@@ -76,5 +76,18 @@ describe('kategoriplade', () => {
     expect(usedTiles(board, p)).toEqual(['q'])
     expect(p.category).toBe('KATEGORI')
     expect(publishQuestion(q, round, { number: 1, total: 1, step: 0, answered: false }).category).toBeUndefined()
+  })
+
+  it('passes the turn on after a revealed answer, counted from the team that picked', () => {
+    const ids = ['a', 'b', 'c']
+    const ask = (answered: boolean, turn: string) => publishQuestion(q, board, { number: 1, total: 1, step: 0, answered, turn, opener: 'a' })
+    expect(boardTurn(board, null, ids)).toBe('a')
+    expect(boardTurn(board, ask(false, 'a'), ids)).toBe('a')
+    expect(boardTurn(board, ask(true, 'a'), ids)).toBe('b')
+    expect(boardTurn(board, ask(true, 'b'), ids)).toBe('b') // b overtog, men b er stadig den næste
+    expect(boardTurn(board, publishBoard(board, qs, [], 'c'), ids)).toBe('c')
+    expect(boardTurn(board, publishBoard(board, qs, [], 'slettet'), ids)).toBe('a')
+    expect(boardTurn(board, null, [])).toBeNull()
+    expect(nextTeam(ids, 'c')).toBe('a')
   })
 })

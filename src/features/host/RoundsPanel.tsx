@@ -1,7 +1,7 @@
 import { Check, ChevronLeft, ChevronRight, Clapperboard, Eye, EyeOff, LayoutGrid, Pause, Play, RotateCcw, Send } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, type CSSProperties } from 'react'
 import { Link } from 'react-router'
-import { boardQuestions, configUsed, pointsFor, revealSteps, ROUND_KIND_LABEL, usedTiles, type Question, type Round } from '../../core/content'
+import { boardQuestions, boardTurn, configUsed, nextTeam, pointsFor, revealSteps, ROUND_KIND_LABEL, usedTiles, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { useShow } from '../../core/store'
 import {
@@ -11,9 +11,11 @@ import {
   nextStep,
   prevStep,
   revealAnswer,
+  setTurn,
   showBoard,
   showQuestion,
   showRoundIntro,
+  teamOrder,
   toggleUsed,
 } from './liveContent'
 import { usePrepared } from './prepared'
@@ -119,18 +121,25 @@ export function RoundsPanel({ showId }: { showId: string }) {
 
 /** Kategoripladen: tryk på det felt, holdet vælger, tjek spørgsmålet, og send det til skærmen. */
 function BoardControls({ round, questions, prepared }: { round: Round; questions: Question[]; prepared: Question | null }) {
-  const live = useShow((s) => s.snapshot.live)
+  const { live, teams } = useShow((s) => s.snapshot)
   const mirrorRound = useContent((s) => s.mirrorRound)
   const { select } = usePrepared()
   const tiles = boardQuestions(questions)
   const used = usedTiles(round, live.content)
   const boardOnAir = live.content?.kind === 'board' && live.content.roundId === round.id
 
-  // En anden host-enhed kan have åbnet felter. Husk dem også her.
+  const ids = teamOrder(teams)
+  const liveQ = live.content?.kind === 'question' && live.content.roundId === round.id ? live.content : null
+  const turn = boardTurn(round, live.content, ids)
+  // Det, der skal huskes, hvis hosten går til en anden runde: efter et åbent felt er det næste hold.
+  const savedTurn = liveQ ? nextTeam(ids, liveQ.opener ?? null) : turn
+
+  // En anden host-enhed kan have åbnet felter eller skiftet tur. Husk det også her.
   const usedKey = used.join()
   useEffect(() => {
-    if (configUsed(round).join() !== usedKey) mirrorRound({ ...round, config: { ...round.config, used: usedKey ? usedKey.split(',') : [] } })
-  }, [round, usedKey, mirrorRound])
+    if (configUsed(round).join() !== usedKey || (round.config.turn ?? null) !== savedTurn)
+      mirrorRound({ ...round, config: { ...round.config, used: usedKey ? usedKey.split(',') : [], turn: savedTurn } })
+  }, [round, usedKey, savedTurn, mirrorRound])
 
   if (tiles.length === 0) return <p className="text-white/50">Ingen felter endnu. Tilføj dem under Redigér indhold.</p>
 
@@ -139,6 +148,7 @@ function BoardControls({ round, questions, prepared }: { round: Round; questions
       <button className={`btn tone c-cyan ${boardOnAir ? 'is-on' : ''}`} disabled={!live.isLive} onClick={() => showBoard(round)}>
         <LayoutGrid size={18} /> {boardOnAir ? 'Pladen er på skærmen' : 'Vis pladen på skærmen'}
       </button>
+      {!liveQ && <TurnPicker label="Hvem vælger felt?" active={turn} onPick={(id) => setTurn(round, id)} />}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {tiles.map((q, i) => {
           const isUsed = used.includes(q.id)
@@ -163,6 +173,33 @@ function BoardControls({ round, questions, prepared }: { round: Round; questions
         </>
       )}
     </>
+  )
+}
+
+/** Tydelig visning af, hvis tur det er. Tryk på et hold for at give det turen. */
+function TurnPicker({ label, active, onPick }: { label: string; active: string | null; onPick: (teamId: string) => void }) {
+  const teams = useShow((s) => s.snapshot.teams)
+  if (teams.length === 0) return <p className="text-sm text-white/50">Tilføj hold for at vise, hvis tur det er.</p>
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-xs font-semibold tracking-widest text-white/50 uppercase">{label}</span>
+      <div className="grid grid-cols-2 gap-2">
+        {teamOrder(teams).map((id) => {
+          const t = teams.find((x) => x.id === id)!
+          return (
+            <button
+              key={id}
+              aria-pressed={id === active}
+              className={`btn tone min-w-0 ${id === active ? 'is-on' : ''}`}
+              style={{ '--c': t.color } as CSSProperties}
+              onClick={() => onPick(id)}
+            >
+              <span className="truncate">{t.name}</span>
+            </button>
+          )
+        })}
+      </div>
+    </div>
   )
 }
 
@@ -208,6 +245,11 @@ function LiveQuestionCard() {
         {!onScreen && <span className="text-yellow-300 normal-case">(skjult: tryk "Vis runde")</span>}
       </div>
       <QuestionDetails round={r} q={q} />
+      {isBoard && (
+        <div className="mt-3">
+          <TurnPicker label="Hvem svarer?" active={lq.turn ?? null} onPick={(id) => setTurn(r, id)} />
+        </div>
+      )}
       <div className="mt-3 grid grid-cols-3 gap-2">
         <button className="btn tone c-slate" onClick={prevStep} disabled={lq.step === 0 && lq.answer === null} title="Genvej: ←">
           <ChevronLeft size={22} /> Tilbage

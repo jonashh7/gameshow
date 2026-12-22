@@ -1,6 +1,7 @@
-import { configUsed, publishBoard, publishQuestion, revealSteps, usedTiles, type LiveQuestion, type Question, type Round } from '../../core/content'
+import { boardTurn, configUsed, nextTeam, publishBoard, publishQuestion, revealSteps, usedTiles, type LiveQuestion, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { useShow } from '../../core/store'
+import type { Team } from '../../core/types'
 import { usePrepared } from './prepared'
 
 /** Handlinger der sender rundeindhold til skærmen. Al publicering går gennem publishQuestion. */
@@ -26,20 +27,38 @@ export function showRoundIntro(round: Round) {
 
 const liveNow = () => useShow.getState().snapshot.live.content
 
-/** Gemmer de brugte felter i runden, så de huskes, når pladen ikke er på skærmen. */
-function saveUsed(round: Round, used: string[]) {
+/** Holdene i den rækkefølge, de står i kontrolpanelet. */
+export const teamOrder = (teams: Team[]) => [...teams].sort((a, b) => a.sort - b.sort).map((t) => t.id)
+const teamIds = () => teamOrder(useShow.getState().snapshot.teams)
+
+/** Gemmer brugte felter og tur i runden, så de huskes, når pladen ikke er på skærmen. */
+function saveBoard(round: Round, patch: { used?: string[]; turn?: string | null }) {
   const { content, saveRounds } = useContent.getState()
   const r = content.rounds.find((x) => x.id === round.id) ?? round
-  saveRounds([{ ...r, config: { ...r.config, used } }])
+  saveRounds([{ ...r, config: { ...r.config, ...patch } }])
 }
 
 export function showBoard(round: Round) {
   const qs = questionsOf(useContent.getState().content, round.id)
+  const live = liveNow()
+  const turn = boardTurn(round, live, teamIds())
   dispatch({
     type: 'live.set',
-    patch: { scene: 'content', resumeScene: null, defaultPoints: round.defaultPoints, content: publishBoard(round, qs, usedTiles(round, liveNow())) },
+    patch: { scene: 'content', resumeScene: null, defaultPoints: round.defaultPoints, content: publishBoard(round, qs, usedTiles(round, live), turn) },
   })
+  saveBoard(round, { turn })
   usePrepared.getState().select(round.id, null)
+}
+
+/**
+ * Vælg selv, hvis tur det er. Er et felt åbent, skifter kun holdet, der svarer (overtagelse);
+ * næste valg af felt følger stadig den normale rækkefølge.
+ */
+export function setTurn(round: Round, teamId: string) {
+  const live = liveNow()
+  const here = live?.roundId === round.id && live.kind !== 'round-intro' ? live : null
+  if (here) dispatch({ type: 'live.set', patch: { content: { ...here, turn: teamId } } })
+  if (here?.kind !== 'question') saveBoard(round, { turn: teamId })
 }
 
 /** Ret et felt manuelt, f.eks. hvis det blev åbnet ved en fejl. */
@@ -48,30 +67,33 @@ export function toggleUsed(round: Round, questionId: string) {
   const used = usedTiles(round, live)
   const next = used.includes(questionId) ? used.filter((id) => id !== questionId) : [...used, questionId]
   if (live?.roundId === round.id && live.kind !== 'round-intro') dispatch({ type: 'live.set', patch: { content: { ...live, used: next } } })
-  saveUsed(round, next)
+  saveBoard(round, { used: next })
 }
 
-/** Genstart af quizzen: alle felter på alle plader bliver ledige igen. */
+/** Genstart af quizzen: alle felter bliver ledige igen, og det første hold begynder. */
 export function clearUsedTiles() {
   const { content, saveRounds } = useContent.getState()
-  const dirty = content.rounds.filter((r) => configUsed(r).length > 0)
-  if (dirty.length) saveRounds(dirty.map((r) => ({ ...r, config: { ...r.config, used: [] } })))
+  const dirty = content.rounds.filter((r) => configUsed(r).length > 0 || r.config.turn)
+  if (dirty.length) saveRounds(dirty.map((r) => ({ ...r, config: { ...r.config, used: [], turn: null } })))
 }
 
 export function showQuestion(round: Round, q: Question) {
   const qs = questionsOf(useContent.getState().content, round.id)
   const isBoard = round.kind === 'board'
   const used = isBoard ? [...new Set([...usedTiles(round, liveNow()), q.id])] : undefined
+  const opener = isBoard ? boardTurn(round, liveNow(), teamIds()) : null
   const live = publishQuestion(q, round, {
     number: qs.findIndex((x) => x.id === q.id) + 1,
     total: qs.length,
     step: 0,
     answered: false,
     used,
+    turn: opener,
+    opener,
   })
   dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null, defaultPoints: live.points, content: live } })
   if (used) {
-    saveUsed(round, used)
+    saveBoard(round, { used, turn: nextTeam(teamIds(), opener) })
     usePrepared.getState().select(round.id, null) // holdet vælger selv det næste felt
     return
   }
@@ -102,6 +124,8 @@ function republish(next: { step?: number; answered?: boolean; mediaPlaying?: boo
     mediaPlaying: next.mediaPlaying ?? live.mediaPlaying,
     mediaNonce: next.mediaNonce ?? live.mediaNonce,
     used: live.used,
+    turn: live.turn,
+    opener: live.opener,
   })
   dispatch({ type: 'live.set', patch: { content } })
 }

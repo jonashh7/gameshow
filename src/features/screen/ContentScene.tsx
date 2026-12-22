@@ -1,8 +1,12 @@
 import { AnimatePresence, motion } from 'motion/react'
 import type { LiveBoard, LiveContent, LiveQuestion, LiveRoundIntro } from '../../core/content'
+import type { Team } from '../../core/types'
 import { MediaView } from './MediaView'
+import { TeamBadge } from './Scenes'
 
-export function ContentScene({ content }: { content: LiveContent | null }) {
+export function ContentScene({ content, teams }: { content: LiveContent | null; teams: Team[] }) {
+  const turnId = content && content.kind !== 'round-intro' ? content.turn : null
+  const turn = teams.find((t) => t.id === turnId) ?? null
   return (
     <div className="absolute inset-0">
       <div className="synth-bg">
@@ -10,8 +14,8 @@ export function ContentScene({ content }: { content: LiveContent | null }) {
       </div>
       <AnimatePresence mode="wait">
         {content?.kind === 'round-intro' && <RoundIntro key={`intro-${content.roundId}`} c={content} />}
-        {content?.kind === 'board' && <BoardView key={`board-${content.roundId}`} b={content} />}
-        {content?.kind === 'question' && <QuestionView key={`q-${content.questionId}`} q={content} />}
+        {content?.kind === 'board' && <BoardView key={`board-${content.roundId}`} b={content} turn={turn} />}
+        {content?.kind === 'question' && <QuestionView key={`q-${content.questionId}`} q={content} turn={turn} />}
       </AnimatePresence>
     </div>
   )
@@ -57,10 +61,35 @@ function RoundIntro({ c }: { c: LiveRoundIntro }) {
   )
 }
 
+/** Stort banner i holdets farve. Nyt hold svinger ind, så skiftet er til at få øje på. */
+function TurnBanner({ team, label, size }: { team: Team; label: string; size: number }) {
+  return (
+    <AnimatePresence mode="wait">
+      <motion.div
+        key={team.id}
+        className="flex max-w-full items-center gap-6 rounded-full border-4 bg-black/80 font-retro font-black whitespace-nowrap"
+        style={{ borderColor: team.color, boxShadow: `0 0 60px ${team.color}aa`, padding: `${size * 0.2}px ${size * 0.7}px`, fontSize: size }}
+        initial={{ opacity: 0, x: -160, scale: 0.7 }}
+        animate={{ opacity: 1, x: 0, scale: [0.7, 1.12, 1] }}
+        exit={{ opacity: 0, x: 160 }}
+        transition={{ duration: 0.45 }}
+      >
+        <TeamBadge team={team} size={size * 1.25} />
+        <span className="shrink-0 text-white/80" style={{ fontSize: size * 0.6 }}>
+          {label}
+        </span>
+        <span className="truncate" style={{ color: team.color }}>
+          {team.name}
+        </span>
+      </motion.div>
+    </AnimatePresence>
+  )
+}
+
 const TILE_COLORS = ['#ff2bd6', '#00f0ff', '#a855f7', '#ffe14d']
 
 /** Kategoripladen: op til 8 felter (4 × 2). Brugte felter slukkes. */
-function BoardView({ b }: { b: LiveBoard }) {
+function BoardView({ b, turn }: { b: LiveBoard; turn: Team | null }) {
   const cols = b.tiles.length > 4 ? 4 : 2
   return (
     <motion.div
@@ -70,7 +99,14 @@ function BoardView({ b }: { b: LiveBoard }) {
       exit={{ opacity: 0, scale: 1.08 }}
       transition={{ duration: 0.4 }}
     >
-      <h1 className="text-center font-retro text-[76px] leading-none font-black neon-cyan">{b.roundTitle}</h1>
+      <div className="flex min-h-[110px] items-center justify-between gap-12">
+        <h1 className={`font-retro leading-none font-black neon-cyan ${turn ? 'text-[60px]' : 'w-full text-center text-[76px]'}`}>{b.roundTitle}</h1>
+        {turn && (
+          <div className="flex min-w-0 justify-end">
+            <TurnBanner team={turn} label="VÆLGER:" size={58} />
+          </div>
+        )}
+      </div>
       <div className="grid flex-1 auto-rows-fr gap-8" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
         {b.tiles.map((t, i) => {
           const used = b.used.includes(t.id)
@@ -102,7 +138,7 @@ function BoardView({ b }: { b: LiveBoard }) {
   )
 }
 
-function QuestionView({ q }: { q: LiveQuestion }) {
+function QuestionView({ q, turn }: { q: LiveQuestion; turn: Team | null }) {
   const hasMedia = !!q.media
   const promptSize = hasMedia ? (q.prompt.length > 80 ? 44 : 56) : q.prompt.length > 120 ? 64 : q.prompt.length > 60 ? 80 : 100
 
@@ -114,9 +150,14 @@ function QuestionView({ q }: { q: LiveQuestion }) {
       exit={{ opacity: 0, x: -120 }}
       transition={{ type: 'spring', stiffness: 110, damping: 20 }}
     >
-      <div className="flex items-center justify-between font-retro text-[34px] font-bold">
-        <span className="neon-cyan">{q.category || q.roundTitle}</span>
-        <span className="flex items-center gap-6">
+      <div className="flex items-center justify-between gap-10 font-retro text-[34px] font-bold">
+        <span className="shrink-0 neon-cyan">{q.category || q.roundTitle}</span>
+        {turn && (
+          <div className="min-w-0">
+            <TurnBanner team={turn} label="SVARER:" size={46} />
+          </div>
+        )}
+        <span className="flex shrink-0 items-center gap-6">
           {q.category === undefined && (
             <span className="text-white/70">
               {q.number} / {q.total}

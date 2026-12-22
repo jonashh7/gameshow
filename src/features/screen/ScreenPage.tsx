@@ -46,7 +46,7 @@ export function ScreenPage() {
           {scene === 'waiting' && <WaitingScene title={title} subtitle={subtitle} />}
           {scene === 'pause' && <PauseScene />}
           {scene === 'scoreboard' && <ScoreboardScene teams={teams} events={events} />}
-          {scene === 'content' && <ContentScene content={live.content} />}
+          {scene === 'content' && <ContentScene content={live.content} teams={teams} />}
         </motion.div>
       </AnimatePresence>
 
