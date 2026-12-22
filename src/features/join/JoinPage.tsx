@@ -1,4 +1,4 @@
-import { Camera, Check, ImagePlus, X } from 'lucide-react'
+import { Camera, Check, ImagePlus, Plus, X } from 'lucide-react'
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useParams } from 'react-router'
 import { newId, TEAM_COLORS } from '../../core/ids'
@@ -37,7 +37,7 @@ export function JoinPage() {
   return (
     <main className="mx-auto flex min-h-full max-w-md flex-col gap-6 p-5 pb-12">
       {myTeam ? (
-        <Joined team={myTeam} />
+        <Joined team={myTeam} onAnother={canSignUp(live) && teams.length < MAX_TEAMS ? () => setMine(null) : null} />
       ) : !canSignUp(live) ? (
         <Message title="Tilmeldingen er lukket" text="Sig til værten, hvis I mangler et hold." />
       ) : teams.length >= MAX_TEAMS ? (
@@ -69,7 +69,7 @@ function Message({ title, text }: { title: string; text: string }) {
   )
 }
 
-function Joined({ team }: { team: Team }) {
+function Joined({ team, onAnother }: { team: Team; onAnother: (() => void) | null }) {
   return (
     <div className="flex flex-col items-center gap-6 pt-12 text-center">
       <h1 className="font-retro text-3xl font-black neon-cyan">I er med!</h1>
@@ -80,6 +80,11 @@ function Joined({ team }: { team: Team }) {
         {team.name}
       </p>
       <p className="text-white/70">Kig op på skærmen. Vil I ændre noget, så sig det til værten.</p>
+      {onAnother && (
+        <button className="btn tone c-slate" onClick={onAnother}>
+          <Plus size={18} /> Opret et hold mere
+        </button>
+      )}
     </div>
   )
 }
