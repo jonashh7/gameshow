@@ -18,6 +18,7 @@ type QuestionRow = {
   show_id: string
   round_id: string
   sort: number
+  category: string
   prompt: string
   media: Question['media']
   clues: string[]
@@ -54,6 +55,7 @@ const questionFromRow = (q: QuestionRow): Question => ({
   id: q.id,
   roundId: q.round_id,
   sort: q.sort,
+  category: q.category ?? '',
   prompt: q.prompt,
   media: q.media,
   clues: q.clues ?? [],
@@ -67,6 +69,7 @@ const questionToRow = (showId: string, q: Question): QuestionRow => ({
   show_id: showId,
   round_id: q.roundId,
   sort: q.sort,
+  category: q.category,
   prompt: q.prompt,
   media: q.media,
   clues: q.clues,

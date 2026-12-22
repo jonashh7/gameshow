@@ -2,6 +2,7 @@ import { Download, Minus, Plus, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { useShow } from '../../core/store'
 import { ConfirmDialog } from './ConfirmDialog'
+import { clearUsedTiles } from './liveContent'
 import { usePrepared } from './prepared'
 
 export function SettingsPanel() {
@@ -71,12 +72,13 @@ export function SettingsPanel() {
           onCancel={() => setRestartOpen(false)}
           onConfirm={() => {
             dispatch({ type: 'show.restart', keepTeams })
+            clearUsedTiles()
             usePrepared.getState().select(null, null)
             setRestartOpen(false)
           }}
         >
           <p>
-            Alle point og al historik slettes, og skærmen går tilbage til venteskærmen (ikke live). Det kan <b>ikke</b> fortrydes.
+            Alle point og al historik slettes, brugte felter på kategoripladen bliver ledige, og skærmen går tilbage til venteskærmen (ikke live). Det kan <b>ikke</b> fortrydes.
           </p>
           <p className="text-sm text-white/60">Tip: Tryk "Gem backup" først, hvis du vil gemme stillingen.</p>
           <label className="flex items-center gap-2">

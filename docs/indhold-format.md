@@ -23,6 +23,7 @@ Kontrolpanel → **Redigér indhold** → **Importér JSON** erstatter alt indho
       "id": "q1",
       "roundId": "r1",
       "sort": 0,
+      "category": "",
       "prompt": "Danmark vandt Eurovision",
       "media": { "kind": "image", "url": "https://…/billede.jpg" },
       "clues": [],
@@ -35,9 +36,10 @@ Kontrolpanel → **Redigér indhold** → **Importér JSON** erstatter alt indho
 }
 ```
 
-- `kind` for runder: `sequence` (spørgsmål med trin), `timer` (fysisk runde, `config.timerSeconds`), `board` (kategorier).
+- `kind` for runder: `sequence` (spørgsmål med trin), `timer` (fysisk runde, `config.timerSeconds`), `board` (kategoriplade med op til 8 felter).
 - `media.kind`: `image`, `video`, `audio` eller `youtube`. YouTube kan have `start`/`end` i sekunder.
   `"audioOnly": true` skjuler billedet af en video, indtil svaret afsløres (musikquiz).
+- `category`: feltets navn på kategoripladen. Bruges kun i `board`-runder, hvor hvert spørgsmål er ét felt. Hold det kort.
 - `clues`: ledetråde, der afsløres én ad gangen, før svaret.
 - `zoom`: `{ "start": 6, "x": 50, "y": 40 }` gør et billede til "zoom ud" (x/y er fokuspunkt i %).
 - `points`: `null` = rundens `defaultPoints`.

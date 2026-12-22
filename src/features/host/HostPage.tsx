@@ -81,7 +81,7 @@ function HostPanel({ showId }: { showId: string }) {
       ) : (
         <>
           <LiveControls />
-          <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[3fr_2fr]">
             <RoundsPanel showId={showId} />
             <div className="flex flex-col gap-4">
               <TeamsPanel />

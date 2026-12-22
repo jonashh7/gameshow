@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { contentSchema, ROUND_KIND_LABEL, ROUND_KINDS, type Content, type Question, type Round } from '../../core/content'
+import { BOARD_SIZE, contentSchema, ROUND_KIND_LABEL, ROUND_KINDS, type Content, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { newId } from '../../core/ids'
 import { useHostAuth } from '../../core/useHostAuth'
@@ -115,6 +115,7 @@ function RoundEditor({ round, index, prev, next }: { round: Round; index: number
   const [open, setOpen] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const questions = questionsOf(content, round.id)
+  const isBoard = round.kind === 'board'
   const save = (patch: Partial<Round>) => saveRounds([{ ...round, ...patch }])
   const swap = (other?: Round) => other && saveRounds([{ ...round, sort: other.sort }, { ...other, sort: round.sort }])
 
@@ -123,6 +124,7 @@ function RoundEditor({ round, index, prev, next }: { round: Round; index: number
       {
         id: newId(),
         roundId: round.id,
+        category: '',
         sort: (questions.at(-1)?.sort ?? -1) + 1,
         prompt: '',
         media: null,
@@ -145,6 +147,7 @@ function RoundEditor({ round, index, prev, next }: { round: Round; index: number
           <span className="shrink-0 text-sm text-white/50">
             {ROUND_KIND_LABEL[round.kind]}
             {round.kind === 'sequence' && ` · ${questions.length} spm.`}
+            {round.kind === 'board' && ` · ${questions.length} af ${BOARD_SIZE} felter`}
             {!round.enabled && ' · slået fra'}
           </span>
         </button>
@@ -206,17 +209,20 @@ function RoundEditor({ round, index, prev, next }: { round: Round; index: number
             <Check label="Power-ups må bruges" checked={round.powerupsAllowed} onChange={(v) => save({ powerupsAllowed: v })} />
           </div>
 
-          {round.kind === 'sequence' && (
+          {(round.kind === 'sequence' || isBoard) && (
             <div className="flex flex-col gap-2 border-t border-white/10 pt-3">
               {questions.map((q, i) => (
-                <QuestionEditor key={q.id} q={q} index={i} prev={questions[i - 1]} next={questions[i + 1]} />
+                <QuestionEditor key={q.id} q={q} index={i} prev={questions[i - 1]} next={questions[i + 1]} isBoard={isBoard} />
               ))}
-              <button className="btn btn-ghost" onClick={addQuestion}>
-                + Tilføj spørgsmål
+              {isBoard && questions.length > BOARD_SIZE && (
+                <p className="text-sm text-yellow-300">Der er kun plads til {BOARD_SIZE} felter. Resten kommer ikke med på pladen.</p>
+              )}
+              <button className="btn btn-ghost" onClick={addQuestion} disabled={isBoard && questions.length >= BOARD_SIZE}>
+                {isBoard ? (questions.length >= BOARD_SIZE ? `Alle ${BOARD_SIZE} felter er brugt` : '+ Tilføj felt') : '+ Tilføj spørgsmål'}
               </button>
             </div>
           )}
-          {round.kind !== 'sequence' && (
+          {round.kind === 'timer' && (
             <p className="text-sm text-white/50">Indhold til denne rundetype kommer i næste trin.</p>
           )}
 

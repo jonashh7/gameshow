@@ -1,7 +1,7 @@
-import { ChevronLeft, ChevronRight, Clapperboard, Eye, EyeOff, Pause, Play, RotateCcw, Send } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Clapperboard, Eye, EyeOff, LayoutGrid, Pause, Play, RotateCcw, Send } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link } from 'react-router'
-import { pointsFor, revealSteps, ROUND_KIND_LABEL, type Question, type Round } from '../../core/content'
+import { boardQuestions, configUsed, pointsFor, revealSteps, ROUND_KIND_LABEL, usedTiles, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { useShow } from '../../core/store'
 import {
@@ -11,8 +11,10 @@ import {
   nextStep,
   prevStep,
   revealAnswer,
+  showBoard,
   showQuestion,
   showRoundIntro,
+  toggleUsed,
 } from './liveContent'
 import { usePrepared } from './prepared'
 
@@ -102,6 +104,8 @@ export function RoundsPanel({ showId }: { showId: string }) {
               </ol>
               {prepared && <PreparedCard round={round} q={prepared} index={questions.indexOf(prepared)} />}
             </>
+          ) : round.kind === 'board' ? (
+            <BoardControls round={round} questions={questions} prepared={prepared} />
           ) : (
             <p className="rounded-lg bg-black/20 p-3 text-sm text-white/60">
               Styringen til denne rundetype kommer i næste trin. Rundeintroen virker allerede.
@@ -113,12 +117,61 @@ export function RoundsPanel({ showId }: { showId: string }) {
   )
 }
 
+/** Kategoripladen: tryk på det felt, holdet vælger, tjek spørgsmålet, og send det til skærmen. */
+function BoardControls({ round, questions, prepared }: { round: Round; questions: Question[]; prepared: Question | null }) {
+  const live = useShow((s) => s.snapshot.live)
+  const mirrorRound = useContent((s) => s.mirrorRound)
+  const { select } = usePrepared()
+  const tiles = boardQuestions(questions)
+  const used = usedTiles(round, live.content)
+  const boardOnAir = live.content?.kind === 'board' && live.content.roundId === round.id
+
+  // En anden host-enhed kan have åbnet felter. Husk dem også her.
+  const usedKey = used.join()
+  useEffect(() => {
+    if (configUsed(round).join() !== usedKey) mirrorRound({ ...round, config: { ...round.config, used: usedKey ? usedKey.split(',') : [] } })
+  }, [round, usedKey, mirrorRound])
+
+  if (tiles.length === 0) return <p className="text-white/50">Ingen felter endnu. Tilføj dem under Redigér indhold.</p>
+
+  return (
+    <>
+      <button className={`btn tone c-cyan ${boardOnAir ? 'is-on' : ''}`} disabled={!live.isLive} onClick={() => showBoard(round)}>
+        <LayoutGrid size={18} /> {boardOnAir ? 'Pladen er på skærmen' : 'Vis pladen på skærmen'}
+      </button>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {tiles.map((q, i) => {
+          const isUsed = used.includes(q.id)
+          return (
+            <button
+              key={q.id}
+              className={`btn tone min-h-16 text-sm ${isUsed ? 'c-slate opacity-50' : 'c-purple'} ${q.id === prepared?.id ? 'is-on' : ''}`}
+              onClick={() => select(round.id, q.id)}
+            >
+              {isUsed && <Check size={16} className="shrink-0" />}
+              <span className={`min-w-0 break-words ${isUsed ? 'line-through' : ''}`}>{q.category || `Felt ${i + 1}`}</span>
+            </button>
+          )
+        })}
+      </div>
+      {prepared && tiles.includes(prepared) && (
+        <>
+          <PreparedCard round={round} q={prepared} index={tiles.indexOf(prepared)} />
+          <button className="btn btn-ghost" onClick={() => toggleUsed(round, prepared.id)}>
+            {used.includes(prepared.id) ? 'Gør feltet ledigt igen' : 'Markér feltet som brugt'}
+          </button>
+        </>
+      )}
+    </>
+  )
+}
+
 function PreparedCard({ round, q, index }: { round: Round; q: Question; index: number }) {
   const isLive = useShow((s) => s.snapshot.live.isLive)
   const liveQId = useShow((s) => (s.snapshot.live.content?.kind === 'question' ? s.snapshot.live.content.questionId : null))
   return (
     <div className="rounded-xl border border-neon-purple/50 bg-neon-purple/10 p-3">
-      <div className="mb-1 text-xs font-semibold tracking-widest text-white/50 uppercase">Forberedt · spørgsmål {index + 1}</div>
+      <div className="mb-1 text-xs font-semibold tracking-widest text-white/50 uppercase">Forberedt · {round.kind === 'board' ? q.category || `felt ${index + 1}` : `spørgsmål ${index + 1}`}</div>
       <QuestionDetails round={round} q={q} />
       <button
         className="btn tone c-pink solid mt-3 w-full text-lg"
@@ -141,14 +194,15 @@ function LiveQuestionCard() {
   const { live: lq, q, r } = cur
   const steps = revealSteps(q)
   const onScreen = live.isLive && live.scene === 'content'
+  const isBoard = r.kind === 'board'
   const nextLabel =
-    lq.answer !== null ? 'Svar er afsløret' : lq.step < steps ? (q.clues.length ? `Vis ledetråd ${lq.step + 1}` : 'Zoom ud') : 'Afslør svar'
+    lq.answer !== null ? (isBoard ? 'Tilbage til pladen' : 'Svar er afsløret') : lq.step < steps ? (q.clues.length ? `Vis ledetråd ${lq.step + 1}` : 'Zoom ud') : 'Afslør svar'
 
   return (
     <div className="rounded-xl border border-red-500/60 bg-red-500/10 p-3">
       <div className="mb-1 flex items-center justify-between text-xs font-semibold tracking-widest text-white/50 uppercase">
         <span>
-          På skærmen · spørgsmål {lq.number}/{lq.total}
+          På skærmen · {isBoard ? lq.category || 'felt' : `spørgsmål ${lq.number}/${lq.total}`}
           {steps > 0 && ` · trin ${lq.step}/${steps}`}
         </span>
         {!onScreen && <span className="text-yellow-300 normal-case">(skjult: tryk "Vis runde")</span>}
@@ -161,7 +215,7 @@ function LiveQuestionCard() {
         <button
           className={`btn tone ${lq.step >= steps ? 'c-green' : 'c-cyan'} solid col-span-2 text-lg`}
           onClick={nextStep}
-          disabled={lq.answer !== null}
+          disabled={lq.answer !== null && !isBoard}
           title="Genvej: mellemrum / →"
         >
           {nextLabel} <ChevronRight size={22} />

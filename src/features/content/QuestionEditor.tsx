@@ -7,7 +7,7 @@ import { Check, Field } from './ContentPage'
 
 const KIND_LABEL: Record<MediaKind, string> = { image: 'Billede', video: 'Video', audio: 'Lyd', youtube: 'YouTube' }
 
-export function QuestionEditor({ q, index, prev, next }: { q: Question; index: number; prev?: Question; next?: Question }) {
+export function QuestionEditor({ q, index, prev, next, isBoard }: { q: Question; index: number; prev?: Question; next?: Question; isBoard?: boolean }) {
   const { saveQuestions, removeQuestion, showId } = useContent()
   const [open, setOpen] = useState(!q.prompt && !q.media)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -25,6 +25,7 @@ export function QuestionEditor({ q, index, prev, next }: { q: Question; index: n
         <button className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => setOpen((o) => !o)}>
           <span className="text-white/40">{open ? '▾' : '▸'}</span>
           <span className="w-6 text-white/50">{index + 1}</span>
+          {isBoard && <span className="shrink-0 font-bold text-neon-cyan">{q.category || 'Uden kategori'}</span>}
           <span className="truncate">{q.prompt || (q.media ? KIND_LABEL[q.media.kind] : 'Tomt spørgsmål')}</span>
           {q.answer && <span className="truncate text-sm text-green-300">→ {q.answer}</span>}
         </button>
@@ -38,6 +39,16 @@ export function QuestionEditor({ q, index, prev, next }: { q: Question; index: n
 
       {open && (
         <div className="mt-3 flex flex-col gap-3">
+          {isBoard && (
+            <Field label="Kategori (står på feltet, så hold den kort)">
+              <input
+                className="input"
+                maxLength={40}
+                defaultValue={q.category}
+                onBlur={(e) => e.target.value.trim() !== q.category && save({ category: e.target.value.trim() })}
+              />
+            </Field>
+          )}
           <Field label="Spørgsmål / udsagn (vises på skærmen)">
             <textarea className="input min-h-20" defaultValue={q.prompt} onBlur={(e) => e.target.value !== q.prompt && save({ prompt: e.target.value })} />
           </Field>

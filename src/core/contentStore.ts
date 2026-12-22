@@ -27,6 +27,8 @@ type ContentStore = {
   error: string | null
   load: (showId: string) => Promise<void>
   saveRounds: (rounds: Round[]) => void
+  /** Opdaterer kun denne enhed. Bruges, når en anden host-enhed allerede har gemt ændringen. */
+  mirrorRound: (round: Round) => void
   saveQuestions: (qs: Question[]) => void
   removeRound: (id: string) => void
   removeQuestion: (id: string) => void
@@ -77,6 +79,11 @@ export const useContent = create<ContentStore>((set, get) => {
       const byId = new Map(rounds.map((r) => [r.id, r]))
       const merged = [...c.rounds.filter((r) => !byId.has(r.id)), ...rounds].sort((a, b) => a.sort - b.sort)
       commit({ ...c, rounds: merged }, (db, id) => remote.upsertRounds(db, id, rounds))
+    },
+
+    mirrorRound: (round) => {
+      const c = get().content
+      commit({ ...c, rounds: c.rounds.map((r) => (r.id === round.id ? round : r)) })
     },
 
     saveQuestions: (qs) => {

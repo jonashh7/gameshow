@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { publishQuestion, revealSteps, type Question, type Round } from './content'
+import { BOARD_SIZE, publishBoard, publishQuestion, revealSteps, usedTiles, type Question, type Round } from './content'
 
 const round: Round = {
   id: 'r',
@@ -16,6 +16,7 @@ const q: Question = {
   id: 'q',
   roundId: 'r',
   sort: 0,
+  category: 'KATEGORI',
   prompt: 'Hvem?',
   media: { kind: 'image', url: 'x.jpg' },
   clues: ['a', 'b', 'c'],
@@ -48,5 +49,32 @@ describe('publishQuestion', () => {
     expect(scales[0]).toBe(5)
     for (let i = 1; i < scales.length; i++) expect(scales[i]).toBeLessThan(scales[i - 1])
     expect(scales[3]).toBeGreaterThan(1)
+  })
+})
+
+describe('kategoriplade', () => {
+  const board: Round = { ...round, kind: 'board', config: { used: ['q1'] } }
+  const qs = Array.from({ length: 10 }, (_, i) => ({ ...q, id: `q${i}` }))
+
+  it('shows at most 8 tiles and never leaks questions or answers', () => {
+    const b = publishBoard(board, [{ ...q, id: 'tom', prompt: '', media: null }, ...qs], [])
+    expect(b.tiles.map((t) => t.id)).toEqual(qs.slice(0, BOARD_SIZE).map((x) => x.id))
+    const json = JSON.stringify(b)
+    for (const secret of ['HEMMELIGT', 'NOTE', 'Hvem?']) expect(json).not.toContain(secret)
+  })
+
+  it('remembers used tiles across rounds, but lets live state win', () => {
+    expect(usedTiles(board, null)).toEqual(['q1'])
+    const intro = { kind: 'round-intro', roundId: 'r', number: 1, title: '', subtitle: '' } as const
+    expect(usedTiles(board, intro)).toEqual(['q1'])
+    expect(usedTiles(board, publishBoard(board, qs, ['q1', 'q2']))).toEqual(['q1', 'q2'])
+    expect(usedTiles(board, { ...publishBoard(board, qs, ['q3']), roundId: 'anden' })).toEqual(['q1'])
+  })
+
+  it('carries used tiles on the question so the board can be restored', () => {
+    const p = publishQuestion(q, board, { number: 1, total: 1, step: 0, answered: false, used: ['q'] })
+    expect(usedTiles(board, p)).toEqual(['q'])
+    expect(p.category).toBe('KATEGORI')
+    expect(publishQuestion(q, round, { number: 1, total: 1, step: 0, answered: false }).category).toBeUndefined()
   })
 })

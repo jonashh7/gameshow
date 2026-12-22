@@ -54,6 +54,8 @@ export const questionSchema = z.object({
   id: z.string(),
   roundId: z.string(),
   sort: z.number().int(),
+  /** Feltets navn på kategoripladen. Bruges kun i runder af typen 'board'. */
+  category: z.string().default(''),
   prompt: z.string().default(''),
   media: mediaSchema.nullable().default(null),
   /** Ledetråde, der afsløres én ad gangen. */
@@ -72,6 +74,28 @@ export const contentSchema = z.object({
   questions: z.array(questionSchema),
 })
 export type Content = z.infer<typeof contentSchema>
+
+// ---------- Kategoriplade ----------
+
+/** Pladen har 8 felter (4 × 2). Hvert felt er ét spørgsmål med sin egen kategori. */
+export const BOARD_SIZE = 8
+
+/** Spørgsmålene, der er plads til på pladen, i rækkefølge. Tomme spørgsmål kommer ikke med. */
+export function boardQuestions(qs: Question[]): Question[] {
+  return qs.filter((q) => q.prompt.trim() || q.media?.url).slice(0, BOARD_SIZE)
+}
+
+/** Brugte felter gemmes i rundens config, så de overlever genindlæsning og andre runder. */
+export function configUsed(r: Round): string[] {
+  const used = r.config.used
+  return Array.isArray(used) ? used.filter((x): x is string => typeof x === 'string') : []
+}
+
+/** Brugte felter lige nu. Det, der er live, vinder, så flere host-enheder er enige. */
+export function usedTiles(r: Round, live: LiveContent | null): string[] {
+  if (live && live.roundId === r.id && live.kind !== 'round-intro' && live.used) return live.used
+  return configUsed(r)
+}
 
 /** Antal trin mellem "vis spørgsmål" og "afslør svar". */
 export const ZOOM_STEPS_WITHOUT_CLUES = 3
@@ -108,6 +132,18 @@ export type LiveQuestion = {
   points: number
   /** Antal afslørede trin (til hostens visning). */
   step: number
+  /** Kun på kategoripladen: feltets kategori og de brugte felter. */
+  category?: string
+  used?: string[]
+}
+
+/** Kategoripladen. Indeholder kun kategorinavne, aldrig spørgsmål eller svar. */
+export type LiveBoard = {
+  kind: 'board'
+  roundId: string
+  roundTitle: string
+  tiles: { id: string; category: string }[]
+  used: string[]
 }
 
 export type LiveRoundIntro = {
@@ -118,7 +154,7 @@ export type LiveRoundIntro = {
   subtitle: string
 }
 
-export type LiveContent = LiveQuestion | LiveRoundIntro
+export type LiveContent = LiveQuestion | LiveRoundIntro | LiveBoard
 
 export function pointsFor(q: Question, r: Round): number {
   return q.points ?? r.defaultPoints
@@ -128,7 +164,7 @@ export function pointsFor(q: Question, r: Round): number {
 export function publishQuestion(
   q: Question,
   r: Round,
-  opts: { number: number; total: number; step: number; answered: boolean; mediaPlaying?: boolean; mediaNonce?: number },
+  opts: { number: number; total: number; step: number; answered: boolean; mediaPlaying?: boolean; mediaNonce?: number; used?: string[] },
 ): LiveQuestion {
   const step = Math.min(Math.max(0, opts.step), revealSteps(q))
   return {
@@ -147,6 +183,17 @@ export function publishQuestion(
     answer: opts.answered ? q.answer : null,
     points: pointsFor(q, r),
     step,
+    ...(r.kind === 'board' && { category: q.category, used: opts.used ?? [] }),
+  }
+}
+
+export function publishBoard(r: Round, qs: Question[], used: string[]): LiveBoard {
+  return {
+    kind: 'board',
+    roundId: r.id,
+    roundTitle: r.title,
+    tiles: boardQuestions(qs).map((q) => ({ id: q.id, category: q.category })),
+    used,
   }
 }
 

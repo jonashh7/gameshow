@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import type { LiveContent, LiveQuestion, LiveRoundIntro } from '../../core/content'
+import type { LiveBoard, LiveContent, LiveQuestion, LiveRoundIntro } from '../../core/content'
 import { MediaView } from './MediaView'
 
 export function ContentScene({ content }: { content: LiveContent | null }) {
@@ -10,6 +10,7 @@ export function ContentScene({ content }: { content: LiveContent | null }) {
       </div>
       <AnimatePresence mode="wait">
         {content?.kind === 'round-intro' && <RoundIntro key={`intro-${content.roundId}`} c={content} />}
+        {content?.kind === 'board' && <BoardView key={`board-${content.roundId}`} b={content} />}
         {content?.kind === 'question' && <QuestionView key={`q-${content.questionId}`} q={content} />}
       </AnimatePresence>
     </div>
@@ -56,6 +57,51 @@ function RoundIntro({ c }: { c: LiveRoundIntro }) {
   )
 }
 
+const TILE_COLORS = ['#ff2bd6', '#00f0ff', '#a855f7', '#ffe14d']
+
+/** Kategoripladen: op til 8 felter (4 × 2). Brugte felter slukkes. */
+function BoardView({ b }: { b: LiveBoard }) {
+  const cols = b.tiles.length > 4 ? 4 : 2
+  return (
+    <motion.div
+      className="absolute inset-0 flex flex-col gap-10 px-[80px] pt-[50px] pb-[70px]"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, scale: 1.08 }}
+      transition={{ duration: 0.4 }}
+    >
+      <h1 className="text-center font-retro text-[76px] leading-none font-black neon-cyan">{b.roundTitle}</h1>
+      <div className="grid flex-1 auto-rows-fr gap-8" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+        {b.tiles.map((t, i) => {
+          const used = b.used.includes(t.id)
+          const color = TILE_COLORS[(i + Math.floor(i / cols)) % TILE_COLORS.length]
+          const label = t.category || `Felt ${i + 1}`
+          // Orbitron er ca. 0,85 em bred pr. tegn, så det længste ord bestemmer størrelsen.
+          const longest = Math.max(...label.split(/\s+/).map((w) => w.length), 5)
+          const size = Math.min(cols === 4 ? 56 : 84, Math.floor((cols === 4 ? 360 : 760) / (longest * 0.85)))
+          return (
+            <motion.div
+              key={t.id}
+              className="flex items-center justify-center rounded-3xl border-4 px-5 text-center font-retro leading-tight font-black text-white uppercase"
+              style={{
+                fontSize: size,
+                borderColor: used ? '#ffffff22' : color,
+                background: used ? '#00000066' : `linear-gradient(160deg, ${color}55, #0b0614ee 70%)`,
+                boxShadow: used ? 'none' : `0 0 45px ${color}77`,
+              }}
+              initial={{ opacity: 0, rotateY: 90 }}
+              animate={{ opacity: 1, rotateY: 0 }}
+              transition={{ type: 'spring', stiffness: 130, damping: 15, delay: 0.15 + i * 0.09 }}
+            >
+              <span className={used ? 'line-through opacity-25' : ''}>{label}</span>
+            </motion.div>
+          )
+        })}
+      </div>
+    </motion.div>
+  )
+}
+
 function QuestionView({ q }: { q: LiveQuestion }) {
   const hasMedia = !!q.media
   const promptSize = hasMedia ? (q.prompt.length > 80 ? 44 : 56) : q.prompt.length > 120 ? 64 : q.prompt.length > 60 ? 80 : 100
@@ -69,11 +115,13 @@ function QuestionView({ q }: { q: LiveQuestion }) {
       transition={{ type: 'spring', stiffness: 110, damping: 20 }}
     >
       <div className="flex items-center justify-between font-retro text-[34px] font-bold">
-        <span className="neon-cyan">{q.roundTitle}</span>
+        <span className="neon-cyan">{q.category || q.roundTitle}</span>
         <span className="flex items-center gap-6">
-          <span className="text-white/70">
-            {q.number} / {q.total}
-          </span>
+          {q.category === undefined && (
+            <span className="text-white/70">
+              {q.number} / {q.total}
+            </span>
+          )}
           <span className="rounded-full border-2 border-neon-yellow px-6 py-1 text-neon-yellow">
             {q.points} POINT
           </span>
