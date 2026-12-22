@@ -6,22 +6,24 @@ export const WHEEL_FIELDS = {
   double: { icon: '🃏', name: 'Double Up', text: 'Dobbelt point på ét valgfrit spørgsmål', color: '#ffe14d', powerup: true, points: 0 },
   second: { icon: '🔄', name: 'Second Chance', text: 'Prøv igen efter et forkert svar', color: '#00f0ff', powerup: true, points: 0 },
   point: { icon: '⭐', name: 'Gratis point', text: 'Holdet får 1 point', color: '#39ff88', powerup: false, points: 1 },
+  point2: { icon: '🌟', name: '2 point', text: 'Holdet får 2 point', color: '#ff8a3d', powerup: false, points: 2 },
   nitten: { icon: '🍋', name: 'Nitten', text: 'Absolut ingenting!', color: '#a855f7', powerup: false, points: 0 },
   cheers: { icon: '🥂', name: 'Skål!', text: 'Hele selskabet skal skåle', color: '#ff2bd6', powerup: false, points: 0 },
   minus: { icon: '💀', name: 'Minus 1', text: 'Holdet mister 1 point', color: '#ff4d6d', powerup: false, points: -1 },
 } as const
 
 export type WheelField = keyof typeof WHEEL_FIELDS
-export const ALL_FIELDS = Object.keys(WHEEL_FIELDS) as WheelField[]
+/** Felterne, der kan vælges på Lykkehjulet. '2 point' findes kun på Chancehjulet. */
+export const ALL_FIELDS = (Object.keys(WHEEL_FIELDS) as WheelField[]).filter((f) => f !== 'point2')
 export type PowerupKind = 'double' | 'second'
 
 /** Lykkehjulet har felter, hosten vælger. Chancehjulet er fast: halvt minus, halvt gevinst. */
 export type WheelMode = 'lucky' | 'chance'
 export const WHEEL_NAME: Record<WheelMode, string> = { lucky: 'Lykkehjul', chance: 'Chancehjul' }
 
-/** Hvert andet felt er Minus 1, så chancen er 50/50. Uden power-ups er resten kun Gratis point. */
+/** Hvert andet felt er Minus 1, så chancen er 50/50. Uden power-ups er resten kun point. */
 const chanceFields = (powerups: boolean): WheelField[] =>
-  powerups ? ['minus', 'point', 'minus', 'double', 'minus', 'point', 'minus', 'second'] : ['minus', 'point', 'minus', 'point', 'minus', 'point', 'minus', 'point']
+  powerups ? ['minus', 'point', 'minus', 'double', 'minus', 'point2', 'minus', 'second'] : ['minus', 'point', 'minus', 'point', 'minus', 'point2', 'minus', 'point']
 
 export type WheelSpin = {
   /** Bruges også som id på pointhændelsen, så et resultat aldrig kan give point to gange. */

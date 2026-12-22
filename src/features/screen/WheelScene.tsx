@@ -85,7 +85,7 @@ export function WheelScene({ wheel, teams }: { wheel: WheelState; teams: Team[] 
           )}
         </AnimatePresence>
       </div>
-      {landed && (spin!.result === 'point' || landed.powerup || spin!.result === 'cheers') && <Burst />}
+      {landed && (landed.points > 0 || landed.powerup || spin!.result === 'cheers') && <Burst />}
     </div>
   )
 }
