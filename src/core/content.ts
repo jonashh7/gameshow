@@ -207,6 +207,15 @@ export type LiveRoundIntro = {
   number: number
   title: string
   subtitle: string
+  /** Rundens introvideo (mappe i public/) og host-tidspunktet (ms), hvor den blev startet. */
+  video?: string
+  startedAt?: number
+}
+
+/** Introvideoer, der kan vælges med config.introVideo. Hver er en selvstændig side: public/<navn>/index.html. */
+export const INTRO_VIDEOS = ['finale'] as const
+export function introVideo(r: Round): string | null {
+  return INTRO_VIDEOS.find((v) => v === r.config.introVideo) ?? null
 }
 
 /** Nedtælling til fysiske runder. Kører, når endsAt er sat; ellers står den stille på remainingMs. */

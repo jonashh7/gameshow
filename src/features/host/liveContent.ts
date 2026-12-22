@@ -1,4 +1,4 @@
-import { boardTurn, roundTimerMs, timerLeft, configUsed, nextTeam, publishBoard, publishQuestion, revealSteps, snippetsOf, usedTiles, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
+import { boardTurn, roundTimerMs, timerLeft, configUsed, introVideo, nextTeam, publishBoard, publishQuestion, revealSteps, snippetsOf, usedTiles, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { useShow } from '../../core/store'
 import type { Team } from '../../core/types'
@@ -15,13 +15,14 @@ export function roundNumber(roundId: string): number {
 }
 
 export function showRoundIntro(round: Round) {
+  const video = introVideo(round)
   dispatch({
     type: 'live.set',
     patch: {
       scene: 'content',
       resumeScene: null,
       defaultPoints: round.defaultPoints,
-      content: { kind: 'round-intro', roundId: round.id, number: roundNumber(round.id), title: round.title, subtitle: round.subtitle },
+      content: { kind: 'round-intro', roundId: round.id, number: roundNumber(round.id), title: round.title, subtitle: round.subtitle, ...(video && { video, startedAt: Date.now() }) },
     },
   })
 }
