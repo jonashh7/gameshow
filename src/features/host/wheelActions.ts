@@ -1,9 +1,10 @@
 import { useContent } from '../../core/contentStore'
+import { adjustTimer } from './liveContent'
 import { newId } from '../../core/ids'
 import { useShow } from '../../core/store'
 import type { LiveState, Mutation, Team } from '../../core/types'
 import {
-  drawResult, givePowerup, isDoubled, powerupsOf, spendPowerup, WHEEL_FIELDS, WHEEL_NAME, wheelFields, type PowerupKind, type Powerups, type WheelField, type WheelMode, type WheelState,
+  drawResult, EXTRA_TIME_MS, givePowerup, isDoubled, powerupsOf, spendPowerup, WHEEL_FIELDS, WHEEL_NAME, wheelFields, type PowerupKind, type Powerups, type WheelField, type WheelMode, type WheelState,
 } from '../../core/wheel'
 import { scoreMutation } from './score'
 
@@ -92,7 +93,7 @@ export function applyWheel(spinId: string) {
       type: 'score.add',
       event: { id: spin.id, teamId: team.id, delta: field.points, reason: WHEEL_NAME[live.wheel.mode], undoOf: null, createdAt: new Date().toISOString() },
     })
-  if (spin.result === 'double' || spin.result === 'second') savePowerups(team, givePowerup(powerupsOf(team), spin.result))
+  if (field.powerup) savePowerups(team, givePowerup(powerupsOf(team), spin.result as PowerupKind))
 }
 
 // ---------- Power-ups ----------
@@ -101,7 +102,10 @@ const savePowerups = (team: Team, powerups: Powerups) => dispatch({ type: 'team.
 
 export const adjustPowerup = (team: Team, kind: PowerupKind, n: number) => savePowerups(team, givePowerup(powerupsOf(team), kind, n))
 
-export const activatePowerup = (team: Team, kind: PowerupKind) => savePowerups(team, spendPowerup(powerupsOf(team), kind, state().live, newId()))
+export function activatePowerup(team: Team, kind: PowerupKind) {
+  if (kind === 'time') adjustTimer(EXTRA_TIME_MS)
+  savePowerups(team, spendPowerup(powerupsOf(team), kind, state().live, newId()))
+}
 
 /** Tager Double Up ud af spil. `refund`: holdet får den tilbage. */
 export function disarmDouble(team: Team, refund: boolean) {

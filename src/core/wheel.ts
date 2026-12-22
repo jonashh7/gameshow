@@ -5,6 +5,8 @@ import type { LiveState, Scene, Team } from './types'
 export const WHEEL_FIELDS = {
   double: { icon: '🃏', name: 'Double Up', text: 'Dobbelt point på ét valgfrit spørgsmål', color: '#ffe14d', powerup: true, points: 0 },
   second: { icon: '🔄', name: 'Second Chance', text: 'Prøv igen efter et forkert svar', color: '#00f0ff', powerup: true, points: 0 },
+  time: { icon: '⏱️', name: 'Ekstra tid', text: '15 sekunder ekstra i Kort sagt', color: '#ff8a3d', powerup: true, points: 0 },
+  free: { icon: '🛟', name: 'Gratis gæt', text: 'Gæt, uden at et forkert svar koster point', color: '#39ff88', powerup: true, points: 0 },
   point: { icon: '⭐', name: 'Gratis point', text: 'Holdet får 1 point', color: '#39ff88', powerup: false, points: 1 },
   point2: { icon: '🌟', name: '2 point', text: 'Holdet får 2 point', color: '#ff8a3d', powerup: false, points: 2 },
   nitten: { icon: '🍋', name: 'Nitten', text: 'Absolut ingenting!', color: '#a855f7', powerup: false, points: 0 },
@@ -15,7 +17,11 @@ export const WHEEL_FIELDS = {
 export type WheelField = keyof typeof WHEEL_FIELDS
 /** Felterne, der kan vælges på Lykkehjulet. '2 point' findes kun på Chancehjulet. */
 export const ALL_FIELDS = (Object.keys(WHEEL_FIELDS) as WheelField[]).filter((f) => f !== 'point2')
-export type PowerupKind = 'double' | 'second'
+export const POWERUP_KINDS = ['double', 'second', 'time', 'free'] as const
+export type PowerupKind = (typeof POWERUP_KINDS)[number]
+
+/** Hvor meget Ekstra tid lægger til uret. */
+export const EXTRA_TIME_MS = 15_000
 
 /** Lykkehjulet har felter, hosten vælger. Chancehjulet er fast: halvt minus, halvt gevinst. */
 export type WheelMode = 'lucky' | 'chance'
@@ -23,7 +29,7 @@ export const WHEEL_NAME: Record<WheelMode, string> = { lucky: 'Lykkehjul', chanc
 
 /** Hvert andet felt er Minus 1, så chancen er 50/50. Uden power-ups er resten kun point. */
 const chanceFields = (powerups: boolean): WheelField[] =>
-  powerups ? ['minus', 'point', 'minus', 'double', 'minus', 'point2', 'minus', 'second'] : ['minus', 'point', 'minus', 'point', 'minus', 'point2', 'minus', 'point']
+  powerups ? ['minus', 'point', 'minus', 'double', 'minus', 'time', 'minus', 'point2', 'minus', 'second', 'minus', 'free'] : ['minus', 'point', 'minus', 'point', 'minus', 'point2', 'minus', 'point']
 
 export type WheelSpin = {
   /** Bruges også som id på pointhændelsen, så et resultat aldrig kan give point to gange. */
@@ -107,13 +113,15 @@ export function slotAt(slots: number, turn: number): number {
 export type Powerups = {
   double: number
   second: number
+  time: number
+  free: number
   /** Double Up i spil: spørgsmålets id, timerrundens id eller 'next' (næste spørgsmål). */
   armed: string | null
   /** Senest brugt. Skærmen viser det, når id'et skifter. */
   used: { id: string; kind: PowerupKind } | null
 }
 
-export const powerupsOf = (t: Pick<Team, 'powerups'>): Powerups => ({ double: 0, second: 0, armed: null, used: null, ...t.powerups })
+export const powerupsOf = (t: Pick<Team, 'powerups'>): Powerups => ({ double: 0, second: 0, time: 0, free: 0, armed: null, used: null, ...t.powerups })
 
 export const givePowerup = (p: Powerups, kind: PowerupKind, n = 1): Powerups => ({ ...p, [kind]: Math.max(0, p[kind] + n) })
 

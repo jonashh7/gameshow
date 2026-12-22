@@ -35,9 +35,9 @@ describe('felter og lodtrækning', () => {
   it('fjerner power-ups i runder uden power-ups', () => expect(wheelFields('lucky', ALL_FIELDS, false)).toEqual(['point', 'nitten', 'cheers', 'minus']))
   it('viser kun aktive felter', () => expect(wheelFields('lucky', ['minus', 'point'], true)).toEqual(['point', 'minus']))
   it('rammer alle felter lige ofte', () => {
-    const n = { double: 0, second: 0, point: 0, point2: 0, nitten: 0, cheers: 0, minus: 0 }
+    const n = { double: 0, second: 0, time: 0, free: 0, point: 0, point2: 0, nitten: 0, cheers: 0, minus: 0 }
     for (let i = 0; i < 12000; i++) n[drawResult(ALL_FIELDS).result!]++
-    for (const f of ALL_FIELDS) expect(Math.abs(n[f] - 2000)).toBeLessThan(250)
+    for (const f of ALL_FIELDS) expect(Math.abs(n[f] - 12000 / ALL_FIELDS.length)).toBeLessThan(250)
   })
 })
 
@@ -46,7 +46,7 @@ describe('Chancehjulet', () => {
     it(`er 50/50 mellem minus og gevinst (power-ups: ${allowed})`, () => {
       const fields = wheelFields('chance', ['cheers'], allowed)
       expect(fields.filter((f) => f === 'minus')).toHaveLength(fields.length / 2)
-      expect(fields.every((f) => ['minus', 'point', 'point2', ...(allowed ? ['double', 'second'] : [])].includes(f))).toBe(true)
+      expect(fields.every((f) => ['minus', 'point', 'point2', ...(allowed ? ['double', 'second', 'time', 'free'] : [])].includes(f))).toBe(true)
       expect(fields.filter((f) => f === 'point2')).toHaveLength(1)
       let minus = 0
       for (let i = 0; i < 10000; i++) if (drawResult(fields).result === 'minus') minus++

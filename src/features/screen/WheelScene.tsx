@@ -215,7 +215,7 @@ function Disc({ fields, landed }: { fields: WheelField[]; landed: number | null 
                 {field.icon}
               </text>
               {field.name.split(' ').map((word, k) => (
-                <text key={word} y={-R + 190 + k * (n > 6 ? 38 : 44)} fontSize={n > 6 ? 31 : 38} className="font-retro font-black">
+                <text key={word} y={-R + 190 + k * (n > 6 ? 38 : 44)} fontSize={n > 8 ? 27 : n > 6 ? 31 : 38} className="font-retro font-black">
                   {word}
                 </text>
               ))}

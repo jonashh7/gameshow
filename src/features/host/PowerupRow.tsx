@@ -1,10 +1,8 @@
 import { Minus, Plus } from 'lucide-react'
 import { useShow } from '../../core/store'
 import type { Team } from '../../core/types'
-import { powerupsOf, WHEEL_FIELDS, type PowerupKind } from '../../core/wheel'
+import { POWERUP_KINDS as KINDS, powerupsOf, WHEEL_FIELDS } from '../../core/wheel'
 import { activatePowerup, adjustPowerup, disarmDouble, powerupsAllowed } from './wheelActions'
-
-const KINDS: PowerupKind[] = ['double', 'second']
 
 /** Holdets power-ups. Når holdet siger, at de bruger en, trykker hosten "Brug". */
 export function PowerupRow({ team, doubled, editing }: { team: Team; doubled: boolean; editing: boolean }) {
@@ -30,8 +28,8 @@ export function PowerupRow({ team, doubled, editing }: { team: Team; doubled: bo
             <button
               key={k}
               className={`btn tone min-h-10 text-sm ${k === 'double' ? 'c-yellow' : 'c-cyan'}`}
-              disabled={!allowed || (k === 'double' && doubled)}
-              title={allowed ? undefined : 'Power-ups er slået fra i denne runde'}
+              disabled={!allowed || (k === 'double' && doubled) || (k === 'time' && live.content?.kind !== 'timer')}
+              title={!allowed ? 'Power-ups er slået fra i denne runde' : k === 'time' && live.content?.kind !== 'timer' ? 'Kan kun bruges, mens uret er på skærmen' : undefined}
               onClick={() => activatePowerup(team, k)}
             >
               {WHEEL_FIELDS[k].icon} Brug {WHEEL_FIELDS[k].name}

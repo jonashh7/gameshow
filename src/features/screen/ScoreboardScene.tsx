@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { standings, type Standing } from '../../core/scores'
 import type { ScoreEvent, Team } from '../../core/types'
-import { powerupsOf, WHEEL_FIELDS } from '../../core/wheel'
+import { POWERUP_KINDS, powerupsOf, WHEEL_FIELDS } from '../../core/wheel'
 import { AnimatedNumber } from './AnimatedNumber'
 import { Burst } from './Burst'
 import { usePreview } from './preview'
@@ -144,10 +144,9 @@ function Pillar({ row: { team, score, rank }, index, width, photo, height, crown
         <div className="font-retro leading-none font-black text-white" style={{ fontSize: numberSize, textShadow: '0 5px 0 #0b0614, 0 0 24px #0b0614' }}>
           <AnimatedNumber value={score} />
         </div>
-        {(icons.double > 0 || icons.second > 0) && (
+        {POWERUP_KINDS.some((k) => icons[k] > 0) && (
           <div className="mt-2 leading-none" style={{ fontSize: Math.min(44, width / 6) }}>
-            {WHEEL_FIELDS.double.icon.repeat(icons.double)}
-            {WHEEL_FIELDS.second.icon.repeat(icons.second)}
+            {POWERUP_KINDS.map((k) => WHEEL_FIELDS[k].icon.repeat(icons[k])).join('')}
           </div>
         )}
       </motion.div>
