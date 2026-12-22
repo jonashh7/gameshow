@@ -1,4 +1,4 @@
-import { Camera, Check, FlipHorizontal2, ImagePlus, Plus, RotateCw, X } from 'lucide-react'
+import { Camera, Check, FlipVertical2, ImagePlus, Plus, RotateCw, X } from 'lucide-react'
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useParams } from 'react-router'
 import { newId, TEAM_COLORS } from '../../core/ids'
@@ -200,7 +200,7 @@ function JoinForm({ showId, teams, onJoined }: { showId: string; teams: Team[]; 
         {photo && (
           <div className="flex justify-center gap-3">
             <button type="button" className="btn tone c-slate" onClick={async () => setPhoto(await turnPhoto(photo, { mirror: true }))}>
-              <FlipHorizontal2 size={18} /> Spejlvend
+              <FlipVertical2 size={18} /> Spejlvend
             </button>
             <button type="button" className="btn tone c-slate" onClick={async () => setPhoto(await turnPhoto(photo, { rotate: true }))}>
               <RotateCw size={18} /> Drej
