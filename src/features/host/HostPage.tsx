@@ -10,7 +10,7 @@ import { HistoryPanel } from './HistoryPanel'
 import { LiveControls } from './LiveControls'
 import { LoginForm } from './LoginForm'
 import { RoundsPanel } from './RoundsPanel'
-import { currentLiveQuestion, mediaControl, nextStep, prevStep, revealAnswer, showQuestion } from './liveContent'
+import { currentLiveQuestion, toggleTimer, mediaControl, nextStep, prevStep, revealAnswer, showQuestion } from './liveContent'
 import { usePrepared } from './prepared'
 import { useContent } from '../../core/contentStore'
 import { undoMutation } from './score'
@@ -91,7 +91,7 @@ function HostPanel({ showId }: { showId: string }) {
           </div>
           <p className="text-center text-xs text-white/40">
             Genveje: L gå live (med intro) · I spil intro · R vis runde · S pointtavle · P pause/fortsæt · B sort skærm · Ctrl+Z fortryd · N send
-            forberedt spørgsmål · Mellemrum/→ næste trin · ← tilbage · A afslør svar · M afspil/pause
+            forberedt spørgsmål · Mellemrum/→ næste trin (start/pause på timeren) · ← tilbage · A afslør svar · M afspil/pause
           </p>
           <p className="flex justify-center gap-4 text-center text-xs text-white/40">
             <Link to={`/host/${showId}/intro`} className="underline">
@@ -176,7 +176,9 @@ function useShortcuts() {
       if (key === 'r' && live.content) dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null } })
       if (key === ' ' || key === 'arrowright') {
         e.preventDefault()
-        nextStep()
+        if (live.content?.kind === 'timer') {
+          if (key === ' ' && !e.repeat) toggleTimer()
+        } else nextStep()
       }
       if (key === 'arrowleft') prevStep()
       if (key === 'a') revealAnswer()

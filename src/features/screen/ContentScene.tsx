@@ -3,9 +3,10 @@ import type { LiveBoard, LiveContent, LiveQuestion, LiveRoundIntro } from '../..
 import type { Team } from '../../core/types'
 import { MediaView } from './MediaView'
 import { TeamBadge } from './Scenes'
+import { TimerView } from './TimerView'
 
 export function ContentScene({ content, teams }: { content: LiveContent | null; teams: Team[] }) {
-  const turnId = content && content.kind !== 'round-intro' ? content.turn : null
+  const turnId = content?.kind === 'board' || content?.kind === 'question' ? content.turn : null
   const turn = teams.find((t) => t.id === turnId) ?? null
   return (
     <div className="absolute inset-0">
@@ -15,6 +16,7 @@ export function ContentScene({ content, teams }: { content: LiveContent | null; 
       <AnimatePresence mode="wait">
         {content?.kind === 'round-intro' && <RoundIntro key={`intro-${content.roundId}`} c={content} />}
         {content?.kind === 'board' && <BoardView key={`board-${content.roundId}`} b={content} turn={turn} />}
+        {content?.kind === 'timer' && <TimerView key={`timer-${content.roundId}`} t={content} />}
         {content?.kind === 'question' && <QuestionView key={`q-${content.questionId}`} q={content} turn={turn} />}
       </AnimatePresence>
     </div>

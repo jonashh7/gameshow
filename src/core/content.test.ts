@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOARD_SIZE, boardTurn, nextTeam, publishBoard, publishQuestion, revealSteps, usedTiles, type Question, type Round } from './content'
+import { BOARD_SIZE, boardTurn, nextTeam, publishBoard, publishQuestion, revealSteps, roundTimerMs, timerLeft, usedTiles, type LiveTimer, type Question, type Round } from './content'
 
 const round: Round = {
   id: 'r',
@@ -89,5 +89,19 @@ describe('kategoriplade', () => {
     expect(boardTurn(board, publishBoard(board, qs, [], 'slettet'), ids)).toBe('a')
     expect(boardTurn(board, null, [])).toBeNull()
     expect(nextTeam(ids, 'c')).toBe('a')
+  })
+})
+
+describe('timer', () => {
+  const t: LiveTimer = { kind: 'timer', roundId: 'r', roundTitle: '', subtitle: '', totalMs: 60_000, remainingMs: 60_000, endsAt: 100_000 }
+  it('counts down, stops at zero and stands still when paused', () => {
+    expect(timerLeft(t, 55_000)).toBe(45_000)
+    expect(timerLeft(t, 200_000)).toBe(0)
+    expect(timerLeft(t, 0)).toBe(60_000) // skæve ure må ikke give ekstra tid
+    expect(timerLeft({ ...t, endsAt: null, remainingMs: 12_000 }, 200_000)).toBe(12_000)
+  })
+  it('uses 60 seconds unless the round says otherwise', () => {
+    expect(roundTimerMs(round)).toBe(60_000)
+    expect(roundTimerMs({ ...round, config: { timerSeconds: 45 } })).toBe(45_000)
   })
 })

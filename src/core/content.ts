@@ -112,7 +112,7 @@ export function boardTurn(r: Round, live: LiveContent | null, teamIds: string[])
 
 /** Brugte felter lige nu. Det, der er live, vinder, så flere host-enheder er enige. */
 export function usedTiles(r: Round, live: LiveContent | null): string[] {
-  if (live && live.roundId === r.id && live.kind !== 'round-intro' && live.used) return live.used
+  if (live && live.roundId === r.id && (live.kind === 'board' || live.kind === 'question') && live.used) return live.used
   return configUsed(r)
 }
 
@@ -178,7 +178,28 @@ export type LiveRoundIntro = {
   subtitle: string
 }
 
-export type LiveContent = LiveQuestion | LiveRoundIntro | LiveBoard
+/** Nedtælling til fysiske runder. Kører, når endsAt er sat; ellers står den stille på remainingMs. */
+export type LiveTimer = {
+  kind: 'timer'
+  roundId: string
+  roundTitle: string
+  subtitle: string
+  totalMs: number
+  /** Tid tilbage, da uret senest blev startet eller stoppet. */
+  remainingMs: number
+  /** Host-tidspunkt (ms), hvor uret rammer nul. null = står stille. */
+  endsAt: number | null
+}
+
+export const roundTimerMs = (r: Round) => Math.max(5, Math.round(Number(r.config.timerSeconds) || 60)) * 1000
+
+/** Tid tilbage lige nu, aldrig under nul og aldrig mere, end uret blev startet med. */
+export function timerLeft(t: LiveTimer, now: number): number {
+  if (t.endsAt === null) return t.remainingMs
+  return Math.min(t.remainingMs, Math.max(0, t.endsAt - now))
+}
+
+export type LiveContent = LiveQuestion | LiveRoundIntro | LiveBoard | LiveTimer
 
 export function pointsFor(q: Question, r: Round): number {
   return q.points ?? r.defaultPoints

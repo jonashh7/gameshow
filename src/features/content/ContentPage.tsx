@@ -223,7 +223,7 @@ function RoundEditor({ round, index, prev, next }: { round: Round; index: number
             </div>
           )}
           {round.kind === 'timer' && (
-            <p className="text-sm text-white/50">Indhold til denne rundetype kommer i næste trin.</p>
+            <p className="text-sm text-white/50">Runden spilles med fysiske kort. Skærmen viser rundens navn, undertitel og nedtælling.</p>
           )}
 
           <button

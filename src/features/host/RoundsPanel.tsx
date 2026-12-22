@@ -1,10 +1,12 @@
-import { Check, ChevronLeft, ChevronRight, Clapperboard, Eye, EyeOff, LayoutGrid, Pause, Play, RotateCcw, Send } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Clapperboard, Eye, EyeOff, LayoutGrid, Pause, Play, RotateCcw, Send, Timer } from 'lucide-react'
 import { useEffect, type CSSProperties } from 'react'
 import { Link } from 'react-router'
-import { boardQuestions, boardTurn, configUsed, nextTeam, pointsFor, revealSteps, ROUND_KIND_LABEL, usedTiles, type Question, type Round } from '../../core/content'
+import { boardQuestions, boardTurn, configUsed, nextTeam, pointsFor, revealSteps, ROUND_KIND_LABEL, roundTimerMs, usedTiles, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { useShow } from '../../core/store'
+import { formatTimer, useTimerLeft } from '../../core/useTimerLeft'
 import {
+  adjustTimer,
   currentLiveQuestion,
   hideAnswer,
   mediaControl,
@@ -15,7 +17,9 @@ import {
   showBoard,
   showQuestion,
   showRoundIntro,
+  showTimer,
   teamOrder,
+  toggleTimer,
   toggleUsed,
 } from './liveContent'
 import { usePrepared } from './prepared'
@@ -109,9 +113,7 @@ export function RoundsPanel({ showId }: { showId: string }) {
           ) : round.kind === 'board' ? (
             <BoardControls round={round} questions={questions} prepared={prepared} />
           ) : (
-            <p className="rounded-lg bg-black/20 p-3 text-sm text-white/60">
-              Styringen til denne rundetype kommer i næste trin. Rundeintroen virker allerede.
-            </p>
+            <TimerControls round={round} />
           )}
         </>
       )}
@@ -173,6 +175,45 @@ function BoardControls({ round, questions, prepared }: { round: Round; questions
         </>
       )}
     </>
+  )
+}
+
+/** Nedtælling til fysiske runder som Kort sagt. */
+function TimerControls({ round }: { round: Round }) {
+  const live = useShow((s) => s.snapshot.live)
+  const t = live.content?.kind === 'timer' && live.content.roundId === round.id ? live.content : null
+  const left = useTimerLeft(t)
+
+  if (!t)
+    return (
+      <button className="btn tone c-cyan solid text-lg" disabled={!live.isLive} onClick={() => showTimer(round)}>
+        <Timer size={20} /> Vis timer på skærmen ({formatTimer(roundTimerMs(round))})
+      </button>
+    )
+
+  const running = t.endsAt !== null && left > 0
+  const label = running ? 'Pause' : left === 0 ? 'Ny omgang' : left < t.totalMs ? 'Fortsæt' : 'Start'
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-red-500/60 bg-red-500/10 p-3">
+      {live.scene !== 'content' && <span className="text-xs font-semibold text-yellow-300">Skjult: tryk "Vis runde"</span>}
+      <div role="timer" className={`text-center text-7xl font-black tabular-nums ${left <= 10_000 ? 'text-red-400' : ''}`}>
+        {formatTimer(left)}
+      </div>
+      <button className={`btn tone solid min-h-16 text-xl ${running ? 'c-orange' : 'c-green'}`} disabled={!live.isLive} onClick={toggleTimer} title="Genvej: mellemrum">
+        {running ? <Pause size={24} /> : <Play size={24} />} {label}
+      </button>
+      <div className="grid grid-cols-3 gap-2">
+        <button className="btn tone c-slate" onClick={() => adjustTimer(-10_000)}>
+          −10 sek.
+        </button>
+        <button className="btn tone c-slate" onClick={() => adjustTimer(10_000)}>
+          +10 sek.
+        </button>
+        <button className="btn tone c-slate" onClick={() => showTimer(round)}>
+          <RotateCcw size={18} /> Nulstil
+        </button>
+      </div>
+    </div>
   )
 }
 

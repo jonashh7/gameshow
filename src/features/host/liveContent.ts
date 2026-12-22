@@ -1,4 +1,4 @@
-import { boardTurn, configUsed, nextTeam, publishBoard, publishQuestion, revealSteps, usedTiles, type LiveQuestion, type Question, type Round } from '../../core/content'
+import { boardTurn, roundTimerMs, timerLeft, configUsed, nextTeam, publishBoard, publishQuestion, revealSteps, usedTiles, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { useShow } from '../../core/store'
 import type { Team } from '../../core/types'
@@ -56,7 +56,7 @@ export function showBoard(round: Round) {
  */
 export function setTurn(round: Round, teamId: string) {
   const live = liveNow()
-  const here = live?.roundId === round.id && live.kind !== 'round-intro' ? live : null
+  const here = live?.roundId === round.id && (live.kind === 'board' || live.kind === 'question') ? live : null
   if (here) dispatch({ type: 'live.set', patch: { content: { ...here, turn: teamId } } })
   if (here?.kind !== 'question') saveBoard(round, { turn: teamId })
 }
@@ -66,7 +66,7 @@ export function toggleUsed(round: Round, questionId: string) {
   const live = liveNow()
   const used = usedTiles(round, live)
   const next = used.includes(questionId) ? used.filter((id) => id !== questionId) : [...used, questionId]
-  if (live?.roundId === round.id && live.kind !== 'round-intro') dispatch({ type: 'live.set', patch: { content: { ...live, used: next } } })
+  if (live?.roundId === round.id && (live.kind === 'board' || live.kind === 'question')) dispatch({ type: 'live.set', patch: { content: { ...live, used: next } } })
   saveBoard(round, { used: next })
 }
 
@@ -163,4 +163,52 @@ export function mediaControl(action: 'play' | 'pause' | 'restart') {
   if (action === 'play') republish({ mediaPlaying: true })
   if (action === 'pause') republish({ mediaPlaying: false })
   if (action === 'restart') republish({ mediaPlaying: true, mediaNonce: cur.live.mediaNonce + 1 })
+}
+
+// ---------- Timer (fysisk runde) ----------
+
+const liveTimer = (): LiveTimer | null => {
+  const c = liveNow()
+  return c?.kind === 'timer' ? c : null
+}
+
+/** Viser timeren på skærmen, klar til start. Bruges også til at nulstille. */
+export function showTimer(round: Round) {
+  const ms = roundTimerMs(round)
+  dispatch({
+    type: 'live.set',
+    patch: {
+      scene: 'content',
+      resumeScene: null,
+      defaultPoints: round.defaultPoints,
+      content: { kind: 'timer', roundId: round.id, roundTitle: round.title, subtitle: round.subtitle, totalMs: ms, remainingMs: ms, endsAt: null },
+    },
+  })
+}
+
+/** Start eller pause. Er tiden gået, begynder en ny omgang forfra. */
+export function toggleTimer() {
+  const t = liveTimer()
+  if (!t) return
+  const now = Date.now()
+  const left = timerLeft(t, now)
+  if (t.endsAt !== null && left > 0) {
+    dispatch({ type: 'live.set', patch: { content: { ...t, remainingMs: left, endsAt: null } } })
+    return
+  }
+  const remainingMs = left > 0 ? left : t.totalMs
+  dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null, content: { ...t, remainingMs, endsAt: now + remainingMs } } })
+}
+
+/** Læg tid til eller træk fra, også mens uret kører. */
+export function adjustTimer(deltaMs: number) {
+  const t = liveTimer()
+  if (!t) return
+  const now = Date.now()
+  const remainingMs = Math.max(0, timerLeft(t, now) + deltaMs)
+  const running = t.endsAt !== null && timerLeft(t, now) > 0
+  dispatch({
+    type: 'live.set',
+    patch: { content: { ...t, totalMs: Math.max(t.totalMs, remainingMs), remainingMs, endsAt: running ? now + remainingMs : null } },
+  })
 }
