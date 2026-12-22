@@ -57,7 +57,7 @@ function HostPanel({ showId }: { showId: string }) {
         <div className="flex flex-wrap items-center gap-2">
           <button
             className="btn tone c-cyan min-h-10 text-sm"
-            onClick={() => window.open(`/screen/${showId}`, `screen-${showId}`, 'popup,width=1280,height=720')}
+            onClick={() => window.open(`${import.meta.env.BASE_URL}screen/${showId}`, `screen-${showId}`, 'popup,width=1280,height=720')}
           >
             <Tv size={18} /> Åbn skærm
           </button>

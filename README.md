@@ -15,7 +15,8 @@ Webbaseret gameshow: kontrolpanel til hosten og en deltagerskærm til TV'et, syn
 
 1. Supabase → SQL Editor → kør `supabase/migrations/0001_core.sql`.
 2. Supabase → Authentication → Users → Add user (din e-mail + adgangskode, "Auto Confirm User").
-3. Netlify → Add new site → Import from GitHub → vælg dette repo. Build-indstillingerne læses fra `netlify.toml`.
+3. GitHub → Settings → Pages → Source: "GitHub Actions". Siden udgives af `.github/workflows/pages.yml`, hver gang `main` ændres, og ligger på `https://jonashh7.github.io/gameshow/`.
+   (Netlify virker også via `netlify.toml`, men gratisplanen rækker kun til ca. 20 udgivelser om måneden. Skriv `[skip netlify]` i commit-beskeden for at spare dem.)
 4. Åbn `/host/nytaar-2026`, log ind og tryk "Opret show".
 
 `.env` indeholder kun offentlige værdier (URL og publishable key). Secret/service-nøglen må aldrig ligge i repoet.

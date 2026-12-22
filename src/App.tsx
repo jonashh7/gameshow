@@ -8,7 +8,7 @@ import { ScreenPage } from './features/screen/ScreenPage'
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/host/:showId" element={<HostPage />} />

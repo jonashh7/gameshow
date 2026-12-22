@@ -6,7 +6,7 @@ import { Burst } from './Burst'
 import { FaceOff } from './FaceOff'
 import { usePreview } from './preview'
 
-export const INTRO_SRC = '/audio/intro.mp3'
+export const INTRO_SRC = `${import.meta.env.BASE_URL}audio/intro.mp3`
 export const INTRO_LENGTH = 24
 
 // Stikordene (CUES) ligger i core/introCues.ts og kan tappes ind fra kontrolpanelet.

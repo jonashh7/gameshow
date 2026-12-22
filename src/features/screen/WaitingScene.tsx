@@ -10,7 +10,7 @@ import { TeamBadge } from './Scenes'
 export function WaitingScene({ showId, teams, signup }: { showId: string; teams: Team[]; signup: boolean }) {
   const showQr = signup && teams.length < MAX_TEAMS
   const sorted = [...teams].sort((a, b) => a.sort - b.sort)
-  const url = `${window.location.origin}/hold/${showId}`
+  const url = `${window.location.origin}${import.meta.env.BASE_URL}hold/${showId}`
   return (
     <div className="absolute inset-0">
       <div className="synth-bg">
