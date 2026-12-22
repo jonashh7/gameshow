@@ -10,6 +10,8 @@ type Props = { q: LiveQuestion; width: number; height: number }
 export function MediaView({ q, width, height }: Props) {
   const preview = usePreview()
   const m = q.media
+  // Billedets eget format, så rammen slutter tæt om det uden sorte kanter.
+  const [ratio, setRatio] = useState<number | null>(null)
   if (!m) return null
   const hidePicture = !!m.audioOnly && q.answer === null
   const box = { width, height }
@@ -19,10 +21,11 @@ export function MediaView({ q, width, height }: Props) {
 
   if (m.kind === 'image') {
     return (
-      <div className="relative overflow-hidden rounded-3xl border-4 border-neon-cyan/70 bg-black shadow-[0_0_60px_#00f0ff55]" style={box}>
+      <div className="relative overflow-hidden rounded-3xl border-4 border-neon-cyan/70 bg-black shadow-[0_0_60px_#00f0ff55]" style={ratio ? { height, width: Math.min(width, height * ratio) } : box}>
         <img
           src={m.url}
           alt=""
+          onLoad={(e) => setRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight || null)}
           className="h-full w-full object-contain transition-transform duration-[1200ms] ease-out"
           style={q.zoom ? { transform: `scale(${q.zoom.scale})`, transformOrigin: `${q.zoom.x}% ${q.zoom.y}%` } : undefined}
         />
