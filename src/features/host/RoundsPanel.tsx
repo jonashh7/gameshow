@@ -1,7 +1,7 @@
-import { Check, ChevronLeft, ChevronRight, Clapperboard, Eye, EyeOff, LayoutGrid, Pause, Play, RotateCcw, Send, Timer } from 'lucide-react'
+import { Lightbulb, Check, ChevronLeft, ChevronRight, Clapperboard, Eye, EyeOff, LayoutGrid, Pause, Play, RotateCcw, Send, Timer } from 'lucide-react'
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { Link } from 'react-router'
-import { boardQuestions, boardTurn, configUsed, introVideo, nextTeam, pointsFor, revealSteps, snippetLabel, snippetsOf, roundTimerMs, usedTiles, type Question, type Round } from '../../core/content'
+import { boardQuestions, boardTurn, configUsed, guessHint, introVideo, nextTeam, pointsFor, revealSteps, snippetLabel, snippetsOf, roundTimerMs, usedTiles, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { useShow } from '../../core/store'
 import { formatTimer, useTimerLeft } from '../../core/useTimerLeft'
@@ -16,6 +16,8 @@ import {
   setTurn,
   showBoard,
   showQuestion,
+  openRound,
+  showGuess,
   showRoundIntro,
   showTimer,
   teamOrder,
@@ -75,9 +77,11 @@ export function RoundsPanel({ showId }: { showId: string }) {
         <>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <h2 className="text-2xl font-black">{round.title || 'Uden navn'}</h2>
-            <button className="btn tone c-purple min-h-10 text-sm" disabled={!live.isLive} onClick={() => showRoundIntro(round)}>
-              <Clapperboard size={18} /> {introVideo(round) ? 'Spil introvideo' : 'Vis rundeintro'}
-            </button>
+            {!guessHint(round) && (
+              <button className="btn tone c-purple min-h-10 text-sm" disabled={!live.isLive} onClick={() => showRoundIntro(round)}>
+                <Clapperboard size={18} /> {introVideo(round) ? 'Spil introvideo' : 'Vis rundeintro'}
+              </button>
+            )}
             <span className="text-sm text-white/50">
               {round.defaultPoints} point
               {!round.powerupsAllowed && ' · ingen power-ups'}
@@ -95,6 +99,7 @@ export function RoundsPanel({ showId }: { showId: string }) {
               </span>
             </button>
           )}
+          {guessHint(round) && <GuessControls round={round} />}
           {liveQ?.roundId === round.id && <LiveQuestionCard />}
 
           {round.kind === 'sequence' ? (
@@ -126,6 +131,35 @@ export function RoundsPanel({ showId }: { showId: string }) {
         </>
       )}
     </section>
+  )
+}
+
+/** Gættelynen: 1) vis hintet, 2) spil introen, der afslører emnet, 3) giv point til dem, der gættede rigtigt. */
+function GuessControls({ round }: { round: Round }) {
+  const live = useShow((s) => s.snapshot.live)
+  const c = live.content?.roundId === round.id ? live.content : null
+  const guessing = c?.kind === 'guess'
+  if (c?.kind === 'question') return null
+  return (
+    <div className={`flex flex-col gap-2 rounded-xl border p-3 ${c ? 'border-red-500/60 bg-red-500/10' : 'border-white/15 bg-black/20'}`}>
+      <div className="text-xs font-semibold tracking-widest text-white/50 uppercase">Gæt emnet · 1 point</div>
+      {c && <ShowAgain />}
+      <p className="text-lg font-bold">”{guessHint(round)}”</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <button className={`btn tone c-yellow ${c ? '' : 'solid'}`} disabled={!live.isLive} onClick={() => showGuess(round)}>
+          <Lightbulb size={18} /> {guessing ? 'Hintet er på skærmen' : 'Vis hintet'}
+        </button>
+        <button className={`btn tone c-purple ${guessing ? 'solid' : ''}`} disabled={!live.isLive} onClick={() => showRoundIntro(round)}>
+          <Play size={18} /> Afslør med introen
+        </button>
+      </div>
+      {c?.kind === 'round-intro' && (
+        <>
+          <p className="text-sm text-white/70">Giv nu 1 point til hvert hold, der gættede rigtigt.</p>
+          <QuickPoints />
+        </>
+      )}
+    </div>
   )
 }
 
@@ -348,7 +382,7 @@ function LiveQuestionCard() {
             className="btn tone c-purple solid col-span-2 min-h-16 text-lg"
             onClick={() => {
               select(nextRound.id, null)
-              showRoundIntro(nextRound)
+              openRound(nextRound)
             }}
           >
             <Clapperboard size={20} /> Næste runde: {nextRound.title}

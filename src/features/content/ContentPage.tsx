@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { BOARD_SIZE, contentSchema, ROUND_KIND_LABEL, ROUND_KINDS, type Content, type Question, type Round } from '../../core/content'
+import { BOARD_SIZE, guessHint, contentSchema, ROUND_KIND_LABEL, ROUND_KINDS, type Content, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { newId } from '../../core/ids'
 import { useHostAuth } from '../../core/useHostAuth'
@@ -190,6 +190,14 @@ function RoundEditor({ round, index, prev, next }: { round: Round; index: number
                   const v = Math.round(Number(e.target.value))
                   if (Number.isFinite(v) && v !== round.defaultPoints) save({ defaultPoints: v })
                 }}
+              />
+            </Field>
+            <Field label="Hint: gæt rundens emne før introen (valgfrit)">
+              <input
+                className="input"
+                placeholder="Tom = ingen gættelyn"
+                defaultValue={guessHint(round)}
+                onBlur={(e) => e.target.value.trim() !== guessHint(round) && save({ config: { ...round.config, guessHint: e.target.value.trim() } })}
               />
             </Field>
             {round.kind === 'timer' && (
