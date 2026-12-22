@@ -51,6 +51,8 @@ export type LiveState = {
   winnerAt: number | null
   /** Hosten har slået baggrundsmusikken fra. */
   musicOff: boolean
+  /** Baggrundsmusikkens lydstyrke, 0-100. 50 er standard. */
+  musicVolume: number
   /** Stiger ved hver ændring. Bruges til "seneste handling vinder". */
   version: number
 }
@@ -90,6 +92,7 @@ export const initialLive = (): LiveState => ({
   wheel: initialWheel(),
   winnerAt: null,
   musicOff: false,
+  musicVolume: 50,
   version: 0,
 })
 

@@ -6,7 +6,7 @@ export const WINNER_SECONDS = 17
 export const FINALE_SECONDS = 42.5
 
 /**
- * Hvor højt baggrundsmusikken skal spille lige nu (0-1), og hvornår det skal vurderes igen (ms),
+ * Hvor højt baggrundsmusikken skal spille lige nu (0 = stille, 1 = normal; hostens skyder ganges på bagefter), og hvornår det skal vurderes igen (ms),
  * fordi en sang eller video slutter. Ren funktion, så den kan testes.
  */
 export function musicLevel(live: LiveState, now: number): { level: number; recheckAt: number | null } {

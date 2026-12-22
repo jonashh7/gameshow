@@ -11,7 +11,8 @@ export function BackgroundMusic() {
   const { level, recheckAt } = musicLevel(live, Math.max(now, live.introStartedAt ?? 0, live.winnerAt ?? 0))
 
   useEffect(() => startMusic(), [])
-  useEffect(() => setMusicLevel(level), [level])
+  const volume = live.musicVolume / 50 // 50 på skyderen = normal styrke
+  useEffect(() => setMusicLevel(level * volume), [level, volume])
   useEffect(() => {
     if (recheckAt === null) return
     const timer = setTimeout(() => setNow(Date.now()), Math.max(0, recheckAt - Date.now()) + 50)

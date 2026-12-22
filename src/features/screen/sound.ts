@@ -109,8 +109,8 @@ export function playFx(name: Fx) {
 // Baggrundsmusikken. Looper og fader: hurtigt ned, når noget andet skal høres, og langsomt op igen.
 
 const MUSIC_VOLUME = 0.22
-/** Skal passe med scripts/make-bed.py: 16 takter ved 142 BPM, med et halvt sekund ekstra i hver ende. */
-const LOOP_SECONDS = (16 * 4 * 60) / 142
+/** Skal passe med scripts/make-bed.py: 16 takter ved 118 BPM, med et halvt sekund ekstra i hver ende. */
+const LOOP_SECONDS = (16 * 4 * 60) / 118
 let music: GainNode | null = null
 let musicTarget = 0
 

@@ -79,12 +79,7 @@ export function ScreenPanel({ showId }: { showId: string }) {
         </div>
       </div>
 
-      <button
-        className={`btn tone ${live.musicOff ? 'c-slate' : 'c-blue'} min-h-9 text-xs`}
-        onClick={() => dispatch({ type: 'live.set', patch: { musicOff: !live.musicOff } })}
-      >
-        {live.musicOff ? <VolumeX size={16} /> : <Music size={16} />} Baggrundsmusik: {live.musicOff ? 'fra' : 'til'}
-      </button>
+      <MusicControl />
 
       {off ? (
         <button className="btn tone c-red solid min-h-14 text-lg" onClick={goLive} title="Genvej: L">
@@ -98,6 +93,45 @@ export function ScreenPanel({ showId }: { showId: string }) {
         </div>
       )}
     </section>
+  )
+}
+
+/** Baggrundsmusikken: til/fra og lydstyrke. */
+function MusicControl() {
+  const live = useShow((s) => s.snapshot.live)
+  const dispatch = useShow((s) => s.dispatch)
+  // Mens skyderen trækkes, vises den lokale værdi; der gemmes først, når man slipper.
+  const [drag, setDrag] = useState<number | null>(null)
+  const value = drag ?? live.musicVolume
+  const save = () => {
+    if (drag === null) return
+    dispatch({ type: 'live.set', patch: { musicVolume: drag } })
+    setDrag(null)
+  }
+  return (
+    <div className="flex items-center gap-3">
+      <button
+        className={`btn tone ${live.musicOff ? 'c-slate' : 'c-blue'} min-h-9 px-3 text-xs`}
+        onClick={() => dispatch({ type: 'live.set', patch: { musicOff: !live.musicOff } })}
+      >
+        {live.musicOff ? <VolumeX size={16} /> : <Music size={16} />} Musik {live.musicOff ? 'fra' : 'til'}
+      </button>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        step={5}
+        value={value}
+        disabled={live.musicOff}
+        aria-label="Lydstyrke på baggrundsmusik"
+        className="min-w-0 flex-1 accent-sky-400 disabled:opacity-35"
+        onChange={(e) => setDrag(Number(e.target.value))}
+        onPointerUp={save}
+        onKeyUp={save}
+        onBlur={save}
+      />
+      <span className="w-9 text-right text-xs tabular-nums text-white/60">{value}</span>
+    </div>
   )
 }
 
