@@ -13,6 +13,8 @@ export function MediaView({ q, width, height }: Props) {
   // Billedets eget format, så rammen slutter tæt om det uden sorte kanter.
   const [ratio, setRatio] = useState<number | null>(null)
   if (!m) return null
+  // Kassetten hører kun til musikrunden.
+  const tape = /mixtape/i.test(q.roundTitle)
   const hidePicture = !!m.audioOnly && q.answer === null
   const box = { width, height }
   // Med svaret spilles hele sangen.
@@ -36,7 +38,7 @@ export function MediaView({ q, width, height }: Props) {
   if (preview) {
     return (
       <div className="relative rounded-3xl border-4 border-neon-pink/70 bg-[#0b0614]" style={box}>
-        <Equalizer playing={q.mediaPlaying} />
+        <Equalizer playing={q.mediaPlaying} tape={tape} />
         <div className="absolute inset-x-0 bottom-6 text-center font-retro text-[52px] font-bold">{q.mediaPlaying ? 'AFSPILLER' : 'PÅ PAUSE'}</div>
       </div>
     )
@@ -46,7 +48,7 @@ export function MediaView({ q, width, height }: Props) {
     return (
       <div className="relative" style={box}>
         {player}
-        <Equalizer playing={q.mediaPlaying} />
+        <Equalizer playing={q.mediaPlaying} tape={tape} />
       </div>
     )
   }
@@ -56,7 +58,7 @@ export function MediaView({ q, width, height }: Props) {
       {player}
       {hidePicture && (
         <div className="absolute inset-0 bg-[#0b0614]">
-          <Equalizer playing={q.mediaPlaying} />
+          <Equalizer playing={q.mediaPlaying} tape={tape} />
         </div>
       )}
     </div>
@@ -248,12 +250,12 @@ export function SnippetLadder({ snippets, active }: { snippets: Snippet[]; activ
   )
 }
 
-/** Mixtape og neon-equalizer til lyd uden billede. */
-export function Equalizer({ playing }: { playing: boolean }) {
+/** Neon-equalizer til lyd uden billede, i musikrunden med kassetten over. */
+export function Equalizer({ playing, tape }: { playing: boolean; tape: boolean }) {
   const bars = 24
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-[4%] pb-[6%]">
-      <Cassette className="h-[56%] w-full shrink-0" spin={playing} />
+      {tape && <Cassette className="h-[56%] w-full shrink-0" spin={playing} />}
       <div className="flex h-[30%] w-full items-center justify-center gap-[1.2%] px-[3%]">
         {Array.from({ length: bars }, (_, i) => {
           const color = i % 3 === 0 ? '#00f0ff' : i % 3 === 1 ? '#ff2bd6' : '#a855f7'
