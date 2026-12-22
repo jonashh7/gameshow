@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Team } from '../../core/types'
 import { restTurn, spinTurns, STOP_MS, stopTarget, stopTurns, WHEEL_FIELDS, type WheelField, type WheelState } from '../../core/wheel'
 import { Burst } from './Burst'
+import { AboveScoreBar } from './ScoreBar'
 import { TeamBadge } from './Scenes'
 import { clink, fanfare, sadTrombone, wheelTick } from './sound'
 
@@ -30,62 +31,64 @@ export function WheelScene({ wheel, teams }: { wheel: WheelState; teams: Team[] 
         />
       )}
 
-      <div className="absolute top-[60px] left-[70px] size-[960px]">
-        <Rim />
-        <div ref={wheelRef} className="absolute inset-0 will-change-transform">
-          <Disc fields={fields} landed={landed ? spin!.slot : null} />
+      <AboveScoreBar>
+        <div className="absolute top-[60px] left-[70px] size-[960px]">
+          <Rim />
+          <div ref={wheelRef} className="absolute inset-0 will-change-transform">
+            <Disc fields={fields} landed={landed ? spin!.slot : null} />
+          </div>
+          {/* Pilen øverst */}
+          <div ref={pointerRef} className="absolute top-[-34px] left-1/2 origin-top">
+            <svg width="100" height="110" viewBox="-50 0 100 110" className="-ml-[50px]" style={{ filter: 'drop-shadow(0 0 16px #ffe14d)' }}>
+              <path d="M-42 6 H42 L0 104 Z" fill="#ffe14d" stroke="#0b0614" strokeWidth="6" strokeLinejoin="round" />
+            </svg>
+          </div>
         </div>
-        {/* Pilen øverst */}
-        <div ref={pointerRef} className="absolute top-[-34px] left-1/2 origin-top">
-          <svg width="100" height="110" viewBox="-50 0 100 110" className="-ml-[50px]" style={{ filter: 'drop-shadow(0 0 16px #ffe14d)' }}>
-            <path d="M-42 6 H42 L0 104 Z" fill="#ffe14d" stroke="#0b0614" strokeWidth="6" strokeLinejoin="round" />
-          </svg>
-        </div>
-      </div>
 
-      <div className="absolute inset-y-[60px] right-[70px] flex w-[740px] flex-col items-center justify-center gap-9 text-center">
-        <AnimatePresence mode="wait">
-          {landed ? (
-            <motion.div
-              key="resultat"
-              className="flex w-full flex-col items-center gap-5"
-              initial={{ scale: 0.2, opacity: 0, rotate: -10 }}
-              animate={{ scale: 1, opacity: 1, rotate: 0 }}
-              transition={{ type: 'spring', stiffness: 190, damping: 12 }}
-            >
-              <div className="text-[230px] leading-none">{landed.icon}</div>
-              <div className="font-retro text-[84px] leading-none font-black whitespace-nowrap" style={{ color: landed.color, textShadow: `0 0 40px ${landed.color}` }}>
-                {landed.name}
-              </div>
-              <div className="font-retro text-[38px] leading-snug font-bold text-white">{landed.text}</div>
-              {team && <TeamLine team={team} />}
-            </motion.div>
-          ) : (
-            <motion.div key="spil" className="flex w-full flex-col items-center gap-9" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }}>
-              <h1 className="font-display text-[96px] leading-[1.1] neon-pink">
-                {wheel.mode === 'chance' ? 'Chance-' : 'Lykke-'}
-                <br />
-                hjulet
-              </h1>
-              {team && (
-                <>
-                  <TeamBadge team={team} size={250} />
-                  <TeamLine team={team} />
-                </>
-              )}
+        <div className="absolute inset-y-[60px] right-[70px] flex w-[740px] flex-col items-center justify-center gap-9 text-center">
+          <AnimatePresence mode="wait">
+            {landed ? (
               <motion.div
-                key={spin ? (spin.stoppedAt === null ? 'råb' : 'bremser') : 'klar'}
-                className="font-retro text-[62px] font-black text-neon-yellow"
-                animate={spin && spin.stoppedAt === null ? { scale: [1, 1.15, 1] } : { opacity: [0.5, 1, 0.5] }}
-                transition={{ duration: spin ? 0.7 : 1.8, repeat: Infinity }}
+                key="resultat"
+                className="flex w-full flex-col items-center gap-5"
+                initial={{ scale: 0.2, opacity: 0, rotate: -10 }}
+                animate={{ scale: 1, opacity: 1, rotate: 0 }}
+                transition={{ type: 'spring', stiffness: 190, damping: 12 }}
               >
-                {!spin ? 'ER I KLAR?' : spin.stoppedAt === null ? 'RÅB STOP!' : 'UHHH…'}
+                <div className="text-[230px] leading-none">{landed.icon}</div>
+                <div className="font-retro text-[84px] leading-none font-black whitespace-nowrap" style={{ color: landed.color, textShadow: `0 0 40px ${landed.color}` }}>
+                  {landed.name}
+                </div>
+                <div className="font-retro text-[38px] leading-snug font-bold text-white">{landed.text}</div>
+                {team && <TeamLine team={team} />}
               </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-      {landed && (landed.points > 0 || landed.powerup || spin!.result === 'cheers') && <Burst />}
+            ) : (
+              <motion.div key="spil" className="flex w-full flex-col items-center gap-9" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }}>
+                <h1 className="font-display text-[96px] leading-[1.1] neon-pink">
+                  {wheel.mode === 'chance' ? 'Chance-' : 'Lykke-'}
+                  <br />
+                  hjulet
+                </h1>
+                {team && (
+                  <>
+                    <TeamBadge team={team} size={250} />
+                    <TeamLine team={team} />
+                  </>
+                )}
+                <motion.div
+                  key={spin ? (spin.stoppedAt === null ? 'råb' : 'bremser') : 'klar'}
+                  className="font-retro text-[62px] font-black text-neon-yellow"
+                  animate={spin && spin.stoppedAt === null ? { scale: [1, 1.15, 1] } : { opacity: [0.5, 1, 0.5] }}
+                  transition={{ duration: spin ? 0.7 : 1.8, repeat: Infinity }}
+                >
+                  {!spin ? 'ER I KLAR?' : spin.stoppedAt === null ? 'RÅB STOP!' : 'UHHH…'}
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+        {landed && (landed.points > 0 || landed.powerup || spin!.result === 'cheers') && <Burst />}
+      </AboveScoreBar>
     </div>
   )
 }

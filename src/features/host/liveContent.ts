@@ -175,6 +175,13 @@ export function revealAnswer() {
   republish({ answered: true, ...(snippetsOf(cur.q).length > 0 && { mediaPlaying: true, mediaNonce: cur.live.mediaNonce + 1 }) })
 }
 
+/** Et hold svarede forkert: rødt kryds og lyd på skærmen. Point og spørgsmål røres ikke. */
+export function markWrong() {
+  const cur = currentLiveQuestion()
+  if (!cur || cur.live.answer !== null || useShow.getState().snapshot.live.scene !== 'content') return
+  dispatch({ type: 'live.set', patch: { content: { ...cur.live, wrong: (cur.live.wrong ?? 0) + 1 } } })
+}
+
 export function mediaControl(action: 'play' | 'pause' | 'restart') {
   const cur = currentLiveQuestion()
   if (!cur) return

@@ -1,13 +1,16 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useShow } from '../../core/store'
 import { ContentScene } from './ContentScene'
+import { Feedback } from './Feedback'
 import { IntroScene } from './IntroScene'
 import { resolveCues } from '../../core/introCues'
+import { showsScoreBar } from '../../core/feedback'
 import { canSignUp } from '../../core/types'
 import { PauseScene } from './Scenes'
 import { ScoreboardScene } from './ScoreboardScene'
 import { PowerupPop } from './PowerupPop'
 import { WaitingScene } from './WaitingScene'
+import { ScoreBar } from './ScoreBar'
 import { ScorePops } from './ScorePops'
 import { WheelScene } from './WheelScene'
 import { WinnerScene } from './WinnerScene'
@@ -16,6 +19,7 @@ import { WinnerScene } from './WinnerScene'
 export function ScreenView({ showId }: { showId: string }) {
   const { teams, events, live, title, introCues } = useShow((s) => s.snapshot)
   const scene = !live.isLive || (live.scene === 'intro' && live.introStartedAt === null) ? 'waiting' : live.scene
+  const bar = showsScoreBar(live, teams)
 
   return (
     <>
@@ -40,10 +44,13 @@ export function ScreenView({ showId }: { showId: string }) {
         </motion.div>
       </AnimatePresence>
 
+      <AnimatePresence>{bar && <ScoreBar key="bar" teams={teams} events={events} />}</AnimatePresence>
+
       {/* Panikknap: sort skærm lægges øverst med det samme, uden at vente på overgange. */}
       {scene === 'black' && <div className="absolute inset-0 z-10 bg-black" />}
 
-      {live.isLive && scene !== 'black' && scene !== 'intro' && <ScorePops teams={teams} events={events} hidden={scene === 'scoreboard'} />}
+      {live.isLive && scene !== 'black' && scene !== 'intro' && <ScorePops teams={teams} events={events} hidden={scene === 'scoreboard'} raised={bar} />}
+      <Feedback events={events} live={live} />
       <PowerupPop teams={teams} hidden={!live.isLive || scene === 'black' || scene === 'intro'} />
     </>
   )

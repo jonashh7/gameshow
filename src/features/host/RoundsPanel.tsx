@@ -1,4 +1,4 @@
-import { Lightbulb, Check, ChevronLeft, ChevronRight, Clapperboard, Eye, EyeOff, LayoutGrid, Pause, Play, RotateCcw, Send, Timer } from 'lucide-react'
+import { X, Lightbulb, Check, ChevronLeft, ChevronRight, Clapperboard, Eye, EyeOff, LayoutGrid, Pause, Play, RotateCcw, Send, Timer } from 'lucide-react'
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { boardQuestions, boardTurn, configUsed, guessHint, introVideo, nextTeam, pointsFor, revealSteps, snippetLabel, snippetsOf, roundTimerMs, usedTiles, type Question, type Round } from '../../core/content'
@@ -16,6 +16,7 @@ import {
   setTurn,
   showBoard,
   showQuestion,
+  markWrong,
   openRound,
   showGuess,
   showRoundIntro,
@@ -325,6 +326,7 @@ function ShowAgain() {
 function LiveQuestionCard() {
   const content = useContent((s) => s.content)
   const select = usePrepared((s) => s.select)
+  const scene = useShow((s) => s.snapshot.live.scene)
   const cur = currentLiveQuestion()
   if (!cur) return null
   const { live: lq, q, r } = cur
@@ -398,10 +400,17 @@ function LiveQuestionCard() {
           </button>
         )}
       </div>
-      {!answered && lq.step < steps && (
-        <button className="btn tone c-green mt-2 w-full" onClick={revealAnswer} title="Genvej: A">
-          <Eye size={18} /> Afslør svar nu
-        </button>
+      {!answered && (
+        <div className="mt-2 flex gap-2">
+          <button className="btn tone c-red flex-1" onClick={markWrong} disabled={scene !== 'content'} title="Genvej: F">
+            <X size={18} /> Forkert svar
+          </button>
+          {lq.step < steps && (
+            <button className="btn tone c-green flex-1" onClick={revealAnswer} title="Genvej: A">
+              <Eye size={18} /> Afslør svar nu
+            </button>
+          )}
+        </div>
       )}
       {q.media && q.media.kind !== 'image' && (
         <div className="mt-2 grid grid-cols-3 gap-2">
