@@ -3,6 +3,7 @@ import type { Content, Question, Round } from './content'
 import { contentSchema } from './content'
 import { supabase } from './supabase'
 import * as remote from './sync/contentRemote'
+import { createOutbox } from './sync/outbox'
 
 /** Quizindhold (kun til hosten). Gemmes lokalt som backup og i Supabase, hvis det er sat op. */
 
@@ -35,10 +36,40 @@ type ContentStore = {
   replace: (c: Content) => void
 }
 
-let queue: Promise<void> = Promise.resolve()
+/** En ændring på vej til databasen. */
+type Op =
+  | { type: 'rounds'; rounds: Round[] }
+  | { type: 'questions'; questions: Question[] }
+  | { type: 'removeRound'; id: string }
+  | { type: 'removeQuestion'; id: string }
+  | { type: 'replace'; content: Content }
+
+async function send(showId: string, op: Op) {
+  if (!supabase) return
+  switch (op.type) {
+    case 'rounds':
+      return remote.upsertRounds(supabase, showId, op.rounds)
+    case 'questions':
+      return remote.upsertQuestions(supabase, showId, op.questions)
+    case 'removeRound':
+      return remote.deleteRound(supabase, op.id)
+    case 'removeQuestion':
+      return remote.deleteQuestion(supabase, op.id)
+    case 'replace':
+      return remote.replaceContent(supabase, showId, op.content)
+  }
+}
 
 export const useContent = create<ContentStore>((set, get) => {
-  const commit = (content: Content, write?: (db: NonNullable<typeof supabase>, showId: string) => Promise<void>) => {
+  const outbox = createOutbox<Op>({
+    name: 'indhold-udbakke',
+    send,
+    onChange: (showId, { rejected }) => {
+      if (rejected !== undefined && get().showId === showId) set({ error: rejected })
+    },
+  })
+
+  const commit = (content: Content, op?: Op) => {
     const showId = get().showId
     set({ content })
     try {
@@ -46,12 +77,9 @@ export const useContent = create<ContentStore>((set, get) => {
     } catch {
       /* ignore */
     }
-    if (supabase && write) {
-      const db = supabase
-      queue = queue
-        .then(() => write(db, showId))
-        .then(() => set({ error: null }))
-        .catch((e: Error) => set({ error: e.message }))
+    if (supabase && op) {
+      set({ error: null })
+      outbox.add(showId, op)
     }
   }
 
@@ -65,8 +93,12 @@ export const useContent = create<ContentStore>((set, get) => {
       set({ showId, content: loadLocal(showId), loading: !!supabase, error: null })
       if (!supabase) return
       try {
+        await outbox.flush(showId)
+        const rev = outbox.rev(showId)
         const c = await remote.fetchContent(supabase, showId)
         if (get().showId !== showId) return
+        // Er der ændringer, databasen ikke har fået, er det denne enheds udgave, der gælder.
+        if (outbox.pending(showId) > 0 || outbox.rev(showId) !== rev) return set({ loading: false })
         set({ content: c, loading: false })
         localStorage.setItem(key(showId), JSON.stringify(c))
       } catch (e) {
@@ -78,7 +110,7 @@ export const useContent = create<ContentStore>((set, get) => {
       const c = get().content
       const byId = new Map(rounds.map((r) => [r.id, r]))
       const merged = [...c.rounds.filter((r) => !byId.has(r.id)), ...rounds].sort((a, b) => a.sort - b.sort)
-      commit({ ...c, rounds: merged }, (db, id) => remote.upsertRounds(db, id, rounds))
+      commit({ ...c, rounds: merged }, { type: 'rounds', rounds })
     },
 
     mirrorRound: (round) => {
@@ -90,23 +122,23 @@ export const useContent = create<ContentStore>((set, get) => {
       const c = get().content
       const byId = new Map(qs.map((q) => [q.id, q]))
       const merged = [...c.questions.filter((q) => !byId.has(q.id)), ...qs].sort((a, b) => a.sort - b.sort)
-      commit({ ...c, questions: merged }, (db, id) => remote.upsertQuestions(db, id, qs))
+      commit({ ...c, questions: merged }, { type: 'questions', questions: qs })
     },
 
     removeRound: (id) => {
       const c = get().content
       commit(
         { rounds: c.rounds.filter((r) => r.id !== id), questions: c.questions.filter((q) => q.roundId !== id) },
-        (db) => remote.deleteRound(db, id),
+        { type: 'removeRound', id },
       )
     },
 
     removeQuestion: (id) => {
       const c = get().content
-      commit({ ...c, questions: c.questions.filter((q) => q.id !== id) }, (db) => remote.deleteQuestion(db, id))
+      commit({ ...c, questions: c.questions.filter((q) => q.id !== id) }, { type: 'removeQuestion', id })
     },
 
-    replace: (content) => commit(content, (db, id) => remote.replaceContent(db, id, content)),
+    replace: (content) => commit(content, { type: 'replace', content }),
   }
 })
 
