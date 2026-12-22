@@ -257,7 +257,16 @@ export function timerLeft(t: LiveTimer, now: number): number {
 export type MapStop = { art: 'yesno' | 'board' | 'chance' | 'timer' | 'mixtape' | 'buzzer' | 'secret' | 'winner' | 'round'; title: string }
 
 /** Spillepladen: vejen gennem runderne. */
-export type LiveMap = { kind: 'map'; roundId: ''; stops: MapStop[] }
+export type LiveMap = {
+  kind: 'map'
+  roundId: ''
+  stops: MapStop[]
+  /** Feltet, holdene står på. Uden kører rejsen i loop, så reglerne kan forklares. */
+  at?: number
+  /** Rejsen fra forrige felt og tidspunktet (host-ms), den begyndte. Uden står pladen stille. */
+  from?: number
+  startedAt?: number
+}
 
 export type LiveContent = LiveQuestion | LiveRoundIntro | LiveGuess | LiveBoard | LiveTimer | LiveMap
 

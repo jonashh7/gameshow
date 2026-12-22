@@ -43,14 +43,11 @@ describe('felter og lodtrækning', () => {
 
 describe('Chancehjulet', () => {
   for (const allowed of [true, false])
-    it(`er 50/50 mellem minus og gevinst (power-ups: ${allowed})`, () => {
+    it(`har kun ét minusfelt (power-ups: ${allowed})`, () => {
       const fields = wheelFields('chance', ['cheers'], allowed)
-      expect(fields.filter((f) => f === 'minus')).toHaveLength(fields.length / 2)
+      expect(fields.filter((f) => f === 'minus')).toHaveLength(1)
       expect(fields.every((f) => ['minus', 'point', 'point2', ...(allowed ? ['double', 'second', 'time', 'free'] : [])].includes(f))).toBe(true)
-      expect(fields.filter((f) => f === 'point2')).toHaveLength(1)
-      let minus = 0
-      for (let i = 0; i < 10000; i++) if (drawResult(fields).result === 'minus') minus++
-      expect(Math.abs(minus - 5000)).toBeLessThan(300)
+      if (allowed) expect(fields.filter((f) => f === 'point' || f === 'point2')).toEqual(['point', 'point2'])
     })
   it('resultatet hører til den trukne plads', () => {
     const fields = wheelFields('chance', [], true)

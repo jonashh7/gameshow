@@ -30,6 +30,7 @@ type LiveRow = {
   winner_at: number | null
   music_off: boolean
   music_volume: number
+  progress: number
   version: number
 }
 
@@ -63,6 +64,7 @@ const liveFromRow = (r: LiveRow): LiveState => ({
   winnerAt: r.winner_at === null ? null : Number(r.winner_at),
   musicOff: r.music_off,
   musicVolume: r.music_volume ?? 50,
+  progress: r.progress ?? -1,
   version: r.version,
 })
 const liveToRow = (showId: string, l: LiveState): LiveRow => ({
@@ -78,6 +80,7 @@ const liveToRow = (showId: string, l: LiveState): LiveRow => ({
   winner_at: l.winnerAt,
   music_off: l.musicOff,
   music_volume: l.musicVolume,
+  progress: l.progress,
   version: l.version,
 })
 

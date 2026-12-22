@@ -1,12 +1,17 @@
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
-import type { MapStop } from '../../core/content'
+import type { LiveMap, MapStop } from '../../core/content'
 import type { Team } from '../../core/types'
+import { Burst } from './Burst'
 import { Cassette } from './Cassette'
+import { usePreview } from './preview'
 import { TeamBadge } from './Scenes'
+import { powerUp, tick } from './sound'
 
 const STEP_MS = 2600
 const HOLD_MS = 5000
+/** Skal passe med TRAVEL_MS i kontrolpanelet. */
+const TRAVEL_MS = 5200
 
 const COLORS: Record<MapStop['art'], string> = {
   yesno: '#22c55e',
@@ -32,14 +37,49 @@ function place(n: number) {
   })
 }
 
-/** Vejen gennem showet. Holdene rejser fra felt til felt i et roligt loop. */
-export function MapScene({ stops, teams }: { stops: MapStop[]; teams: Team[] }) {
-  const [at, setAt] = useState(0)
+/** Hvornår holdene sætter i gang, og hvornår feltet bliver valgt, når der rykkes videre (ms). */
+const MOVE_MS = 900
+const PICK_MS = 2200
+
+/**
+ * Vejen gennem showet. Uden `at` rejser holdene rundt i et roligt loop, mens reglerne forklares.
+ * Med `from` og `startedAt` rykker de ét felt frem, og feltet bliver valgt med lys, lyd og konfetti.
+ */
+export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
+  const { stops } = map
   const n = stops.length
+  const preview = usePreview()
+  const [loop, setLoop] = useState(0)
+  // Genindlæses skærmen, efter rejsen er slut, vises den bare, hvor den endte.
+  const [travel] = useState(() => map.startedAt !== undefined && Date.now() - map.startedAt < TRAVEL_MS)
+  const [phase, setPhase] = useState<'wait' | 'move' | 'picked'>(travel ? 'wait' : 'picked')
+
+  const looping = map.at === undefined
   useEffect(() => {
-    const timer = setTimeout(() => setAt((a) => (a + 1) % n), at === n - 1 ? HOLD_MS : STEP_MS)
+    if (!looping) return
+    const timer = setTimeout(() => setLoop((a) => (a + 1) % n), loop === n - 1 ? HOLD_MS : STEP_MS)
     return () => clearTimeout(timer)
-  }, [at, n])
+  }, [looping, loop, n])
+
+  useEffect(() => {
+    if (!travel) return
+    const move = setTimeout(() => {
+      setPhase('move')
+      tick()
+    }, MOVE_MS)
+    const pick = setTimeout(() => {
+      setPhase('picked')
+      powerUp()
+    }, PICK_MS)
+    return () => {
+      clearTimeout(move)
+      clearTimeout(pick)
+    }
+  }, [travel])
+
+  const target = Math.min(n - 1, map.at ?? loop)
+  const at = phase === 'wait' ? (map.from ?? target) : target
+  const picked = !looping && phase === 'picked'
 
   const pos = place(n)
   const road = pos
@@ -55,11 +95,25 @@ export function MapScene({ stops, teams }: { stops: MapStop[]; teams: Team[] }) 
 
   const sorted = [...teams].sort((a, b) => a.sort - b.sort)
   const token = teams.length <= 2 ? 92 : teams.length <= 4 ? 70 : 52
-  const here = pos[at]
+  // Før første felt venter holdene ude til venstre.
+  const here = pos[at] ?? { x: pos[0].x - 200, y: pos[0].y, s: 1 }
 
   return (
     <motion.div className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }}>
-      <h1 className="absolute inset-x-0 top-[42px] text-center font-display text-[96px] leading-none neon-pink">Vejen til sejren</h1>
+      {picked ? (
+        <motion.h1
+          key="picked"
+          className="absolute inset-x-0 top-[70px] text-center font-display text-[130px] leading-none whitespace-nowrap"
+          style={{ color: '#fff', textShadow: `0 0 30px ${COLORS[stops[target].art]}, 0 0 80px ${COLORS[stops[target].art]}` }}
+          initial={travel ? { scale: 3, opacity: 0 } : false}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 180, damping: 13 }}
+        >
+          {stops[target].title}
+        </motion.h1>
+      ) : (
+        <h1 className="absolute inset-x-0 top-[42px] text-center font-display text-[96px] leading-none neon-pink">Vejen til sejren</h1>
+      )}
 
       <svg className="absolute inset-0" width={1920} height={1080} viewBox="0 0 1920 1080">
         <path d={road} fill="none" stroke="#000" strokeOpacity={0.5} strokeWidth={46} strokeLinecap="round" transform="translate(0 18)" />
@@ -81,7 +135,16 @@ export function MapScene({ stops, teams }: { stops: MapStop[]; teams: Team[] }) 
         .map((stop, i) => ({ stop, i, p: pos[i] }))
         .sort((a, b) => a.p.y - b.p.y)
         .map(({ stop, i, p }) => (
-          <Stop key={i} stop={stop} number={stops.slice(0, i + 1).filter((s) => s.art !== 'chance').length} p={p} active={i === at} />
+          <Stop
+            key={i}
+            stop={stop}
+            number={stops.slice(0, i + 1).filter((s) => s.art !== 'chance').length}
+            p={p}
+            active={i === at}
+            picked={picked && i === target}
+            done={!looping && i < target}
+            dimmed={picked && i !== target}
+          />
         ))}
 
       {sorted.length > 0 && (
@@ -104,16 +167,35 @@ export function MapScene({ stops, teams }: { stops: MapStop[]; teams: Team[] }) 
           ))}
         </motion.div>
       )}
+      {/* Valget: ringe, der breder sig fra feltet, et lysglimt og konfetti */}
+      {picked && travel && !preview && (
+        <>
+          {[0, 0.25, 0.5].map((delay) => (
+            <motion.div
+              key={delay}
+              className="pointer-events-none absolute rounded-[50%] border-8"
+              style={{ left: pos[target].x - 200, top: pos[target].y - 80, width: 400, height: 160, borderColor: COLORS[stops[target].art] }}
+              initial={{ scale: 0.6, opacity: 1 }}
+              animate={{ scale: 3.4, opacity: 0 }}
+              transition={{ duration: 1.1, delay, ease: 'easeOut' }}
+            />
+          ))}
+          <motion.div className="pointer-events-none absolute inset-0 bg-white" initial={{ opacity: 0.8 }} animate={{ opacity: 0 }} transition={{ duration: 0.5 }} />
+          <Burst />
+        </>
+      )}
     </motion.div>
   )
 }
 
-function Stop({ stop, number, p, active }: { stop: MapStop; number: number; p: { x: number; y: number; s: number }; active: boolean }) {
+type StopProps = { stop: MapStop; number: number; p: { x: number; y: number; s: number }; active: boolean; picked: boolean; done: boolean; dimmed: boolean }
+
+function Stop({ stop, number, p, active, picked, done, dimmed }: StopProps) {
   const color = COLORS[stop.art]
   const big = stop.art === 'chance' // chancehjulet skal kunne ses
   return (
-    <div className="absolute" style={{ left: p.x, top: p.y, transform: `scale(${p.s})` }}>
-      <motion.div animate={{ scale: active ? 1.14 : 1 }} transition={{ type: 'spring', stiffness: 160, damping: 12 }}>
+    <div className="absolute" style={{ left: p.x, top: p.y, transform: `scale(${p.s})`, opacity: dimmed ? 0.4 : 1, transition: 'opacity 0.5s' }}>
+      <motion.div animate={{ scale: picked ? 1.35 : active ? 1.14 : 1 }} transition={{ type: 'spring', stiffness: 160, damping: 12 }}>
         {/* Skiven, brikken står på */}
         <svg className="absolute top-[-75px] left-[-180px]" width={360} height={180} viewBox="-180 -75 360 180" style={{ filter: `drop-shadow(0 0 ${active || big ? 34 : 12}px ${color})` }}>
           <path d="M -160 0 V 28 A 160 56 0 0 0 160 28 V 0" fill="#12061f" stroke={color} strokeWidth={4} />
@@ -134,6 +216,7 @@ function Stop({ stop, number, p, active }: { stop: MapStop; number: number; p: {
         >
           {stop.art !== 'winner' && stop.art !== 'chance' && <span style={{ color }}>{number}. </span>}
           {stop.title}
+          {done && <span className="ml-2 text-[#22c55e]">✓</span>}
         </div>
       </div>
     </div>

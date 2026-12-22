@@ -1,5 +1,5 @@
 import { useContent } from '../../core/contentStore'
-import { adjustTimer } from './liveContent'
+import { adjustTimer, routeNow } from './liveContent'
 import { newId } from '../../core/ids'
 import { useShow } from '../../core/store'
 import type { LiveState, Mutation, Team } from '../../core/types'
@@ -36,12 +36,14 @@ export function openWheel(mode: WheelMode) {
   const teamId = turn ?? (teams.some((t) => t.id === live.wheel.teamId) ? live.wheel.teamId : null)
   const interrupted = live.scene === 'pause' || live.scene === 'black'
   const unfinished = isTurning(live.wheel) // blev skjult midt i et spin: vis det igen
+  // Chancehjulet har sit eget felt på spillepladen.
+  const onRoute = mode === 'chance' && routeNow()[live.progress + 1]?.art === 'chance' ? { progress: live.progress + 1 } : {}
   setWheel(
     {
       returnTo: interrupted ? (live.resumeScene ?? 'scoreboard') : live.scene === 'intro' || live.scene === 'waiting' ? 'scoreboard' : live.scene,
       ...(unfinished ? {} : { mode, fields: wheelFields(mode, live.wheel.enabled, powerupsAllowed(live)), teamId, spin: null }),
     },
-    { scene: 'wheel', resumeScene: null, content },
+    { scene: 'wheel', resumeScene: null, content, ...onRoute },
   )
 }
 

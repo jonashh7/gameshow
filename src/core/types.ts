@@ -53,6 +53,8 @@ export type LiveState = {
   musicOff: boolean
   /** Baggrundsmusikkens lydstyrke, 0-100. 50 er standard. */
   musicVolume: number
+  /** Hvor langt showet er nået på spillepladen. -1 = ikke begyndt. */
+  progress: number
   /** Stiger ved hver ændring. Bruges til "seneste handling vinder". */
   version: number
 }
@@ -93,6 +95,7 @@ export const initialLive = (): LiveState => ({
   winnerAt: null,
   musicOff: false,
   musicVolume: 50,
+  progress: -1,
   version: 0,
 })
 

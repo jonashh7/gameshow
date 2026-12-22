@@ -27,7 +27,7 @@ export function ContentScene({ content, teams }: { content: LiveContent | null; 
           ) : (
             <RoundIntro key={`intro-${content.roundId}`} c={content} />
           ))}
-        {content?.kind === 'map' && <MapScene key="map" stops={content.stops} teams={teams} />}
+        {content?.kind === 'map' && <MapScene key={`map-${content.startedAt ?? content.at ?? 'loop'}`} map={content} teams={teams} />}
         {content?.kind === 'guess' && <AboveScoreBar key={`guess-${content.roundId}`}><GuessView g={content} /></AboveScoreBar>}
         {content?.kind === 'board' && <AboveScoreBar key={`board-${content.roundId}`}><BoardView b={content} turn={turn} /></AboveScoreBar>}
         {content?.kind === 'timer' && <AboveScoreBar key={`timer-${content.roundId}`}><TimerView t={content} /></AboveScoreBar>}

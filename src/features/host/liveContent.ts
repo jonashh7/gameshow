@@ -1,10 +1,10 @@
 import { boardTurn, roundTimerMs, timerLeft, configUsed, introVideo, guessHint, publishGuess, nextTeam, publishBoard, publishQuestion, revealSteps, snippetsOf, usedTiles, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
-import { publishMap } from '../../core/map'
+import { publishMap, route } from '../../core/map'
 import { useShow } from '../../core/store'
 import type { Team } from '../../core/types'
 import { usePrepared } from './prepared'
-import { bindDoubleUp } from './wheelActions'
+import { bindDoubleUp, openWheel } from './wheelActions'
 
 /** Handlinger der sender rundeindhold til skærmen. Al publicering går gennem publishQuestion. */
 
@@ -15,11 +15,23 @@ export function roundNumber(roundId: string): number {
   return enabled.findIndex((r) => r.id === roundId) + 1
 }
 
+const roundsNow = () => roundsSorted(useContent.getState().content)
+
+/** Stoppene på spillepladen, med rigtige navne til hosten. */
+export const routeNow = () => route(roundsNow())
+
+/** Rundens plads på spillepladen, så pladen husker, hvor langt showet er. */
+function progressOf(round: Round) {
+  const i = routeNow().findIndex((s) => s.round?.id === round.id)
+  return i < 0 ? {} : { progress: i }
+}
+
 export function showRoundIntro(round: Round) {
   const video = introVideo(round)
   dispatch({
     type: 'live.set',
     patch: {
+      ...progressOf(round),
       scene: 'content',
       resumeScene: null,
       defaultPoints: round.defaultPoints,
@@ -30,19 +42,49 @@ export function showRoundIntro(round: Round) {
 
 /** Lynrunden, hvor holdene gætter emnet, før introen afslører det. */
 export function showGuess(round: Round) {
-  dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null, defaultPoints: 1, content: publishGuess(round) } })
+  dispatch({ type: 'live.set', patch: { ...progressOf(round), scene: 'content', resumeScene: null, defaultPoints: 1, content: publishGuess(round) } })
 }
 
 /** Åbner en runde: med gættelynen, hvis der er skrevet et hint, ellers med introen. */
 export const openRound = (round: Round) => (guessHint(round) ? showGuess(round) : showRoundIntro(round))
 
-const mapNow = () => publishMap(roundsSorted(useContent.getState().content))
+const progressNow = () => useShow.getState().snapshot.live.progress
 
 /** Spillepladen, hvor hosten kan forklare reglerne og vise, hvor langt man er. */
-export const showMap = () => dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null, content: mapNow() } })
+export function showMap() {
+  const at = progressNow()
+  dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null, content: publishMap(roundsNow(), at < 0 ? {} : { at }) } })
+}
 
 /** Starter introen. Spillepladen lægges klar, så skærmen viser den, når introen er færdig. */
-export const introPatch = () => ({ scene: 'intro' as const, introStartedAt: Date.now(), resumeScene: null, content: mapNow() })
+export const introPatch = () => ({ scene: 'intro' as const, introStartedAt: Date.now(), resumeScene: null, content: publishMap(roundsNow()) })
+
+/** Så længe vises rejsen på spillepladen, før rundens intro starter. */
+export const TRAVEL_MS = 5200
+
+/** Holdene rykker frem til feltet på spillepladen, det bliver valgt, og derefter starter det. */
+export function goToStop(index: number) {
+  const { live } = useShow.getState().snapshot
+  const stop = routeNow()[index]
+  if (!live.isLive || !stop) return
+  const c = live.content
+  if (live.scene === 'content' && c?.kind === 'map' && c.startedAt && Date.now() - c.startedAt < TRAVEL_MS) return // rejsen er i gang
+  const startedAt = Date.now()
+  dispatch({
+    type: 'live.set',
+    patch: { scene: 'content', resumeScene: null, progress: index, content: publishMap(roundsNow(), { at: index, from: index - 1, startedAt }) },
+  })
+  if (stop.round) usePrepared.getState().select(stop.round.id, null)
+  setTimeout(() => {
+    const now = useShow.getState().snapshot.live
+    // Har hosten skiftet skærm imens, gør vi ikke noget.
+    if (!now.isLive || now.scene !== 'content' || now.content?.kind !== 'map' || now.content.startedAt !== startedAt) return
+    if (stop.round) openRound(stop.round)
+    else if (stop.art === 'chance') openWheel('chance')
+  }, TRAVEL_MS)
+}
+
+export const nextStop = () => goToStop(progressNow() + 1)
 
 const liveNow = () => useShow.getState().snapshot.live.content
 

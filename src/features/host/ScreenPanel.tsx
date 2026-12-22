@@ -6,7 +6,8 @@ import { standings } from '../../core/scores'
 import { WHEEL_NAME } from '../../core/wheel'
 import { ConfirmDialog } from './ConfirmDialog'
 import { ScreenPreview } from './ScreenPreview'
-import { introPatch, showMap } from './liveContent'
+import { useContent } from '../../core/contentStore'
+import { introPatch, nextStop, routeNow, showMap } from './liveContent'
 import { openWheel } from './wheelActions'
 
 const SCENE_LABEL: Record<Scene, string> = {
@@ -81,6 +82,8 @@ export function ScreenPanel({ showId }: { showId: string }) {
         </div>
       </div>
 
+      <NextStopButton />
+
       <MusicControl />
 
       {off ? (
@@ -96,6 +99,19 @@ export function ScreenPanel({ showId }: { showId: string }) {
         </div>
       )}
     </section>
+  )
+}
+
+/** Showets røde tråd: ét tryk rykker holdene til næste felt og starter det. */
+function NextStopButton() {
+  const live = useShow((s) => s.snapshot.live)
+  useContent((s) => s.content) // tegnes igen, når runderne ændres
+  const next = routeNow()[live.progress + 1]
+  if (!live.isLive || !next) return null
+  return (
+    <button className="btn tone c-pink solid min-h-14 text-base" onClick={nextStop} title="Genvej: mellemrum på spillepladen">
+      <Play size={20} /> Næste: {next.round?.title ?? next.title}
+    </button>
   )
 }
 

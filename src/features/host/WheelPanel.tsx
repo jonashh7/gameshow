@@ -91,7 +91,7 @@ export function WheelPanel() {
 
       {wheel.mode === 'chance' ? (
         <p className="text-sm text-white/60">
-          50 % Minus 1 og 50 % gevinst: {noPowerups ? '1 eller 2 point (runden tillader ikke power-ups).' : '1 point, 2 point eller en power-up.'}
+          Ét felt med Minus 1, resten gevinst: {noPowerups ? '1 eller 2 point (runden tillader ikke power-ups).' : '1 point, 2 point og power-ups.'}
         </p>
       ) : (
         <LuckyFields />

@@ -23,13 +23,13 @@ export type PowerupKind = (typeof POWERUP_KINDS)[number]
 /** Hvor meget Ekstra tid lægger til uret. */
 export const EXTRA_TIME_MS = 15_000
 
-/** Lykkehjulet har felter, hosten vælger. Chancehjulet er fast: halvt minus, halvt gevinst. */
+/** Lykkehjulet har felter, hosten vælger. Chancehjulet er fast: ét minus, resten gevinst. */
 export type WheelMode = 'lucky' | 'chance'
 export const WHEEL_NAME: Record<WheelMode, string> = { lucky: 'Lykkehjul', chance: 'Chancehjul' }
 
-/** Hvert andet felt er Minus 1, så chancen er 50/50. Uden power-ups er resten kun point. */
+/** Kun ét felt er Minus 1. Resten er 1 point, 2 point og power-ups; uden power-ups kun point. */
 const chanceFields = (powerups: boolean): WheelField[] =>
-  powerups ? ['minus', 'point', 'minus', 'double', 'minus', 'time', 'minus', 'point2', 'minus', 'second', 'minus', 'free'] : ['minus', 'point', 'minus', 'point', 'minus', 'point2', 'minus', 'point']
+  powerups ? ['minus', 'double', 'point', 'second', 'point2', 'time', 'free'] : ['minus', 'point', 'point2', 'point', 'point2', 'point']
 
 export type WheelSpin = {
   /** Bruges også som id på pointhændelsen, så et resultat aldrig kan give point to gange. */

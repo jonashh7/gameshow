@@ -17,7 +17,8 @@ import {
   showBoard,
   showQuestion,
   markWrong,
-  openRound,
+  goToStop,
+  routeNow,
   showGuess,
   showRoundIntro,
   showTimer,
@@ -325,7 +326,6 @@ function ShowAgain() {
 
 function LiveQuestionCard() {
   const content = useContent((s) => s.content)
-  const select = usePrepared((s) => s.select)
   const scene = useShow((s) => s.snapshot.live.scene)
   const cur = currentLiveQuestion()
   if (!cur) return null
@@ -382,12 +382,9 @@ function LiveQuestionCard() {
         ) : nextRound ? (
           <button
             className="btn tone c-purple solid col-span-2 min-h-16 text-lg"
-            onClick={() => {
-              select(nextRound.id, null)
-              openRound(nextRound)
-            }}
+            onClick={() => goToStop(routeNow().findIndex((s) => s.round?.id === r.id) + 1)}
           >
-            <Clapperboard size={20} /> Næste runde: {nextRound.title}
+            <Clapperboard size={20} /> Videre: {routeNow()[routeNow().findIndex((s) => s.round?.id === r.id) + 1]?.title}
           </button>
         ) : (
           <button

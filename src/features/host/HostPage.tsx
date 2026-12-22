@@ -1,5 +1,6 @@
 import { AudioLines, LogOut, Settings, Tv } from 'lucide-react'
-import { introPatch } from './liveContent'
+import { INTRO_SECONDS } from '../../core/music'
+import { introPatch, nextStop } from './liveContent'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useShow, type SyncStatus } from '../../core/store'
@@ -208,6 +209,13 @@ function useShortcuts() {
       if (key === 'r' && live.content) dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null } })
       if (key === ' ' || key === 'arrowright') {
         e.preventDefault()
+        // Fra spillepladen (også den efter introen) går mellemrum videre til næste felt.
+        const onMap = live.scene === 'content' && live.content?.kind === 'map'
+        const introDone = live.scene === 'intro' && Date.now() - (live.introStartedAt ?? 0) > INTRO_SECONDS * 1000
+        if (onMap || introDone) {
+          if (!e.repeat) nextStop()
+          return
+        }
         if (live.content?.kind === 'timer') {
           if (key === ' ' && !e.repeat) toggleTimer()
         } else nextStep()
