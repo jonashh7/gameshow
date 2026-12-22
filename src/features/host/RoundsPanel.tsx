@@ -1,7 +1,7 @@
 import { Check, ChevronLeft, ChevronRight, Clapperboard, Eye, EyeOff, LayoutGrid, Pause, Play, RotateCcw, Send, Timer } from 'lucide-react'
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { Link } from 'react-router'
-import { boardQuestions, boardTurn, configUsed, nextTeam, pointsFor, revealSteps, snippetLabel, snippetsOf, roundTimerMs, usedTiles, type Question, type Round } from '../../core/content'
+import { boardQuestions, boardTurn, configUsed, introVideo, nextTeam, pointsFor, revealSteps, snippetLabel, snippetsOf, roundTimerMs, usedTiles, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { useShow } from '../../core/store'
 import { formatTimer, useTimerLeft } from '../../core/useTimerLeft'
@@ -76,7 +76,7 @@ export function RoundsPanel({ showId }: { showId: string }) {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <h2 className="text-2xl font-black">{round.title || 'Uden navn'}</h2>
             <button className="btn tone c-purple min-h-10 text-sm" disabled={!live.isLive} onClick={() => showRoundIntro(round)}>
-              <Clapperboard size={18} /> Vis rundeintro
+              <Clapperboard size={18} /> {introVideo(round) ? 'Spil introvideo' : 'Vis rundeintro'}
             </button>
             <span className="text-sm text-white/50">
               {round.defaultPoints} point

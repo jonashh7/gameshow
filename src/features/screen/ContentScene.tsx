@@ -2,10 +2,12 @@ import { AnimatePresence, motion } from 'motion/react'
 import type { LiveBoard, LiveContent, LiveQuestion, LiveRoundIntro } from '../../core/content'
 import type { Team } from '../../core/types'
 import { MediaView, SnippetLadder } from './MediaView'
+import { usePreview } from './preview'
 import { TeamBadge } from './Scenes'
 import { TimerView } from './TimerView'
 
 export function ContentScene({ content, teams }: { content: LiveContent | null; teams: Team[] }) {
+  const preview = usePreview() // previewet viser den almindelige rundeintro uden lyd
   const turnId = content?.kind === 'board' || content?.kind === 'question' ? content.turn : null
   const turn = teams.find((t) => t.id === turnId) ?? null
   return (
@@ -14,12 +16,31 @@ export function ContentScene({ content, teams }: { content: LiveContent | null; 
         <div className="synth-grid opacity-30" />
       </div>
       <AnimatePresence mode="wait">
-        {content?.kind === 'round-intro' && <RoundIntro key={`intro-${content.roundId}`} c={content} />}
+        {content?.kind === 'round-intro' &&
+          (content.video && !preview ? (
+            <IntroVideo key={`video-${content.startedAt}`} video={content.video} startedAt={content.startedAt ?? 0} />
+          ) : (
+            <RoundIntro key={`intro-${content.roundId}`} c={content} />
+          ))}
         {content?.kind === 'board' && <BoardView key={`board-${content.roundId}`} b={content} turn={turn} />}
         {content?.kind === 'timer' && <TimerView key={`timer-${content.roundId}`} t={content} />}
         {content?.kind === 'question' && <QuestionView key={`q-${content.questionId}`} q={content} turn={turn} />}
       </AnimatePresence>
     </div>
+  )
+}
+
+/** Rundens egen musikvideo. Siden starter selv og bliver stående på slutbilledet, til hosten går videre. */
+function IntroVideo({ video, startedAt }: { video: string; startedAt: number }) {
+  return (
+    <motion.iframe
+      className="absolute inset-0 h-full w-full border-0 bg-black"
+      src={`${import.meta.env.BASE_URL}${video}/index.html?start=${startedAt}`}
+      allow="autoplay"
+      title="Rundeintro"
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.4 }}
+    />
   )
 }
 
