@@ -1,9 +1,9 @@
-import { Minus, Pencil, Plus, Trash2, Undo2 } from 'lucide-react'
+import { ImageOff, Minus, Pencil, Plus, QrCode, Trash2, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { newId, nextColor, TEAM_COLORS } from '../../core/ids'
 import { lastUndoable, scoresByTeam } from '../../core/scores'
 import { useShow } from '../../core/store'
-import type { Team } from '../../core/types'
+import { canSignUp, MAX_TEAMS, type Team } from '../../core/types'
 import { fmt, scoreMutation, undoMutation } from './score'
 
 export function TeamsPanel() {
@@ -31,6 +31,8 @@ export function TeamsPanel() {
         </button>
       </div>
 
+      <SignupSwitch />
+
       {teams.length === 0 && <p className="text-white/60">Ingen hold endnu. Tilføj dem nedenfor.</p>}
 
       {[...teams]
@@ -50,6 +52,35 @@ export function TeamsPanel() {
   )
 }
 
+/** Åbn og luk for, at gæsterne selv opretter hold med QR-koden på venteskærmen. */
+function SignupSwitch() {
+  const live = useShow((s) => s.snapshot.live)
+  const full = useShow((s) => s.snapshot.teams.length >= MAX_TEAMS)
+  const dispatch = useShow((s) => s.dispatch)
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-xl bg-black/30 p-3 text-sm">
+      <span className="flex items-center gap-2 text-white/70">
+        <QrCode size={20} className="shrink-0" />
+        {live.isLive
+          ? 'QR-tilmelding er lukket, mens showet er live.'
+          : !live.signupOpen
+            ? 'QR-tilmelding er lukket.'
+            : full
+              ? 'Der er ikke plads til flere hold.'
+              : 'Gæsterne kan oprette hold med QR-koden på venteskærmen.'}
+      </span>
+      {!live.isLive && (
+        <button
+          className={`btn tone shrink-0 ${canSignUp(live) ? 'c-red' : 'c-green'}`}
+          onClick={() => dispatch({ type: 'live.set', patch: { signupOpen: !live.signupOpen } })}
+        >
+          {live.signupOpen ? 'Luk' : 'Åbn'}
+        </button>
+      )}
+    </div>
+  )
+}
+
 function TeamRow({ team, score, n, onDelta }: { team: Team; score: number; n: number; onDelta: (d: number) => void }) {
   const dispatch = useShow((s) => s.dispatch)
   const [editing, setEditing] = useState(false)
@@ -59,6 +90,7 @@ function TeamRow({ team, score, n, onDelta }: { team: Team; score: number; n: nu
   return (
     <div className="rounded-xl border-l-8 bg-black/30 p-3" style={{ borderColor: team.color }}>
       <div className="flex items-center gap-3">
+        {team.photoUrl && <img src={team.photoUrl} alt="" className="size-11 shrink-0 rounded-lg object-cover" />}
         <button className="min-w-0 flex-1 truncate text-left text-lg font-bold" onClick={() => setEditing((e) => !e)}>
           {team.name} <Pencil size={14} className="inline text-white/40" />
         </button>
@@ -128,6 +160,11 @@ function TeamRow({ team, score, n, onDelta }: { team: Team; score: number; n: nu
             />
             <button className="btn tone c-blue flex-1">Sæt point</button>
           </form>
+          {team.photoUrl && (
+            <button className="btn tone c-orange" onClick={() => dispatch({ type: 'team.update', id: team.id, patch: { photoUrl: null } })}>
+              <ImageOff size={16} /> Fjern billede
+            </button>
+          )}
           <button
             className={`btn tone c-red ${confirmDelete ? 'is-on' : ''}`}
             onClick={() => {

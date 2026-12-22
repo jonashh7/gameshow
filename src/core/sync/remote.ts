@@ -23,6 +23,7 @@ type LiveRow = {
   default_points: number
   content: LiveContent | null
   intro_started_at: number | null
+  signup_open: boolean
   version: number
 }
 
@@ -50,6 +51,7 @@ const liveFromRow = (r: LiveRow): LiveState => ({
   defaultPoints: r.default_points,
   content: r.content,
   introStartedAt: r.intro_started_at === null ? null : Number(r.intro_started_at),
+  signupOpen: r.signup_open,
   version: r.version,
 })
 const liveToRow = (showId: string, l: LiveState): LiveRow => ({
@@ -60,6 +62,7 @@ const liveToRow = (showId: string, l: LiveState): LiveRow => ({
   default_points: l.defaultPoints,
   content: l.content,
   intro_started_at: l.introStartedAt,
+  signup_open: l.signupOpen,
   version: l.version,
 })
 
@@ -93,6 +96,13 @@ export async function fetchSnapshot(db: SupabaseClient, showId: string): Promise
 export async function createShow(db: SupabaseClient, showId: string, name: string, subtitle: string) {
   check(await db.from('shows').insert({ id: showId, name, subtitle }))
   check(await db.from('live_state').insert(liveToRow(showId, initialLive())))
+}
+
+/** En gæst opretter et hold uden login. Databasen tjekker navn, farve, plads og om der er åbent. */
+export async function joinTeam(db: SupabaseClient, showId: string, t: Team) {
+  const { error } = await db.rpc('join_team', { p_show_id: showId, p_id: t.id, p_name: t.name, p_color: t.color, p_photo: t.photoUrl })
+  // P0001 = vores egne beskeder fra funktionen. Alt andet er typisk nettet.
+  if (error) throw new Error(error.code === 'P0001' ? error.message : 'Det gik ikke igennem. Tjek nettet, og prøv igen.')
 }
 
 /** Skriver én ændring til databasen. `after` er snapshot efter ændringen. */

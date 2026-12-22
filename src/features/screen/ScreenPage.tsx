@@ -5,7 +5,9 @@ import { useShow } from '../../core/store'
 import { ContentScene } from './ContentScene'
 import { INTRO_SRC, IntroScene } from './IntroScene'
 import { resolveCues } from '../../core/introCues'
-import { PauseScene, ScoreboardScene, WaitingScene } from './Scenes'
+import { canSignUp } from '../../core/types'
+import { PauseScene, ScoreboardScene } from './Scenes'
+import { WaitingScene } from './WaitingScene'
 import { ScorePops } from './ScorePops'
 import { Stage } from './Stage'
 
@@ -43,7 +45,7 @@ export function ScreenPage() {
           {scene === 'intro' && (
             <IntroScene startedAt={live.introStartedAt!} title={title} subtitle={subtitle} teams={teams} cues={resolveCues(introCues)} />
           )}
-          {scene === 'waiting' && <WaitingScene title={title} subtitle={subtitle} />}
+          {scene === 'waiting' && <WaitingScene showId={showId} teams={teams} signup={canSignUp(live)} />}
           {scene === 'pause' && <PauseScene />}
           {scene === 'scoreboard' && <ScoreboardScene teams={teams} events={events} />}
           {scene === 'content' && <ContentScene content={live.content} teams={teams} />}

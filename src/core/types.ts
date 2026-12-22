@@ -41,6 +41,8 @@ export type LiveState = {
   content: LiveContent | null
   /** Tidspunkt (ms) hvor introen blev startet. Skærmen afspiller fra den position. */
   introStartedAt: number | null
+  /** Må gæster oprette hold via QR-koden? Gælder kun, før showet er live. */
+  signupOpen: boolean
   /** Stiger ved hver ændring. Bruges til "seneste handling vinder". */
   version: number
 }
@@ -76,8 +78,14 @@ export const initialLive = (): LiveState => ({
   defaultPoints: 1,
   content: null,
   introStartedAt: null,
+  signupOpen: true,
   version: 0,
 })
+
+/** Flest hold i et show. Databasen håndhæver det samme ved tilmelding. */
+export const MAX_TEAMS = 8
+
+export const canSignUp = (l: LiveState) => l.signupOpen && !l.isLive
 
 export const DEFAULT_TITLE = "Jonas's store nytårs quiz 2026"
 export const DEFAULT_SUBTITLE = 'elsker alle Rasmus?'

@@ -3,6 +3,7 @@ import { ContentPage } from './features/content/ContentPage'
 import { HomePage } from './features/home/HomePage'
 import { IntroTimingPage } from './features/host/IntroTimingPage'
 import { HostPage } from './features/host/HostPage'
+import { JoinPage } from './features/join/JoinPage'
 import { ScreenPage } from './features/screen/ScreenPage'
 
 export default function App() {
@@ -14,6 +15,7 @@ export default function App() {
         <Route path="/host/:showId/indhold" element={<ContentPage />} />
         <Route path="/host/:showId/intro" element={<IntroTimingPage />} />
         <Route path="/screen/:showId" element={<ScreenPage />} />
+        <Route path="/hold/:showId" element={<JoinPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
