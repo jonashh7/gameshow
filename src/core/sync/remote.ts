@@ -2,10 +2,11 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { LiveContent } from '../content'
 import type { LiveState, Mutation, ScoreEvent, Snapshot, Team } from '../types'
 import { initialLive } from '../types'
+import { initialWheel, type Powerups, type WheelState } from '../wheel'
 
 /** Supabase er "sandheden" i baggrunden: gemmer alt og synker til telefon/iPad. */
 
-type TeamRow = { id: string; show_id: string; name: string; color: string; photo_url: string | null; sort: number }
+type TeamRow = { id: string; show_id: string; name: string; color: string; photo_url: string | null; sort: number; powerups: Partial<Powerups> }
 type EventRow = {
   id: string
   show_id: string
@@ -24,10 +25,11 @@ type LiveRow = {
   content: LiveContent | null
   intro_started_at: number | null
   signup_open: boolean
+  wheel: WheelState | null
   version: number
 }
 
-const teamFromRow = (r: TeamRow): Team => ({ id: r.id, name: r.name, color: r.color, photoUrl: r.photo_url, sort: r.sort })
+const teamFromRow = (r: TeamRow): Team => ({ id: r.id, name: r.name, color: r.color, photoUrl: r.photo_url, sort: r.sort, powerups: r.powerups })
 const teamToRow = (showId: string, t: Team): TeamRow => ({
   id: t.id,
   show_id: showId,
@@ -35,6 +37,7 @@ const teamToRow = (showId: string, t: Team): TeamRow => ({
   color: t.color,
   photo_url: t.photoUrl,
   sort: t.sort,
+  powerups: t.powerups ?? {},
 })
 const eventFromRow = (r: EventRow): ScoreEvent => ({
   id: r.id,
@@ -52,6 +55,7 @@ const liveFromRow = (r: LiveRow): LiveState => ({
   content: r.content,
   introStartedAt: r.intro_started_at === null ? null : Number(r.intro_started_at),
   signupOpen: r.signup_open,
+  wheel: { ...initialWheel(), ...r.wheel },
   version: r.version,
 })
 const liveToRow = (showId: string, l: LiveState): LiveRow => ({
@@ -63,6 +67,7 @@ const liveToRow = (showId: string, l: LiveState): LiveRow => ({
   content: l.content,
   intro_started_at: l.introStartedAt,
   signup_open: l.signupOpen,
+  wheel: l.wheel,
   version: l.version,
 })
 
@@ -137,7 +142,7 @@ export async function applyRemote(db: SupabaseClient, m: Mutation, after: Snapsh
     }
     case 'show.restart':
       check(await db.from('score_events').delete().eq('show_id', showId))
-      if (!m.keepTeams) check(await db.from('teams').delete().eq('show_id', showId))
+      check(m.keepTeams ? await db.from('teams').update({ powerups: {} }).eq('show_id', showId) : await db.from('teams').delete().eq('show_id', showId))
       check(await db.from('live_state').upsert(liveToRow(showId, after.live)))
       return
     case 'score.reset':

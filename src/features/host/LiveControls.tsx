@@ -9,6 +9,7 @@ const SCENE_LABEL: Record<Scene, string> = {
   black: 'Sort skærm',
   content: 'Runde',
   intro: 'Intro',
+  wheel: 'Lykkehjul',
 }
 
 /** "På skærmen nu" + knapperne der styrer deltagerskærmen. */

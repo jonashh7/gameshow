@@ -3,6 +3,7 @@ import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { useShow } from '../../core/store'
 import type { Team } from '../../core/types'
 import { usePrepared } from './prepared'
+import { bindDoubleUp } from './wheelActions'
 
 /** Handlinger der sender rundeindhold til skærmen. Al publicering går gennem publishQuestion. */
 
@@ -92,6 +93,7 @@ export function showQuestion(round: Round, q: Question) {
     opener,
   })
   dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null, defaultPoints: live.points, content: live } })
+  bindDoubleUp(q.id)
   if (used) {
     saveBoard(round, { used, turn: nextTeam(teamIds(), opener) })
     usePrepared.getState().select(round.id, null) // holdet vælger selv det næste felt

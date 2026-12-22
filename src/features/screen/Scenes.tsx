@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { standings } from '../../core/scores'
 import type { ScoreEvent, Team } from '../../core/types'
+import { powerupsOf, WHEEL_FIELDS } from '../../core/wheel'
 import { AnimatedNumber } from './AnimatedNumber'
 
 export function PauseScene() {
@@ -51,6 +52,7 @@ export function ScoreboardScene({ teams, events }: { teams: Team[]; events: Scor
               <div className="relative flex-1">
                 <div className="mb-2 font-retro text-[50px] font-bold leading-none" style={{ color: team.color }}>
                   {team.name}
+                  <PowerupIcons team={team} />
                 </div>
                 <div className="h-4 w-full overflow-hidden rounded-full bg-white/10">
                   <motion.div
@@ -69,6 +71,17 @@ export function ScoreboardScene({ teams, events }: { teams: Team[]; events: Scor
         </AnimatePresence>
       </div>
     </div>
+  )
+}
+
+/** Holdets ubrugte power-ups, f.eks. 🃏🃏🔄 */
+function PowerupIcons({ team }: { team: Team }) {
+  const p = powerupsOf(team)
+  return (
+    <span className="ml-6 text-[42px]">
+      {WHEEL_FIELDS.double.icon.repeat(p.double)}
+      {WHEEL_FIELDS.second.icon.repeat(p.second)}
+    </span>
   )
 }
 

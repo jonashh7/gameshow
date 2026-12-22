@@ -1,3 +1,4 @@
+import { initialWheel } from './wheel'
 import { initialLive, type Mutation, type Snapshot } from './types'
 
 /** Ren funktion: anvender en ændring på et snapshot. Delt af host, skærm og tests. */
@@ -21,8 +22,13 @@ export function reduce(s: Snapshot, m: Mutation): Snapshot {
       return {
         ...s,
         events: [],
-        teams: m.keepTeams ? s.teams : [],
-        live: { ...initialLive(), defaultPoints: s.live.defaultPoints, version: s.live.version + 1 },
+        teams: m.keepTeams ? s.teams.map((t) => ({ ...t, powerups: {} })) : [],
+        live: {
+          ...initialLive(),
+          defaultPoints: s.live.defaultPoints,
+          wheel: { ...initialWheel(), enabled: s.live.wheel.enabled, fields: s.live.wheel.enabled },
+          version: s.live.version + 1,
+        },
       }
     case 'score.reset':
       return { ...s, events: [] }

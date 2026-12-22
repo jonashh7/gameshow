@@ -2,6 +2,7 @@ import { motion } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import type { LiveTimer } from '../../core/content'
 import { formatTimer, useTimerLeft } from '../../core/useTimerLeft'
+import { horn, tick } from './sound'
 
 const R = 330
 const CIRCUMFERENCE = 2 * Math.PI * R
@@ -84,31 +85,4 @@ export function TimerView({ t }: { t: LiveTimer }) {
       </div>
     </motion.div>
   )
-}
-
-// ---------- Lyd ----------
-// Laves i browseren, så den også virker uden internet. Klikket på "fuldskærm og lyd" låser op for den.
-
-let ctx: AudioContext | null = null
-function beep(freq: number, seconds: number, type: OscillatorType, volume: number) {
-  try {
-    ctx ??= new AudioContext()
-    void ctx.resume()
-    const osc = ctx.createOscillator()
-    const gain = ctx.createGain()
-    osc.type = type
-    osc.frequency.value = freq
-    gain.gain.setValueAtTime(volume, ctx.currentTime)
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + seconds)
-    osc.connect(gain).connect(ctx.destination)
-    osc.start()
-    osc.stop(ctx.currentTime + seconds)
-  } catch {
-    /* uden lyd virker nedtællingen stadig */
-  }
-}
-const tick = () => beep(880, 0.15, 'square', 0.15)
-const horn = () => {
-  beep(155, 1.3, 'sawtooth', 0.35)
-  beep(196, 1.3, 'sawtooth', 0.35)
 }

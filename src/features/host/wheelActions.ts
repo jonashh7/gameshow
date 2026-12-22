@@ -1,0 +1,117 @@
+import { useContent } from '../../core/contentStore'
+import { newId } from '../../core/ids'
+import { useShow } from '../../core/store'
+import type { LiveState, Mutation, Team } from '../../core/types'
+import {
+  drawResult, givePowerup, powerupsOf, spendPowerup, WHEEL_FIELDS, wheelFields, type PowerupKind, type Powerups, type WheelField, type WheelState,
+} from '../../core/wheel'
+
+/** Handlinger for Lykkehjulet og holdenes power-ups. */
+
+const state = () => useShow.getState().snapshot
+const dispatch = (m: Mutation) => useShow.getState().dispatch(m)
+const setWheel = (patch: Partial<WheelState>, live: Partial<LiveState> = {}) =>
+  dispatch({ type: 'live.set', patch: { ...live, wheel: { ...state().live.wheel, ...patch } } })
+
+/** STOP kan først bruges, når hjulet er oppe i fart. */
+export const MIN_SPIN_MS = 1000
+
+/** Må power-ups bruges i den runde, der er live? */
+export function powerupsAllowed(live: LiveState = state().live): boolean {
+  const roundId = live.content?.roundId
+  return useContent.getState().content.rounds.find((r) => r.id === roundId)?.powerupsAllowed ?? true
+}
+
+export const isTurning = (w: WheelState) => w.spin !== null && !w.spin.applied
+
+export function openWheel() {
+  const { live, teams } = state()
+  if (!live.isLive || live.scene === 'wheel') return
+  const c = live.content
+  // Er musikken i gang, så sæt den på pause: skærmen skifter væk fra spørgsmålet.
+  const content = c?.kind === 'question' && c.mediaPlaying ? { ...c, mediaPlaying: false } : c
+  const turn = c?.kind === 'board' || c?.kind === 'question' ? c.turn : null
+  const teamId = turn ?? (teams.some((t) => t.id === live.wheel.teamId) ? live.wheel.teamId : null)
+  const interrupted = live.scene === 'pause' || live.scene === 'black'
+  const unfinished = isTurning(live.wheel) // blev skjult midt i et spin: vis det igen
+  setWheel(
+    {
+      returnTo: interrupted ? (live.resumeScene ?? 'scoreboard') : live.scene === 'intro' || live.scene === 'waiting' ? 'scoreboard' : live.scene,
+      ...(unfinished ? {} : { fields: wheelFields(live.wheel.enabled, powerupsAllowed(live)), teamId, spin: null }),
+    },
+    { scene: 'wheel', resumeScene: null, content },
+  )
+}
+
+export function closeWheel() {
+  const { live } = state()
+  dispatch({ type: 'live.set', patch: { scene: live.wheel.returnTo, resumeScene: null } })
+}
+
+export function toggleField(f: WheelField) {
+  const w = state().live.wheel
+  if (isTurning(w)) return
+  const enabled = w.enabled.includes(f) ? w.enabled.filter((x) => x !== f) : [...w.enabled, f]
+  if (enabled.length === 0) return // mindst ét felt
+  setWheel({ enabled, fields: wheelFields(enabled, powerupsAllowed()), spin: null })
+}
+
+export function pickWheelTeam(teamId: string) {
+  if (!isTurning(state().live.wheel)) setWheel({ teamId, spin: null })
+}
+
+export function spinWheel() {
+  const { live, teams } = state()
+  const w = live.wheel
+  if (live.scene !== 'wheel' || isTurning(w) || w.fields.length === 0 || !teams.some((t) => t.id === w.teamId)) return
+  setWheel({ spin: { id: newId(), startedAt: Date.now(), stoppedAt: null, result: null, frac: 0.5, applied: false } })
+}
+
+/** Spins, der blev stoppet på denne enhed. Den giver point; andre enheder er kun reserve. */
+export const stoppedHere = new Set<string>()
+
+export function stopWheel() {
+  const w = state().live.wheel
+  if (!w.spin || w.spin.stoppedAt !== null || Date.now() - w.spin.startedAt < MIN_SPIN_MS) return
+  stoppedHere.add(w.spin.id)
+  setWheel({ spin: { ...w.spin, ...drawResult(w.fields), stoppedAt: Date.now() } })
+}
+
+/** Giver holdet det, hjulet landede på. Kaldes, når hjulet står stille. */
+export function applyWheel(spinId: string) {
+  const { live, teams } = state()
+  const { spin, teamId } = live.wheel
+  if (!spin || spin.id !== spinId || spin.applied || !spin.result) return
+  const field = WHEEL_FIELDS[spin.result]
+  const team = teams.find((t) => t.id === teamId)
+  setWheel({ spin: { ...spin, applied: true } })
+  if (!team) return
+  if (field.points !== 0)
+    dispatch({
+      type: 'score.add',
+      event: { id: spin.id, teamId: team.id, delta: field.points, reason: 'Lykkehjul', undoOf: null, createdAt: new Date().toISOString() },
+    })
+  if (spin.result === 'double' || spin.result === 'second') savePowerups(team, givePowerup(powerupsOf(team), spin.result))
+}
+
+// ---------- Power-ups ----------
+
+const savePowerups = (team: Team, powerups: Powerups) => dispatch({ type: 'team.update', id: team.id, patch: { powerups } })
+
+export const adjustPowerup = (team: Team, kind: PowerupKind, n: number) => savePowerups(team, givePowerup(powerupsOf(team), kind, n))
+
+export const activatePowerup = (team: Team, kind: PowerupKind) => savePowerups(team, spendPowerup(powerupsOf(team), kind, state().live, newId()))
+
+/** Tager Double Up ud af spil. `refund`: holdet får den tilbage. */
+export function disarmDouble(team: Team, refund: boolean) {
+  const p = { ...powerupsOf(team), armed: null }
+  savePowerups(team, refund ? givePowerup(p, 'double') : p)
+}
+
+/** En Double Up brugt mellem to spørgsmål gælder det spørgsmål, der nu vises. */
+export function bindDoubleUp(questionId: string) {
+  for (const t of state().teams) {
+    const p = powerupsOf(t)
+    if (p.armed === 'next') savePowerups(t, { ...p, armed: questionId })
+  }
+}

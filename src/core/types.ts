@@ -9,6 +9,8 @@ export type Team = {
   color: string
   photoUrl: string | null
   sort: number
+  /** Vundet på Lykkehjulet. Læses med powerupsOf. */
+  powerups?: Partial<Powerups>
 }
 
 /**
@@ -26,8 +28,9 @@ export type ScoreEvent = {
 
 import type { LiveContent } from './content'
 import type { IntroCues } from './introCues'
+import { initialWheel, type Powerups, type WheelState } from './wheel'
 
-export type Scene = 'waiting' | 'intro' | 'scoreboard' | 'pause' | 'black' | 'content'
+export type Scene = 'waiting' | 'intro' | 'scoreboard' | 'pause' | 'black' | 'content' | 'wheel'
 
 export type LiveState = {
   /** Før showet går live, viser skærmen altid venteskærmen. */
@@ -43,6 +46,7 @@ export type LiveState = {
   introStartedAt: number | null
   /** Må gæster oprette hold via QR-koden? Gælder kun, før showet er live. */
   signupOpen: boolean
+  wheel: WheelState
   /** Stiger ved hver ændring. Bruges til "seneste handling vinder". */
   version: number
 }
@@ -79,6 +83,7 @@ export const initialLive = (): LiveState => ({
   content: null,
   introStartedAt: null,
   signupOpen: true,
+  wheel: initialWheel(),
   version: 0,
 })
 

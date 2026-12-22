@@ -7,9 +7,11 @@ import { INTRO_SRC, IntroScene } from './IntroScene'
 import { resolveCues } from '../../core/introCues'
 import { canSignUp } from '../../core/types'
 import { PauseScene, ScoreboardScene } from './Scenes'
+import { PowerupPop } from './PowerupPop'
 import { WaitingScene } from './WaitingScene'
 import { ScorePops } from './ScorePops'
 import { Stage } from './Stage'
+import { WheelScene } from './WheelScene'
 
 /** Deltagerskærmen. Viser KUN det, hosten har sendt live. Ingen knapper, ingen svar. */
 export function ScreenPage() {
@@ -48,6 +50,7 @@ export function ScreenPage() {
           {scene === 'waiting' && <WaitingScene showId={showId} teams={teams} signup={canSignUp(live)} />}
           {scene === 'pause' && <PauseScene />}
           {scene === 'scoreboard' && <ScoreboardScene teams={teams} events={events} />}
+          {scene === 'wheel' && <WheelScene wheel={live.wheel} teams={teams} />}
           {scene === 'content' && <ContentScene content={live.content} teams={teams} />}
         </motion.div>
       </AnimatePresence>
@@ -56,6 +59,7 @@ export function ScreenPage() {
       {scene === 'black' && <div className="absolute inset-0 z-10 bg-black" />}
 
       {live.isLive && scene !== 'black' && scene !== 'intro' && <ScorePops teams={teams} events={events} />}
+      <PowerupPop teams={teams} hidden={!live.isLive || scene === 'black' || scene === 'intro'} />
 
       {!started && (
         // Browsere kræver et klik før lyd og fuldskærm. Klikket låser begge op.

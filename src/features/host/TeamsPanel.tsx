@@ -3,8 +3,11 @@ import { useState } from 'react'
 import { newId, nextColor, TEAM_COLORS } from '../../core/ids'
 import { lastUndoable, scoresByTeam } from '../../core/scores'
 import { useShow } from '../../core/store'
+import { isDoubled, powerupsOf } from '../../core/wheel'
 import { canSignUp, MAX_TEAMS, type Team } from '../../core/types'
+import { PowerupRow } from './PowerupRow'
 import { fmt, scoreMutation, undoMutation } from './score'
+import { disarmDouble } from './wheelActions'
 
 export function TeamsPanel() {
   const { teams, events, live } = useShow((s) => s.snapshot)
@@ -43,7 +46,8 @@ export function TeamsPanel() {
             team={t}
             score={scores.get(t.id) ?? 0}
             n={n}
-            onDelta={(d) => dispatch(scoreMutation(t.id, d))}
+            doubled={isDoubled(powerupsOf(t), live)}
+            onDelta={(d, reason) => dispatch(scoreMutation(t.id, d, reason))}
           />
         ))}
 
@@ -81,7 +85,7 @@ function SignupSwitch() {
   )
 }
 
-function TeamRow({ team, score, n, onDelta }: { team: Team; score: number; n: number; onDelta: (d: number) => void }) {
+function TeamRow({ team, score, n, doubled, onDelta }: { team: Team; score: number; n: number; doubled: boolean; onDelta: (d: number, reason?: string) => void }) {
   const dispatch = useShow((s) => s.dispatch)
   const [editing, setEditing] = useState(false)
   const [exact, setExact] = useState('')
@@ -101,7 +105,18 @@ function TeamRow({ team, score, n, onDelta }: { team: Team; score: number; n: nu
         <button className="btn tone c-red text-lg" onClick={() => onDelta(-1)}>
           <Minus size={18} />1
         </button>
-        {n === 1 ? (
+        {doubled ? (
+          <button
+            className="btn tone c-yellow solid col-span-3 text-lg"
+            onClick={() => {
+              onDelta(n * 2, 'Double Up')
+              disarmDouble(team, false)
+            }}
+          >
+            <Plus size={20} />
+            {n * 2} (dobbelt)
+          </button>
+        ) : n === 1 ? (
           <button className="btn tone c-green solid col-span-3 text-lg" onClick={() => onDelta(1)}>
             <Plus size={20} />1
           </button>
@@ -117,6 +132,8 @@ function TeamRow({ team, score, n, onDelta }: { team: Team; score: number; n: nu
           </>
         )}
       </div>
+
+      <PowerupRow team={team} doubled={doubled} editing={editing} />
 
       {editing && (
         <div className="mt-3 flex flex-col gap-3 border-t border-white/10 pt-3">

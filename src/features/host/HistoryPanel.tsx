@@ -19,6 +19,7 @@ export function HistoryPanel() {
                 <span className="mr-2 inline-block size-2 rounded-full" style={{ background: t?.color }} />
                 {t?.name ?? 'Slettet hold'}
                 {e.undoOf && <span className="text-white/50"> (fortrudt)</span>}
+                {!e.undoOf && e.reason && <span className="text-white/50"> ({e.reason})</span>}
               </span>
               <span className="font-bold tabular-nums">{fmt(e.delta)}</span>
             </li>

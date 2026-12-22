@@ -16,6 +16,8 @@ import { useContent } from '../../core/contentStore'
 import { undoMutation } from './score'
 import { SettingsPanel } from './SettingsPanel'
 import { TeamsPanel } from './TeamsPanel'
+import { WheelPanel } from './WheelPanel'
+import { closeWheel, openWheel, spinWheel, stopWheel } from './wheelActions'
 
 export function HostPage() {
   const { showId = '' } = useParams()
@@ -84,6 +86,7 @@ function HostPanel({ showId }: { showId: string }) {
       ) : (
         <>
           <LiveControls />
+          <WheelPanel />
           <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[3fr_2fr]">
             <RoundsPanel showId={showId} />
             <div className="flex flex-col gap-4">
@@ -94,7 +97,7 @@ function HostPanel({ showId }: { showId: string }) {
           </div>
           <p className="text-center text-xs text-white/40">
             Genveje: L gå live (med intro) · I spil intro · R vis runde · S pointtavle · P pause/fortsæt · B sort skærm · Ctrl+Z fortryd · N send
-            forberedt spørgsmål · Mellemrum/→ næste trin (start/pause på timeren) · ← tilbage · A afslør svar · M afspil/pause
+            forberedt spørgsmål · Mellemrum/→ næste trin (start/pause på timeren) · ← tilbage · A afslør svar · H lykkehjul (mellemrum = SPIN/STOP) · M afspil/pause
           </p>
           <p className="flex justify-center gap-4 text-center text-xs text-white/40">
             <Link to="/" className="underline">
@@ -173,6 +176,17 @@ function useShortcuts() {
       if (key === 'i') dispatch({ type: 'live.set', patch: { scene: 'intro', introStartedAt: Date.now(), resumeScene: null } })
       const interrupted = live.scene === 'pause' || live.scene === 'black'
       const resumeTo = live.resumeScene ?? 'scoreboard'
+      if (key === 'h') return live.scene === 'wheel' ? closeWheel() : openWheel()
+      if (live.scene === 'wheel') {
+        // Spørgsmålet ligger skjult bag hjulet, så dets genveje er slået fra.
+        if (key === ' ' && !e.repeat) {
+          e.preventDefault()
+          const spin = live.wheel.spin
+          if (spin && spin.stoppedAt === null) stopWheel()
+          else spinWheel()
+        }
+        if ([' ', 'arrowright', 'arrowleft', 'a', 'm', 'n'].includes(key)) return
+      }
       if (key === 'r' && live.content) dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null } })
       if (key === ' ' || key === 'arrowright') {
         e.preventDefault()

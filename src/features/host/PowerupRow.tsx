@@ -1,0 +1,63 @@
+import { Minus, Plus } from 'lucide-react'
+import { useShow } from '../../core/store'
+import type { Team } from '../../core/types'
+import { powerupsOf, WHEEL_FIELDS, type PowerupKind } from '../../core/wheel'
+import { activatePowerup, adjustPowerup, disarmDouble, powerupsAllowed } from './wheelActions'
+
+const KINDS: PowerupKind[] = ['double', 'second']
+
+/** Holdets power-ups. Når holdet siger, at de bruger en, trykker hosten "Brug". */
+export function PowerupRow({ team, doubled, editing }: { team: Team; doubled: boolean; editing: boolean }) {
+  const live = useShow((s) => s.snapshot.live)
+  const p = powerupsOf(team)
+  const allowed = powerupsAllowed(live)
+  const owned = KINDS.filter((k) => p[k] > 0)
+  if (!doubled && !owned.length && !editing) return null
+
+  return (
+    <div className="mt-3 flex flex-col gap-2">
+      {doubled && (
+        <div className="flex items-center justify-between gap-2 rounded-lg bg-yellow-400/15 px-3 py-2 text-sm font-semibold text-yellow-200">
+          {WHEEL_FIELDS.double.icon} Double Up er i spil
+          <button className="btn tone c-slate min-h-9 px-3" onClick={() => disarmDouble(team, true)}>
+            Fortryd
+          </button>
+        </div>
+      )}
+      {!editing && owned.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {owned.map((k) => (
+            <button
+              key={k}
+              className={`btn tone min-h-10 text-sm ${k === 'double' ? 'c-yellow' : 'c-cyan'}`}
+              disabled={!allowed || (k === 'double' && doubled)}
+              title={allowed ? undefined : 'Power-ups er slået fra i denne runde'}
+              onClick={() => activatePowerup(team, k)}
+            >
+              {WHEEL_FIELDS[k].icon} Brug {WHEEL_FIELDS[k].name}
+              {p[k] > 1 && ` (${p[k]})`}
+            </button>
+          ))}
+          {!allowed && <span className="self-center text-xs text-white/50">Ingen power-ups i denne runde</span>}
+        </div>
+      )}
+      {editing &&
+        KINDS.map((k) => (
+          <div key={k} className="flex items-center justify-between gap-2 text-sm">
+            <span>
+              {WHEEL_FIELDS[k].icon} {WHEEL_FIELDS[k].name}
+            </span>
+            <span className="flex items-center gap-2">
+              <button className="btn tone c-slate min-h-10 w-11 px-0" aria-label={`Fjern ${WHEEL_FIELDS[k].name}`} disabled={p[k] === 0} onClick={() => adjustPowerup(team, k, -1)}>
+                <Minus size={16} />
+              </button>
+              <span className="w-6 text-center text-lg font-bold tabular-nums">{p[k]}</span>
+              <button className="btn tone c-slate min-h-10 w-11 px-0" aria-label={`Giv ${WHEEL_FIELDS[k].name}`} onClick={() => adjustPowerup(team, k, 1)}>
+                <Plus size={16} />
+              </button>
+            </span>
+          </div>
+        ))}
+    </div>
+  )
+}

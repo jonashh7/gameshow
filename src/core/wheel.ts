@@ -1,0 +1,122 @@
+import type { LiveState, Scene, Team } from './types'
+
+/** Lykkehjulet. Ren logik, delt af kontrolpanel, skærm og tests. */
+
+export const WHEEL_FIELDS = {
+  double: { icon: '🃏', name: 'Double Up', text: 'Dobbelt point på ét valgfrit spørgsmål', color: '#ffe14d', powerup: true, points: 0 },
+  second: { icon: '🔄', name: 'Second Chance', text: 'Prøv igen efter et forkert svar', color: '#00f0ff', powerup: true, points: 0 },
+  point: { icon: '⭐', name: 'Gratis point', text: 'Holdet får 1 point', color: '#39ff88', powerup: false, points: 1 },
+  nitten: { icon: '🍋', name: 'Nitten', text: 'Absolut ingenting!', color: '#a855f7', powerup: false, points: 0 },
+  cheers: { icon: '🥂', name: 'Skål!', text: 'Hele selskabet skal skåle', color: '#ff2bd6', powerup: false, points: 0 },
+  minus: { icon: '💀', name: 'Minus 1', text: 'Holdet mister 1 point', color: '#ff4d6d', powerup: false, points: -1 },
+} as const
+
+export type WheelField = keyof typeof WHEEL_FIELDS
+export const ALL_FIELDS = Object.keys(WHEEL_FIELDS) as WheelField[]
+export type PowerupKind = 'double' | 'second'
+
+export type WheelSpin = {
+  /** Bruges også som id på pointhændelsen, så et resultat aldrig kan give point to gange. */
+  id: string
+  startedAt: number
+  /** Resultatet trækkes først, når hosten trykker STOP. */
+  stoppedAt: number | null
+  result: WheelField | null
+  /** Hvor i feltet hjulet standser (0-1). */
+  frac: number
+  /** Er point eller power-up givet til holdet? */
+  applied: boolean
+}
+
+export type WheelState = {
+  /** Felterne, hosten har slået til. Huskes gennem hele showet. */
+  enabled: WheelField[]
+  /** Felterne på hjulet nu: enabled uden power-ups, hvis runden ikke tillader dem. */
+  fields: WheelField[]
+  teamId: string | null
+  /** Scenen, der vises igen, når hjulet lukkes. */
+  returnTo: Scene
+  spin: WheelSpin | null
+}
+
+export const initialWheel = (): WheelState => ({ enabled: ALL_FIELDS, fields: ALL_FIELDS, teamId: null, returnTo: 'scoreboard', spin: null })
+
+export function wheelFields(enabled: WheelField[], powerupsAllowed: boolean): WheelField[] {
+  return ALL_FIELDS.filter((f) => enabled.includes(f) && (powerupsAllowed || !WHEEL_FIELDS[f].powerup))
+}
+
+/** Alle felter har samme sandsynlighed. Intet afgøres, før der trykkes STOP. */
+export function drawResult(fields: WheelField[], random: () => number = secureRandom): { result: WheelField; frac: number } {
+  return { result: fields[Math.floor(random() * fields.length)], frac: 0.12 + random() * 0.76 }
+}
+const secureRandom = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32
+
+// ---------- Bevægelse ----------
+
+/** Omdrejninger pr. ms ved fuld fart. */
+const SPEED = 1.1 / 1000
+const RAMP_MS = 350
+/** Fra STOP til hjulet står stille. Samme tid hver gang, så kontrolpanelet ved, hvornår resultatet må vises. */
+export const STOP_MS = 7000
+
+/** Omdrejninger siden SPIN: kommer op i fart og kører så jævnt. */
+export const spinTurns = (ms: number) => SPEED * (ms - RAMP_MS * (1 - Math.exp(-ms / RAMP_MS)))
+
+/** Hjulets hvilestilling (0-1 omdrejning), når pilen peger på feltet. */
+export function restTurn(fields: WheelField[], result: WheelField, frac: number): number {
+  return 1 - (fields.indexOf(result) + frac) / fields.length
+}
+
+/** Hjulets slutposition: 2-3 omdrejninger videre fra `from`. */
+export function stopTarget(from: number, rest: number): number {
+  const min = from + 2
+  return min + ((((rest - min) % 1) + 1) % 1)
+}
+
+/** Bremser fra fuld fart til stilstand uden ryk ved STOP: starthastigheden er den samme som før. */
+export function stopTurns(from: number, target: number, ms: number): number {
+  if (ms >= STOP_MS) return target
+  const distance = target - from
+  const power = (SPEED * STOP_MS) / distance
+  return from + distance * (1 - (1 - ms / STOP_MS) ** power)
+}
+
+/** Feltet under pilen ved en given stilling. */
+export function fieldAt(fields: WheelField[], turn: number): WheelField {
+  const t = (((-turn % 1) + 1) % 1) * fields.length
+  return fields[Math.min(fields.length - 1, Math.floor(t))]
+}
+
+// ---------- Power-ups ----------
+
+export type Powerups = {
+  double: number
+  second: number
+  /** Double Up i spil: spørgsmålets id, timerrundens id eller 'next' (næste spørgsmål). */
+  armed: string | null
+  /** Senest brugt. Skærmen viser det, når id'et skifter. */
+  used: { id: string; kind: PowerupKind } | null
+}
+
+export const powerupsOf = (t: Pick<Team, 'powerups'>): Powerups => ({ double: 0, second: 0, armed: null, used: null, ...t.powerups })
+
+export const givePowerup = (p: Powerups, kind: PowerupKind, n = 1): Powerups => ({ ...p, [kind]: Math.max(0, p[kind] + n) })
+
+/** Hvad gælder en Double Up for, hvis den bruges nu? */
+export function armTarget(live: LiveState): string {
+  const c = live.content
+  if (c?.kind === 'question' && c.answer === null) return c.questionId
+  if (c?.kind === 'timer') return c.roundId
+  return 'next'
+}
+
+export function isDoubled(p: Powerups, live: LiveState): boolean {
+  if (p.armed === null) return false
+  const c = live.content
+  return p.armed === 'next' || (c?.kind === 'question' && c.questionId === p.armed) || (c?.kind === 'timer' && c.roundId === p.armed)
+}
+
+export function spendPowerup(p: Powerups, kind: PowerupKind, live: LiveState, id: string): Powerups {
+  if (p[kind] < 1) return p
+  return { ...givePowerup(p, kind, -1), used: { id, kind }, armed: kind === 'double' ? armTarget(live) : p.armed }
+}
