@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import type { LiveBoard, LiveContent, LiveQuestion, LiveRoundIntro } from '../../core/content'
+import type { LiveBoard, LiveContent, LiveGuess, LiveQuestion, LiveRoundIntro } from '../../core/content'
 import type { Team } from '../../core/types'
 import { MediaView, SnippetLadder } from './MediaView'
 import { usePreview } from './preview'
@@ -22,11 +22,61 @@ export function ContentScene({ content, teams }: { content: LiveContent | null; 
           ) : (
             <RoundIntro key={`intro-${content.roundId}`} c={content} />
           ))}
+        {content?.kind === 'guess' && <GuessView key={`guess-${content.roundId}`} g={content} />}
         {content?.kind === 'board' && <BoardView key={`board-${content.roundId}`} b={content} turn={turn} />}
         {content?.kind === 'timer' && <TimerView key={`timer-${content.roundId}`} t={content} />}
         {content?.kind === 'question' && <QuestionView key={`q-${content.questionId}`} q={content} turn={turn} />}
       </AnimatePresence>
     </div>
+  )
+}
+
+/** Lynrunden før en hemmelig runde: et hint og ét point på spil. */
+function GuessView({ g }: { g: LiveGuess }) {
+  return (
+    <motion.div
+      className="absolute inset-0 flex flex-col items-center justify-center gap-12 px-[120px] text-center"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, scale: 1.05 }}
+      transition={{ duration: 0.4 }}
+    >
+      <motion.div
+        className="font-retro text-[64px] font-black tracking-[0.4em] neon-cyan"
+        initial={{ y: -120, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ type: 'spring', stiffness: 120, damping: 14, delay: 0.1 }}
+      >
+        ⚡ LYNRUNDE ⚡
+      </motion.div>
+      <motion.h1
+        className="font-retro text-[104px] leading-[1.1] font-black neon-pink"
+        initial={{ scale: 0.3, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: 'spring', stiffness: 100, damping: 13, delay: 0.35 }}
+      >
+        Hvad handler næste runde om?
+      </motion.h1>
+      <motion.div
+        className="max-w-[1500px] rounded-[40px] border-4 border-neon-yellow bg-black/80 px-20 py-12"
+        initial={{ rotateX: 90, opacity: 0 }}
+        animate={{ rotateX: 0, opacity: 1, boxShadow: ['0 0 40px #ffe14d55', '0 0 110px #ffe14dbb', '0 0 40px #ffe14d55'] }}
+        transition={{ delay: 1.2, duration: 0.5, boxShadow: { delay: 1.2, duration: 2.4, repeat: Infinity } }}
+      >
+        <div className="mb-4 font-retro text-[32px] font-bold tracking-[0.4em] text-neon-yellow">HINT</div>
+        <div className="font-sans leading-tight font-extrabold text-white" style={{ fontSize: g.hint.length > 70 ? 64 : 84 }}>
+          {g.hint}
+        </div>
+      </motion.div>
+      <motion.div
+        className="rounded-full border-2 border-neon-cyan px-10 py-3 font-retro text-[40px] font-bold text-neon-cyan"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 1.8 }}
+      >
+        1 POINT FOR RIGTIGT GÆT
+      </motion.div>
+    </motion.div>
   )
 }
 

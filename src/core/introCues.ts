@@ -14,33 +14,33 @@ export const CUE_DEFS = [
   { key: 'c1', label: '"1"' },
   { key: 'c2', label: '"2"' },
   { key: 'c3', label: '"3"' },
-  { key: 'teams', label: 'Holdene kommer ind (musikken slår til igen)' },
   { key: 'go', label: '"Go!"' },
-  { key: 'end', label: 'Hard cut (sidste lyd)' },
+  { key: 'teams', label: 'Holdene kommer ind (musikken slår til igen)' },
+  { key: 'end', label: 'Sidste slag: titlen lander over holdene' },
 ] as const
 
 export type CueKey = (typeof CUE_DEFS)[number]['key']
 export type IntroCues = Record<CueKey, number>
 
-/** Gæt ud fra lydstyrken. Overskrives af det, Jonas tapper ind. */
+/** Målt på sangen med talegenkendelse og lydudslag. Overskrives af tider, der gemmes under Intro-timing. */
 export const DEFAULT_CUES: IntroCues = {
-  ladies: 0.2,
-  starting: 1.4,
-  build: 3.6,
-  hook1: 4.9,
-  hook2: 9.5,
-  drop: 15.4,
-  w1: 15.9,
-  w2: 16.3,
-  w3: 16.7,
-  w4: 17.6,
-  ready: 19.6,
-  c1: 20.2,
-  c2: 20.45,
-  c3: 20.7,
-  teams: 20.8,
-  go: 20.9,
-  end: 22,
+  ladies: 0.5,
+  starting: 2.6,
+  build: 3.3,
+  hook1: 4.78,
+  hook2: 8.1,
+  drop: 10.02,
+  w1: 10.5,
+  w2: 10.77,
+  w3: 11.18,
+  w4: 13.9,
+  ready: 15.18,
+  c1: 15.82,
+  c2: 16.22,
+  c3: 16.65,
+  go: 17.08,
+  teams: 17.51,
+  end: 20.5,
 }
 
 /** Fletter gemte tider med standardværdier (så nye stikord ikke mangler). */

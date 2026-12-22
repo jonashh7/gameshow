@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOARD_SIZE, boardTurn, introVideo, nextTeam, publishBoard, publishQuestion, revealSteps, roundTimerMs, timerLeft, usedTiles, type LiveTimer, type Question, type Round } from './content'
+import { BOARD_SIZE, boardTurn, guessHint, introVideo, publishGuess, nextTeam, publishBoard, publishQuestion, revealSteps, roundTimerMs, timerLeft, usedTiles, type LiveTimer, type Question, type Round } from './content'
 
 const round: Round = {
   id: 'r',
@@ -77,6 +77,14 @@ describe('introvideo', () => {
     expect(introVideo(round)).toBeNull()
     expect(introVideo({ ...round, config: { introVideo: 'finale' } })).toBe('finale')
     expect(introVideo({ ...round, config: { introVideo: 'https://example.com' } })).toBeNull()
+  })
+})
+
+describe('gættelyn', () => {
+  it('publishes the hint but never the secret topic', () => {
+    const r: Round = { ...round, title: 'HEMMELIG', subtitle: 'OGSÅ HEMMELIG', config: { guessHint: ' Et hint ' } }
+    expect(publishGuess(r)).toEqual({ kind: 'guess', roundId: 'r', hint: 'Et hint' })
+    expect(guessHint(round)).toBe('')
   })
 })
 

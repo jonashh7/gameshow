@@ -1,4 +1,4 @@
-import { boardTurn, roundTimerMs, timerLeft, configUsed, introVideo, nextTeam, publishBoard, publishQuestion, revealSteps, snippetsOf, usedTiles, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
+import { boardTurn, roundTimerMs, timerLeft, configUsed, introVideo, guessHint, publishGuess, nextTeam, publishBoard, publishQuestion, revealSteps, snippetsOf, usedTiles, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { useShow } from '../../core/store'
 import type { Team } from '../../core/types'
@@ -26,6 +26,14 @@ export function showRoundIntro(round: Round) {
     },
   })
 }
+
+/** Lynrunden, hvor holdene gætter emnet, før introen afslører det. */
+export function showGuess(round: Round) {
+  dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null, defaultPoints: 1, content: publishGuess(round) } })
+}
+
+/** Åbner en runde: med gættelynen, hvis der er skrevet et hint, ellers med introen. */
+export const openRound = (round: Round) => (guessHint(round) ? showGuess(round) : showRoundIntro(round))
 
 const liveNow = () => useShow.getState().snapshot.live.content
 

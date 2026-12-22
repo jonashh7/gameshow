@@ -218,6 +218,18 @@ export function introVideo(r: Round): string | null {
   return INTRO_VIDEOS.find((v) => v === r.config.introVideo) ?? null
 }
 
+/** Lynrunde før en runde: holdene gætter emnet ud fra et hint. Rundens navn er hemmeligt og må ikke komme med. */
+export type LiveGuess = {
+  kind: 'guess'
+  roundId: string
+  hint: string
+}
+
+/** Hintet, der vises før rundens intro. Tomt = ingen gættelyn. */
+export const guessHint = (r: Round) => (typeof r.config.guessHint === 'string' ? r.config.guessHint.trim() : '')
+
+export const publishGuess = (r: Round): LiveGuess => ({ kind: 'guess', roundId: r.id, hint: guessHint(r) })
+
 /** Nedtælling til fysiske runder. Kører, når endsAt er sat; ellers står den stille på remainingMs. */
 export type LiveTimer = {
   kind: 'timer'
@@ -239,7 +251,7 @@ export function timerLeft(t: LiveTimer, now: number): number {
   return Math.min(t.remainingMs, Math.max(0, t.endsAt - now))
 }
 
-export type LiveContent = LiveQuestion | LiveRoundIntro | LiveBoard | LiveTimer
+export type LiveContent = LiveQuestion | LiveRoundIntro | LiveGuess | LiveBoard | LiveTimer
 
 export function pointsFor(q: Question, r: Round): number {
   return q.points ?? r.defaultPoints
