@@ -1,5 +1,6 @@
 import { boardTurn, roundTimerMs, timerLeft, configUsed, introVideo, guessHint, publishGuess, nextTeam, publishBoard, publishQuestion, revealSteps, snippetsOf, usedTiles, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
+import { publishMap } from '../../core/map'
 import { useShow } from '../../core/store'
 import type { Team } from '../../core/types'
 import { usePrepared } from './prepared'
@@ -34,6 +35,14 @@ export function showGuess(round: Round) {
 
 /** Åbner en runde: med gættelynen, hvis der er skrevet et hint, ellers med introen. */
 export const openRound = (round: Round) => (guessHint(round) ? showGuess(round) : showRoundIntro(round))
+
+const mapNow = () => publishMap(roundsSorted(useContent.getState().content))
+
+/** Spillepladen, hvor hosten kan forklare reglerne og vise, hvor langt man er. */
+export const showMap = () => dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null, content: mapNow() } })
+
+/** Starter introen. Spillepladen lægges klar, så skærmen viser den, når introen er færdig. */
+export const introPatch = () => ({ scene: 'intro' as const, introStartedAt: Date.now(), resumeScene: null, content: mapNow() })
 
 const liveNow = () => useShow.getState().snapshot.live.content
 

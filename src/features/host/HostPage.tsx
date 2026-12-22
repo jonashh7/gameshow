@@ -1,4 +1,5 @@
 import { AudioLines, LogOut, Settings, Tv } from 'lucide-react'
+import { introPatch } from './liveContent'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useShow, type SyncStatus } from '../../core/store'
@@ -187,9 +188,9 @@ function useShortcuts() {
       if (e.ctrlKey || e.metaKey || e.altKey) return
 
       if (key === 'l' && !live.isLive)
-        dispatch({ type: 'live.set', patch: { isLive: true, scene: 'intro', introStartedAt: Date.now(), resumeScene: null } })
+        dispatch({ type: 'live.set', patch: { isLive: true, ...introPatch() } })
       if (!live.isLive) return
-      if (key === 'i') dispatch({ type: 'live.set', patch: { scene: 'intro', introStartedAt: Date.now(), resumeScene: null } })
+      if (key === 'i') dispatch({ type: 'live.set', patch: introPatch() })
       const interrupted = live.scene === 'pause' || live.scene === 'black'
       const resumeTo = live.resumeScene ?? 'scoreboard'
       if (key === 'h' || key === 'c') return live.scene === 'wheel' ? closeWheel() : openWheel(key === 'h' ? 'lucky' : 'chance')

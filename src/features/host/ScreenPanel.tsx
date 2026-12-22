@@ -1,4 +1,4 @@
-import { Clapperboard, Crown, Dices, FerrisWheel, Hourglass, MonitorOff, Music, Pause, Play, Radio, Sparkles, Square, Trophy, VolumeX, type LucideIcon } from 'lucide-react'
+import { Clapperboard, Crown, Dices, FerrisWheel, Hourglass, MonitorOff, Music, Pause, Play, Radio, Route, Sparkles, Square, Trophy, VolumeX, type LucideIcon } from 'lucide-react'
 import { useShow } from '../../core/store'
 import type { Scene } from '../../core/types'
 import { useState } from 'react'
@@ -6,6 +6,7 @@ import { standings } from '../../core/scores'
 import { WHEEL_NAME } from '../../core/wheel'
 import { ConfirmDialog } from './ConfirmDialog'
 import { ScreenPreview } from './ScreenPreview'
+import { introPatch, showMap } from './liveContent'
 import { openWheel } from './wheelActions'
 
 const SCENE_LABEL: Record<Scene, string> = {
@@ -35,11 +36,12 @@ export function ScreenPanel({ showId }: { showId: string }) {
       },
     })
   const goLive = () =>
-    dispatch({ type: 'live.set', patch: { isLive: true, scene: 'intro', introStartedAt: Date.now(), resumeScene: null } })
-  const playIntro = () => dispatch({ type: 'live.set', patch: { scene: 'intro', introStartedAt: Date.now(), resumeScene: null } })
+    dispatch({ type: 'live.set', patch: { isLive: true, ...introPatch() } })
+  const playIntro = () => dispatch({ type: 'live.set', patch: introPatch() })
   const resume = () => show(live.resumeScene ?? 'scoreboard')
 
   const off = !live.isLive
+  const onMap = onAir === 'content' && live.content?.kind === 'map'
 
   return (
     <section className={`card flex flex-col gap-3 p-3 lg:col-start-2 lg:row-start-1 ${live.isLive ? 'border-red-500/50' : ''}`}>
@@ -50,7 +52,7 @@ export function ScreenPanel({ showId }: { showId: string }) {
           ) : (
             <span className="rounded bg-white/15 px-2 py-0.5 text-xs font-bold tracking-wider text-white/70">OFFLINE</span>
           )}
-          {onAir === 'wheel' ? WHEEL_NAME[live.wheel.mode] : SCENE_LABEL[onAir]}
+          {onAir === 'wheel' ? WHEEL_NAME[live.wheel.mode] : onMap ? 'Spilleplade' : SCENE_LABEL[onAir]}
         </div>
         {live.isLive && (
           <button className="btn tone c-slate min-h-9 px-3 text-xs" onClick={() => dispatch({ type: 'live.set', patch: { isLive: false } })}>
@@ -86,7 +88,8 @@ export function ScreenPanel({ showId }: { showId: string }) {
           <Radio size={22} /> Gå live
         </button>
       ) : (
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="grid grid-cols-2 gap-1.5">
+          <ExtraButton icon={Route} label="Spilleplade" color="c-green" on={onMap} onClick={showMap} />
           <ExtraButton icon={FerrisWheel} label="Lykkehjul" color="c-yellow" on={onAir === 'wheel' && live.wheel.mode === 'lucky'} disabled={onAir === 'wheel'} onClick={() => openWheel('lucky')} hint="H" />
           <ExtraButton icon={Dices} label="Chancehjul" color="c-pink" on={onAir === 'wheel' && live.wheel.mode === 'chance'} disabled={onAir === 'wheel'} onClick={() => openWheel('chance')} hint="C" />
           <WinnerButton />

@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import type { LiveBoard, LiveContent, LiveGuess, LiveQuestion, LiveRoundIntro } from '../../core/content'
 import type { Team } from '../../core/types'
 import { MediaView, SnippetLadder } from './MediaView'
+import { MapScene } from './MapScene'
 import { MixtapeIntro } from './MixtapeIntro'
 import { usePreview } from './preview'
 import { AboveScoreBar } from './ScoreBar'
@@ -26,6 +27,7 @@ export function ContentScene({ content, teams }: { content: LiveContent | null; 
           ) : (
             <RoundIntro key={`intro-${content.roundId}`} c={content} />
           ))}
+        {content?.kind === 'map' && <MapScene key="map" stops={content.stops} teams={teams} />}
         {content?.kind === 'guess' && <AboveScoreBar key={`guess-${content.roundId}`}><GuessView g={content} /></AboveScoreBar>}
         {content?.kind === 'board' && <AboveScoreBar key={`board-${content.roundId}`}><BoardView b={content} turn={turn} /></AboveScoreBar>}
         {content?.kind === 'timer' && <AboveScoreBar key={`timer-${content.roundId}`}><TimerView t={content} /></AboveScoreBar>}

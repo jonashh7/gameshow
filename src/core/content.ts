@@ -253,7 +253,13 @@ export function timerLeft(t: LiveTimer, now: number): number {
   return Math.min(t.remainingMs, Math.max(0, t.endsAt - now))
 }
 
-export type LiveContent = LiveQuestion | LiveRoundIntro | LiveGuess | LiveBoard | LiveTimer
+/** Et felt på spillepladen. Hemmelige runder har kun art 'secret' og "???". */
+export type MapStop = { art: 'yesno' | 'board' | 'chance' | 'timer' | 'mixtape' | 'buzzer' | 'secret' | 'winner' | 'round'; title: string }
+
+/** Spillepladen: vejen gennem runderne. */
+export type LiveMap = { kind: 'map'; roundId: ''; stops: MapStop[] }
+
+export type LiveContent = LiveQuestion | LiveRoundIntro | LiveGuess | LiveBoard | LiveTimer | LiveMap
 
 export function pointsFor(q: Question, r: Round): number {
   return q.points ?? r.defaultPoints
