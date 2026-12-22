@@ -11,6 +11,9 @@ export default function App() {
     <BrowserRouter basename={import.meta.env.BASE_URL}>
       <Routes>
         <Route path="/" element={<HomePage />} />
+        {/* Korte genveje til showet. */}
+        <Route path="/tv" element={<Navigate to="/screen/nytaar-2026" replace />} />
+        <Route path="/vaert" element={<Navigate to="/host/nytaar-2026" replace />} />
         <Route path="/host/:showId" element={<HostPage />} />
         <Route path="/host/:showId/indhold" element={<ContentPage />} />
         <Route path="/host/:showId/intro" element={<IntroTimingPage />} />
