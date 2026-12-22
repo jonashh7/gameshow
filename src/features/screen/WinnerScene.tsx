@@ -1,86 +1,129 @@
-import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useState } from 'react'
+import { AnimatePresence, motion, useAnimate } from 'motion/react'
+import { useEffect, useRef, useState } from 'react'
 import { standings } from '../../core/scores'
 import type { ScoreEvent, Team } from '../../core/types'
+import { Burst } from './Burst'
 import { Fireworks } from './Fireworks'
 import { usePreview } from './preview'
 import { TeamBadge } from './Scenes'
-import { drumroll, victory } from './sound'
 
-const ROLL_MS = 5500
-/** Et øjebliks mørke og stilhed, før vinderen vises. */
-const REVEAL_MS = ROLL_MS + 700
+export const WINNER_SRC = `${import.meta.env.BASE_URL}audio/vinder.mp3`
 
-type Phase = 'roll' | 'dark' | 'reveal'
+/** Tider i sekunder i vindersangen, aflæst af lydbilledet. Ret dem her, hvis billede og lyd ikke følges. */
+const CUE = {
+  intro: [1.0, 1.95, 2.75, 3.5], // "Og vinderen" · "af Jonas'" · "store nytårsquiz" · "er…"
+  dark: 3.9,
+  reveal: 4.2, // musikken slår til
+  remembered: [5.9, 6.6, 8.2], // "I huskede" · "2026" · "bedst"
+  newYear: 9.6, // "Godt nytår!"
+  drop: 10.45,
+  end: 17,
+}
+const HITS = [CUE.reveal, CUE.remembered[0], CUE.newYear, CUE.drop]
 
-/** Showets afslutning: trommehvirvel, afsløring af vinderen og fyrværkeri. Bliver stående, til hosten skifter. */
-export function WinnerScene({ startedAt, teams, events }: { startedAt: number; teams: Team[]; events: ScoreEvent[] }) {
-  // Genindlæses skærmen senere, vises vinderen med det samme uden optakt og lyd.
-  const preview = usePreview()
-  const [late] = useState(() => Date.now() - startedAt > 20_000)
-  const [phase, setPhase] = useState<Phase>(late ? 'reveal' : 'roll')
-
+/** Sangens position i sekunder. Uden lyd (preview eller blokeret) følger den uret. */
+function useSongTime(startedAt: number, silent: boolean) {
+  const [t, setT] = useState(() => (Date.now() - startedAt) / 1000)
+  const [blocked, setBlocked] = useState(false)
+  const audio = useRef<HTMLAudioElement | null>(null)
   useEffect(() => {
-    if (late) return
-    let stop = drumroll(ROLL_MS / 1000)
-    const timers = [
-      setTimeout(() => setPhase('dark'), ROLL_MS),
-      setTimeout(() => {
-        setPhase('reveal')
-        stop = victory()
-      }, REVEAL_MS),
-    ]
-    return () => {
-      timers.forEach(clearTimeout)
-      stop()
+    const offset = (Date.now() - startedAt) / 1000
+    if (offset >= CUE.end) return
+    let a: HTMLAudioElement | null = null
+    if (!silent) {
+      a = audio.current = new Audio(WINNER_SRC)
+      a.currentTime = Math.max(0, offset)
+      a.play().catch((e: DOMException) => {
+        if (e.name === 'NotAllowedError') setBlocked(true)
+      })
     }
-  }, [late])
+    let raf = 0
+    const frame = () => {
+      const now = a && !a.paused ? a.currentTime : (Date.now() - startedAt) / 1000
+      setT(Math.min(CUE.end, Math.round(now * 20) / 20))
+      if (now < CUE.end) raf = requestAnimationFrame(frame)
+    }
+    raf = requestAnimationFrame(frame)
+    return () => {
+      cancelAnimationFrame(raf)
+      a?.pause()
+    }
+  }, [startedAt, silent])
+  return { t, blocked }
+}
+
+/** Showets afslutning i takt med vindersangen. Bliver stående, til hosten skifter. */
+export function WinnerScene({ startedAt, teams, events }: { startedAt: number; teams: Team[]; events: ScoreEvent[] }) {
+  // Genindlæses skærmen senere, vises slutbilledet med det samme uden optakt og lyd.
+  const preview = usePreview()
+  const [late] = useState(() => Date.now() - startedAt > CUE.end * 1000)
+  const { t, blocked } = useSongTime(startedAt, preview)
+  const phase = late || t >= CUE.reveal ? 'reveal' : t >= CUE.dark ? 'dark' : 'roll'
+
+  // Kamerarystelse på de tunge slag.
+  const [scope, animate] = useAnimate()
+  const hits = HITS.filter((h) => t >= h).length
+  useEffect(() => {
+    if (hits && !late && !preview && scope.current) void animate(scope.current, { x: [0, -22, 18, -10, 0], y: [0, 12, -10, 5, 0] }, { duration: 0.45 })
+  }, [hits, late, preview, animate, scope])
 
   const rows = standings(teams, events)
   const winners = rows.filter((r) => r.rank === 1)
   const others = rows.filter((r) => r.rank > 1)
+  const headline =
+    late || t >= CUE.newYear ? 'Godt nytår!' : t >= CUE.remembered[0] ? 'remembered' : winners.length > 1 ? 'Uafgjort!' : 'Vinder!'
 
-  if (phase === 'dark') return <div className="absolute inset-0 bg-black" />
   return (
-    <div className="absolute inset-0">
-      <div className="synth-bg">
-        <div className="synth-grid opacity-40" />
-      </div>
-      <AnimatePresence>
-        {phase === 'roll' ? (
-          <Suspense key="roll" teams={teams} />
-        ) : (
-          <motion.div key="reveal" className="absolute inset-0" initial={{ opacity: 1 }}>
-            <div
-              className="absolute inset-0"
-              style={{ background: `radial-gradient(circle at 50% 45%, ${winners[0]?.team.color ?? '#ff2bd6'}77, transparent 65%)` }}
-            />
-            {!preview && <Fireworks colors={winners.map((w) => w.team.color)} sound={!late} />}
-            <Winners winners={winners.map((w) => w.team)} score={winners[0]?.score ?? 0} />
-            {others.length > 0 && (
-              <motion.div
-                className="absolute inset-x-[80px] bottom-[45px] flex flex-wrap items-center justify-center gap-x-14 gap-y-3 font-retro text-[36px] font-bold"
-                initial={{ opacity: 0, y: 60 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 2.6, duration: 0.6 }}
-              >
-                {others.map((r) => (
-                  <span key={r.team.id} style={{ color: r.team.color, textShadow: '0 0 10px #000, 0 0 10px #000' }}>
-                    {r.rank}. {r.team.name} · {r.score} point
-                  </span>
-                ))}
+    <div className="absolute inset-0 bg-black">
+      {phase !== 'dark' && (
+        <div ref={scope} className="absolute inset-0">
+          <div className="synth-bg">
+            <div className="synth-grid opacity-40" />
+          </div>
+          <AnimatePresence>
+            {phase === 'roll' ? (
+              <Suspense key="roll" teams={teams} t={t} />
+            ) : (
+              <motion.div key="reveal" className="absolute inset-0" initial={{ opacity: 1 }}>
+                <motion.div
+                  className="absolute inset-0"
+                  style={{ background: `radial-gradient(circle at 50% 45%, ${winners[0]?.team.color ?? '#ff2bd6'}77, transparent 65%)` }}
+                  animate={late || preview ? undefined : { opacity: [1, 0.55, 1] }}
+                  transition={{ duration: 0.47, repeat: Infinity }}
+                />
+                {!preview && <Fireworks colors={winners.map((w) => w.team.color)} sound={false} />}
+                <Winners winners={winners.map((w) => w.team)} score={winners[0]?.score ?? 0} headline={headline} words={CUE.remembered.filter((w) => t >= w).length} />
+                {others.length > 0 && (
+                  <motion.div
+                    className="absolute inset-x-[80px] bottom-[45px] flex flex-wrap items-center justify-center gap-x-14 gap-y-3 font-retro text-[36px] font-bold"
+                    initial={{ opacity: 0, y: 60 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 2.6, duration: 0.6 }}
+                  >
+                    {others.map((r) => (
+                      <span key={r.team.id} style={{ color: r.team.color, textShadow: '0 0 10px #000, 0 0 10px #000' }}>
+                        {r.rank}. {r.team.name} · {r.score} point
+                      </span>
+                    ))}
+                  </motion.div>
+                )}
+                {!late && !preview && t >= CUE.drop && <Burst />}
+                <motion.div className="pointer-events-none absolute inset-0 bg-white" initial={{ opacity: late ? 0 : 1 }} animate={{ opacity: 0 }} transition={{ duration: 0.7 }} />
               </motion.div>
             )}
-            <motion.div className="pointer-events-none absolute inset-0 bg-white" initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ duration: 0.7 }} />
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </AnimatePresence>
+        </div>
+      )}
+      {blocked && (
+        <div className="absolute top-6 right-6 rounded-xl bg-red-700/90 px-6 py-3 font-retro text-[28px] text-white">Lyd blokeret: klik på skærmen</div>
+      )}
     </div>
   )
 }
 
 /** Spotlyset hopper mellem holdene i vilkårlig rækkefølge, hurtigere og hurtigere. */
-function Suspense({ teams }: { teams: Team[] }) {
+function Suspense({ teams, t: time }: { teams: Team[]; t: number }) {
+  const said = CUE.intro.filter((c) => time >= c).length
   const [lit, setLit] = useState(0)
   const n = teams.length
   useEffect(() => {
@@ -97,14 +140,18 @@ function Suspense({ teams }: { teams: Team[] }) {
   const size = n <= 2 ? 380 : n <= 4 ? 300 : 210
   return (
     <motion.div className="absolute inset-0 flex flex-col items-center justify-center gap-20" exit={{ opacity: 0, transition: { duration: 0 } }}>
-      <motion.h1
-        className="font-retro text-[104px] leading-none font-black neon-cyan"
-        initial={{ opacity: 0, scale: 0.7 }}
-        animate={{ opacity: 1, scale: 1.12 }}
-        transition={{ opacity: { duration: 0.5 }, scale: { duration: ROLL_MS / 1000, ease: 'linear' } }}
+      <motion.div
+        className="flex min-h-[260px] max-w-[1700px] flex-wrap content-center justify-center gap-x-10 text-center font-retro text-[96px] leading-tight font-black neon-cyan"
+        initial={{ scale: 0.85 }}
+        animate={{ scale: 1.1 }}
+        transition={{ duration: CUE.dark, ease: 'easeIn' }}
       >
-        OG VINDEREN ER…
-      </motion.h1>
+        {['OG VINDEREN', 'AF JONAS’', 'STORE NYTÅRSQUIZ', 'ER…'].slice(0, said).map((w) => (
+          <motion.span key={w} initial={{ opacity: 0, scale: 1.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.2 }}>
+            {w}
+          </motion.span>
+        ))}
+      </motion.div>
       <div className="flex max-w-[1760px] flex-wrap justify-center gap-x-24 gap-y-10">
         {sorted.map((t, i) => {
           const on = n < 2 || i === lit
@@ -123,22 +170,30 @@ function Suspense({ teams }: { teams: Team[] }) {
   )
 }
 
-function Winners({ winners, score }: { winners: Team[]; score: number }) {
+function Winners({ winners, score, headline, words }: { winners: Team[]; score: number; headline: string; words: number }) {
   const n = winners.length
-  const tie = n > 1
   const size = n === 1 ? 420 : n === 2 ? 360 : n <= 4 ? 270 : 170
   const width = n === 1 ? 1600 : Math.floor(1700 / Math.min(n, 4)) - 40
   return (
     <div className="absolute inset-x-[80px] top-[45px] bottom-[110px] flex flex-col items-center justify-center gap-7 text-center">
-      <motion.h1
-        className="font-display text-[116px] leading-none neon-pink"
+      <motion.div
+        key={headline}
+        className="flex h-[130px] items-center justify-center gap-10 font-display leading-none whitespace-nowrap"
         style={{ marginBottom: size * 0.17 }} // plads til kronen
-        initial={{ y: -300 }}
-        animate={{ y: 0 }}
-        transition={{ type: 'spring', stiffness: 140, damping: 12, delay: 0.9 }}
+        initial={{ scale: 2.2, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: 'spring', stiffness: 200, damping: 14 }}
       >
-        {tie ? 'Uafgjort!' : 'Vinder!'}
-      </motion.h1>
+        {headline === 'remembered' ? (
+          ['I huskede', '2026', 'bedst!'].map((w, i) => (
+            <span key={w} className={i === 1 ? 'text-[120px] neon-cyan' : 'text-[90px] neon-pink'} style={{ visibility: i < words ? 'visible' : 'hidden' }}>
+              {w}
+            </span>
+          ))
+        ) : (
+          <span className="text-[116px] neon-pink">{headline}</span>
+        )}
+      </motion.div>
       <div className="flex flex-wrap items-start justify-center gap-x-10 gap-y-5">
         {winners.map((t, i) => (
           <motion.div

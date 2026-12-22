@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import { useShow } from '../../core/store'
 import { INTRO_SRC } from './IntroScene'
+import { WINNER_SRC } from './WinnerScene'
 import { ScreenView } from './ScreenView'
 import { loadFx } from './sound'
 import { Stage } from './Stage'
@@ -11,10 +12,12 @@ export function ScreenPage() {
   const { showId = '' } = useParams()
   const connect = useShow((s) => s.connect)
 
-  // Hent introsangen med det samme, så den er klar, når hosten går live.
+  // Hent intro- og vindersangen med det samme, så de er klar, når hosten skal bruge dem.
   useEffect(() => {
-    const a = new Audio(INTRO_SRC)
-    a.preload = 'auto'
+    for (const src of [INTRO_SRC, WINNER_SRC]) {
+      const a = new Audio(src)
+      a.preload = 'auto'
+    }
     void loadFx()
   }, [])
   const [started, setStarted] = useState(false)

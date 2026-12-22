@@ -72,50 +72,7 @@ function noise(cutoff: number, seconds: number, volume: number, delay = 0, out?:
   }
 }
 
-/** Alt, der spilles gennem en gruppe, kan stoppes på én gang, når scenen skifter. */
-function group(play: (out: AudioNode) => void): () => void {
-  if (silent) return () => {}
-  try {
-    ctx ??= new AudioContext()
-    const master = ctx.createGain()
-    master.connect(ctx.destination)
-    play(master)
-    return () => master.disconnect()
-  } catch {
-    return () => {}
-  }
-}
-
 export const bang = () => noise(500, 0.9, 0.35)
-
-/** Trommehvirvel, der vokser i `seconds` sekunder. */
-export const drumroll = (seconds: number) =>
-  group((out) => {
-    for (let t = 0; t < seconds; t += 0.055) noise(2600, 0.09, 0.05 + 0.2 * (t / seconds), t, out)
-  })
-
-// Auld Lang Syne (folkemelodi): [frekvens, slag]
-const [C4, D4, F4, G4, A4, C5, D5] = [262, 294, 349, 392, 440, 523, 587]
-const AULD: [number, number][] = [
-  [C4, 1], [F4, 1.5], [F4, 0.5], [F4, 1], [A4, 1], [G4, 1.5], [F4, 0.5], [G4, 1], [A4, 1], [F4, 1.5], [F4, 0.5], [A4, 1], [C5, 1], [D5, 3],
-  [D5, 1], [C5, 1.5], [A4, 0.5], [A4, 1], [F4, 1], [G4, 1.5], [F4, 0.5], [G4, 1], [A4, 1], [F4, 1.5], [D4, 0.5], [D4, 1], [C4, 1], [F4, 4],
-]
-
-/** Brag og fanfare, og så nytårsmelodien som synth. */
-export const victory = () =>
-  group((out) => {
-    noise(400, 1.6, 0.6, 0, out)
-    ;[523, 523, 523, 698].forEach((f, i) => beep(f, 0.2, 'square', 0.13, i * 0.14, out))
-    ;[349, 440, 523, 698].forEach((f) => beep(f, 1.6, 'square', 0.08, 0.56, out))
-    let t = 2.4
-    for (const [f, beats] of AULD) {
-      const len = beats * 0.42
-      beep(f * 2, len * 1.1, 'square', 0.07, t, out)
-      beep(f, len * 1.1, 'sawtooth', 0.07, t, out)
-      if (beats >= 1) noise(180, 0.2, 0.3, t, out)
-      t += len
-    }
-  })
 
 // Lydene til svar og point er indspillet i introsangens toneart og tempo. De ligger i public/audio/fx/.
 
