@@ -52,6 +52,26 @@ describe('publishQuestion', () => {
   })
 })
 
+describe('musikquiz', () => {
+  const song: Question = { ...q, clues: [], zoom: null, points: 9, media: { kind: 'audio', url: 'x.mp3', snippets: [{ seconds: 1, points: 4 }, { seconds: 3, points: 2 }, { seconds: null, points: 1 }] } }
+  const ask = (step: number, answered = false) => publishQuestion(song, round, { number: 1, total: 1, step, answered })
+
+  it('gives fewer points the more of the song is played', () => {
+    expect(revealSteps(song)).toBe(2)
+    expect([0, 1, 2, 3].map((s) => ask(s).points)).toEqual([4, 2, 1, 1])
+    expect([0, 1, 2].map((s) => ask(s).snippet)).toEqual([0, 1, 2])
+    expect(ask(1, true).points).toBe(2)
+    expect(JSON.stringify(ask(2))).not.toContain('HEMMELIGT')
+  })
+
+  it('leaves songs without snippets, and pictures, as they were', () => {
+    const plain = publishQuestion({ ...song, media: { kind: 'audio', url: 'x.mp3' } }, round, { number: 1, total: 1, step: 0, answered: false })
+    expect(plain.points).toBe(9)
+    expect(plain.snippet).toBeUndefined()
+    expect(revealSteps({ ...song, media: { ...song.media!, kind: 'image' } })).toBe(0)
+  })
+})
+
 describe('kategoriplade', () => {
   const board: Round = { ...round, kind: 'board', config: { used: ['q1'] } }
   const qs = Array.from({ length: 10 }, (_, i) => ({ ...q, id: `q${i}` }))

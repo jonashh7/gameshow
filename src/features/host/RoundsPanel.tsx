@@ -1,13 +1,14 @@
 import { Check, ChevronLeft, ChevronRight, Clapperboard, Eye, EyeOff, LayoutGrid, Pause, Play, RotateCcw, Send, Timer } from 'lucide-react'
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { Link } from 'react-router'
-import { boardQuestions, boardTurn, configUsed, nextTeam, pointsFor, revealSteps, roundTimerMs, usedTiles, type Question, type Round } from '../../core/content'
+import { boardQuestions, boardTurn, configUsed, nextTeam, pointsFor, revealSteps, snippetLabel, snippetsOf, roundTimerMs, usedTiles, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { useShow } from '../../core/store'
 import { formatTimer, useTimerLeft } from '../../core/useTimerLeft'
 import {
   adjustTimer,
   currentLiveQuestion,
+  goToStep,
   mediaControl,
   nextStep,
   prevStep,
@@ -301,8 +302,10 @@ function LiveQuestionCard() {
   const nextQ = answered && !isBoard ? qs[qs.findIndex((x) => x.id === q.id) + 1] : undefined
   const rounds = roundsSorted(content).filter((x) => x.enabled)
   const nextRound = answered && !isBoard && !nextQ ? rounds[rounds.findIndex((x) => x.id === r.id) + 1] : undefined
+  const snippets = snippetsOf(q)
+  const nextSnippet = snippets[lq.step + 1]
   const nextLabel =
-    answered ? (isBoard ? 'Tilbage til pladen' : 'Sidste spørgsmål er slut') : lq.step < steps ? (q.clues.length ? `Vis ledetråd ${lq.step + 1}` : 'Zoom ud') : 'Afslør svar'
+    answered ? (isBoard ? 'Tilbage til pladen' : 'Sidste spørgsmål er slut') : lq.step < steps ? (nextSnippet ? `Spil ${snippetLabel(nextSnippet).toLowerCase()}` : q.clues.length ? `Vis ledetråd ${lq.step + 1}` : 'Zoom ud') : 'Afslør svar'
 
   return (
     <div className="rounded-xl border border-red-500/60 bg-red-500/10 p-3">
@@ -313,10 +316,23 @@ function LiveQuestionCard() {
         </span>
       </div>
       <ShowAgain />
-      <QuestionDetails round={r} q={q} step={lq.step} />
+      <QuestionDetails round={r} q={q} step={lq.step} points={lq.points} />
       {isBoard && (
         <div className="mt-3">
           <TurnPicker label="Hvem svarer?" active={lq.turn ?? null} onPick={(id) => setTurn(r, id)} />
+        </div>
+      )}
+      {snippets.length > 0 && !answered && (
+        <div className="mt-3">
+          <div className="mb-1 text-xs font-semibold tracking-widest text-white/50 uppercase">Spil i loop</div>
+          <div className="grid grid-cols-4 gap-2">
+            {snippets.map((s, i) => (
+              <button key={i} className={`btn tone c-cyan min-h-14 min-w-0 flex-col gap-0 px-1 text-sm ${i === lq.snippet ? 'is-on' : ''}`} aria-pressed={i === lq.snippet} onClick={() => goToStep(i)}>
+                {snippetLabel(s)}
+                <span className="text-xs opacity-80">{s.points} point</span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
       <div className="mt-3 grid grid-cols-3 gap-2">
@@ -375,7 +391,7 @@ function LiveQuestionCard() {
 }
 
 /** Spørgsmål og svar til hosten. `step` viser, hvilke ledetråde der er fremme på skærmen. */
-function QuestionDetails({ round, q, step, compact }: { round: Round; q: Question; step?: number; compact?: boolean }) {
+function QuestionDetails({ round, q, step, points, compact }: { round: Round; q: Question; step?: number; points?: number; compact?: boolean }) {
   return (
     <div className="flex flex-col gap-2">
       {q.prompt && <p className={compact ? 'font-semibold' : 'text-xl leading-snug font-bold'}>{q.prompt}</p>}
@@ -392,7 +408,7 @@ function QuestionDetails({ round, q, step, compact }: { round: Round; q: Questio
       <div className="flex items-baseline gap-3 rounded-lg bg-green-500/15 px-3 py-2">
         <span className="text-xs font-bold tracking-widest text-green-300 uppercase">Svar</span>
         <span className={`min-w-0 flex-1 font-extrabold text-green-200 ${compact ? '' : 'text-xl'}`}>{q.answer || '—'}</span>
-        <span className="shrink-0 text-sm text-white/50">{pointsFor(q, round)} point</span>
+        <span className="shrink-0 text-sm text-white/50">{points ?? (snippetsOf(q).length ? snippetsOf(q).map((s) => s.points).join('/') : pointsFor(q, round))} point</span>
       </div>
       {q.notes && (
         <div className="rounded-lg bg-yellow-500/10 px-3 py-2 text-sm text-yellow-100">
@@ -407,5 +423,6 @@ function QuestionDetails({ round, q, step, compact }: { round: Round; q: Questio
 function mediaLabel(q: Question): string {
   if (!q.media) return ''
   const label = { image: '🖼 Billede', video: '🎬 Video', audio: '🎵 Lyd', youtube: '▶ YouTube' }[q.media.kind]
+  if (snippetsOf(q).length) return `${label} i udsnit: ${snippetsOf(q).map(snippetLabel).join(' · ')}`
   return q.zoom ? `${label} (zoom ud)` : label
 }

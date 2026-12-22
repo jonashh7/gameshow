@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { guessMediaKind, MEDIA_KINDS, type Media, type MediaKind, type Question } from '../../core/content'
+import { DEFAULT_SNIPPETS, guessMediaKind, MEDIA_KINDS, snippetLabel, snippetsOf, type Media, type MediaKind, type Question, type Snippet } from '../../core/content'
 import { useContent } from '../../core/contentStore'
 import { supabase } from '../../core/supabase'
 import { uploadMedia } from '../../core/sync/contentRemote'
+import { MediaPlayer } from '../screen/MediaView'
 import { Check, Field } from './ContentPage'
 
 const KIND_LABEL: Record<MediaKind, string> = { image: 'Billede', video: 'Video', audio: 'Lyd', youtube: 'YouTube' }
@@ -57,10 +58,11 @@ export function QuestionEditor({ q, index, prev, next, isBoard }: { q: Question;
             <Field label="Svar (kun for dig, indtil du afslører det)">
               <input className="input" defaultValue={q.answer} onBlur={(e) => e.target.value !== q.answer && save({ answer: e.target.value })} />
             </Field>
-            <Field label="Point (tom = rundens standard)">
+            <Field label={snippetsOf(q).length ? 'Point (styres af sangens bidder)' : 'Point (tom = rundens standard)'}>
               <input
                 className="input"
                 type="number"
+                disabled={snippetsOf(q).length > 0}
                 defaultValue={q.points ?? ''}
                 onBlur={(e) => {
                   const v = e.target.value.trim() === '' ? null : Math.round(Number(e.target.value))
@@ -141,24 +143,26 @@ export function QuestionEditor({ q, index, prev, next, isBoard }: { q: Question;
                 </div>
                 {uploadError && <p className="text-sm text-red-400">Upload fejlede: {uploadError}</p>}
 
-                {q.media.kind === 'youtube' && (
+                {q.media.kind !== 'image' && (
                   <div className="grid grid-cols-2 gap-2">
                     <Field label="Start (sek.)">
                       <input
                         className="input"
                         type="number"
+                        step="any"
                         min={0}
                         defaultValue={q.media.start ?? ''}
-                        onBlur={(e) => saveMedia({ start: e.target.value ? Math.max(0, Math.round(Number(e.target.value))) : undefined })}
+                        onBlur={(e) => saveMedia({ start: seconds(e.target.value) })}
                       />
                     </Field>
                     <Field label="Slut (sek.)">
                       <input
                         className="input"
                         type="number"
+                        step="any"
                         min={0}
                         defaultValue={q.media.end ?? ''}
-                        onBlur={(e) => saveMedia({ end: e.target.value ? Math.max(0, Math.round(Number(e.target.value))) : undefined })}
+                        onBlur={(e) => saveMedia({ end: seconds(e.target.value) })}
                       />
                     </Field>
                   </div>
@@ -171,6 +175,8 @@ export function QuestionEditor({ q, index, prev, next, isBoard }: { q: Question;
                     onChange={(v) => saveMedia({ audioOnly: v })}
                   />
                 )}
+
+                {q.media.kind !== 'image' && <SnippetEditor media={q.media} onChange={(snippets) => saveMedia({ snippets })} />}
 
                 {q.media.kind === 'image' && (
                   <>
@@ -205,6 +211,79 @@ export function QuestionEditor({ q, index, prev, next, isBoard }: { q: Question;
             {confirmDelete ? 'Tryk igen for at slette' : 'Slet spørgsmål'}
           </button>
         </div>
+      )}
+    </div>
+  )
+}
+
+/** Tomt felt = ikke angivet. */
+const seconds = (v: string) => (v.trim() === '' || !Number.isFinite(Number(v)) ? undefined : Math.max(0, Math.round(Number(v) * 10) / 10))
+
+/** Musikquiz: hvor lange bidder af sangen spilles i loop, og hvad er hver bid værd? */
+function SnippetEditor({ media, onChange }: { media: Media; onChange: (s: Snippet[] | undefined) => void }) {
+  const [test, setTest] = useState<number | null>(null)
+  const list = media.snippets ?? []
+  const set = (i: number, patch: Partial<Snippet>) => onChange(list.map((s, k) => (k === i ? { ...s, ...patch } : s)))
+  return (
+    <div className="flex flex-col gap-2">
+      <Check label="Spil sangen i bidder (flest point for at gætte tidligt)" checked={list.length > 0} onChange={(v) => onChange(v ? DEFAULT_SNIPPETS : undefined)} />
+      {list.length > 0 && (
+        <>
+          <p className="text-sm text-white/60">Hver bid begynder ved "Start" og spiller i loop. Tomt felt = hele sangen.</p>
+          {list.map((s, i) => (
+            <div key={`${i}-${s.seconds}-${s.points}`} className="grid grid-cols-[1fr_1fr_auto_auto] items-end gap-2">
+              <Field label="Sekunder">
+                <input
+                  className="input"
+                  type="number"
+                  min={0.2}
+                  step="any"
+                  placeholder="Hele"
+                  defaultValue={s.seconds ?? ''}
+                  onBlur={(e) => {
+                    const v = seconds(e.target.value)
+                    const next = v === undefined ? null : Math.min(600, Math.max(0.2, v))
+                    if (next !== s.seconds) set(i, { seconds: next })
+                  }}
+                />
+              </Field>
+              <Field label="Point">
+                <input
+                  className="input"
+                  type="number"
+                  defaultValue={s.points}
+                  onBlur={(e) => {
+                    const v = Math.round(Number(e.target.value))
+                    if (e.target.value.trim() !== '' && Number.isFinite(v) && v !== s.points) set(i, { points: v })
+                  }}
+                />
+              </Field>
+              <button className={`btn min-h-10 px-3 ${test === i ? 'btn-on' : 'btn-ghost'}`} disabled={!media.url} onClick={() => setTest(test === i ? null : i)}>
+                {test === i ? 'Stop' : 'Lyt'}
+              </button>
+              <button
+                className="btn btn-ghost min-h-10 px-3"
+                aria-label={`Fjern ${snippetLabel(s)}`}
+                onClick={() => {
+                  setTest(null)
+                  onChange(list.length > 1 ? list.filter((_, k) => k !== i) : undefined)
+                }}
+              >
+                ✕
+              </button>
+            </div>
+          ))}
+          {list.length < 4 && (
+            <button className="btn btn-ghost min-h-10 self-start px-3" onClick={() => onChange([...list, { seconds: null, points: 1 }])}>
+              + Tilføj bid
+            </button>
+          )}
+          {test !== null && list[test] && (
+            <div className={media.kind === 'audio' ? 'hidden' : 'aspect-video w-full max-w-80 overflow-hidden rounded-lg'}>
+              <MediaPlayer media={media} playing nonce={test} loop={list[test].seconds} />
+            </div>
+          )}
+        </>
       )}
     </div>
   )

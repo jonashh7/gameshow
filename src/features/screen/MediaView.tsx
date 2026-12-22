@@ -1,6 +1,6 @@
 import { motion } from 'motion/react'
-import { useEffect, useRef, type RefObject } from 'react'
-import { youtubeId, type LiveQuestion } from '../../core/content'
+import { useEffect, useRef, useState } from 'react'
+import { snippetLabel, youtubeId, type LiveQuestion, type Media, type Snippet } from '../../core/content'
 import { usePreview } from './preview'
 
 type Props = { q: LiveQuestion; width: number; height: number }
@@ -12,6 +12,9 @@ export function MediaView({ q, width, height }: Props) {
   if (!m) return null
   const hidePicture = !!m.audioOnly && q.answer === null
   const box = { width, height }
+  // Med svaret spilles hele sangen.
+  const loop = q.snippet === undefined ? undefined : q.answer !== null ? null : m.snippets?.[q.snippet]?.seconds
+  const player = <MediaPlayer media={m} playing={q.mediaPlaying} nonce={q.mediaNonce} loop={loop} />
 
   if (m.kind === 'image') {
     return (
@@ -38,7 +41,7 @@ export function MediaView({ q, width, height }: Props) {
   if (m.kind === 'audio') {
     return (
       <div className="relative" style={box}>
-        <AudioPlayer url={m.url} playing={q.mediaPlaying} nonce={q.mediaNonce} />
+        {player}
         <Equalizer playing={q.mediaPlaying} />
       </div>
     )
@@ -46,11 +49,7 @@ export function MediaView({ q, width, height }: Props) {
 
   return (
     <div className="relative overflow-hidden rounded-3xl border-4 border-neon-pink/70 bg-black shadow-[0_0_60px_#ff2bd655]" style={box}>
-      {m.kind === 'video' ? (
-        <VideoPlayer url={m.url} playing={q.mediaPlaying} nonce={q.mediaNonce} />
-      ) : (
-        <YouTubePlayer url={m.url} start={m.start} end={m.end} playing={q.mediaPlaying} nonce={q.mediaNonce} />
-      )}
+      {player}
       {hidePicture && (
         <div className="absolute inset-0 bg-[#0b0614]">
           <Equalizer playing={q.mediaPlaying} />
@@ -60,47 +59,142 @@ export function MediaView({ q, width, height }: Props) {
   )
 }
 
-function useMediaControl(ref: RefObject<HTMLMediaElement | null>, playing: boolean, nonce: number) {
-  const lastNonce = useRef(nonce)
+type PlayerProps = {
+  media: Media
+  playing: boolean
+  /** Ændres for at starte forfra. */
+  nonce: number
+  /** Musikquiz: spil så mange sekunder i loop. null = hele sangen i loop. undefined = spil én gang. */
+  loop?: number | null
+}
+
+/** Pusterum mellem gentagelserne, så man kan høre, hvor udsnittet begynder. */
+const LOOP_GAP_MS = 450
+
+export function MediaPlayer(props: PlayerProps) {
+  if (props.media.kind === 'youtube') return <YouTubePlayer {...props} />
+  return <FilePlayer {...props} />
+}
+
+/** Uploadet lyd eller video. */
+function FilePlayer({ media, playing, nonce, loop }: PlayerProps) {
+  const ref = useRef<HTMLVideoElement & HTMLAudioElement>(null)
+  const last = useRef<string | null>(null)
+  const start = media.start ?? 0
+  const stopAt = typeof loop === 'number' ? start + loop : (media.end ?? Infinity)
+
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    if (nonce !== lastNonce.current) {
-      lastNonce.current = nonce
-      el.currentTime = 0
+    const run = `${nonce}/${loop}/${start}`
+    // Korte udsnit begynder altid forfra; hele sangen fortsætter efter en pause.
+    if (run !== last.current || typeof loop === 'number') el.currentTime = start
+    last.current = run
+    if (!playing) {
+      el.pause()
+      return
     }
-    if (playing) void el.play().catch(() => {})
-    else el.pause()
-  }, [ref, playing, nonce])
+    void el.play().catch(() => {})
+    let restart: ReturnType<typeof setTimeout> | undefined
+    // Et interval i stedet for animationFrame, så det også holder takten, når vinduet er dækket.
+    const watch = setInterval(() => {
+      if (restart || (!el.ended && el.currentTime < stopAt)) return
+      el.pause()
+      if (loop === undefined) return
+      restart = setTimeout(() => {
+        restart = undefined
+        el.currentTime = start
+        void el.play().catch(() => {})
+      }, LOOP_GAP_MS)
+    }, 15)
+    return () => {
+      clearInterval(watch)
+      clearTimeout(restart)
+      el.pause()
+    }
+  }, [playing, nonce, loop, start, stopAt])
+
+  if (media.kind === 'audio') return <audio ref={ref} src={media.url} preload="auto" />
+  return <video ref={ref} src={media.url} className="h-full w-full object-contain" playsInline preload="auto" />
 }
 
-function VideoPlayer({ url, playing, nonce }: { url: string; playing: boolean; nonce: number }) {
-  const ref = useRef<HTMLVideoElement>(null)
-  useMediaControl(ref, playing, nonce)
-  return <video ref={ref} src={url} className="h-full w-full object-contain" playsInline preload="auto" />
-}
+const YT_PLAYING = 1
+const YT_ENDED = 0
+/** Melder YouTube ikke, at sangen spiller, tælles udsnittet fra her. */
+const YT_START_TIMEOUT_MS = 2500
 
-function AudioPlayer({ url, playing, nonce }: { url: string; playing: boolean; nonce: number }) {
-  const ref = useRef<HTMLAudioElement>(null)
-  useMediaControl(ref, playing, nonce)
-  return <audio ref={ref} src={url} preload="auto" />
-}
-
-/** YouTube styres via iframe-API'ets postMessage. Uploadede filer er plan A; YouTube er reserve. */
-function YouTubePlayer(props: { url: string; start?: number; end?: number; playing: boolean; nonce: number }) {
+/** YouTube styres via iframe-API'ets postMessage. Uploadede filer rammer udsnittene mest præcist. */
+function YouTubePlayer({ media, playing, nonce, loop }: PlayerProps) {
   const ref = useRef<HTMLIFrameElement>(null)
-  const id = youtubeId(props.url)
-  const cmd = (func: string, args: unknown[] = []) =>
-    ref.current?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), '*')
-  const lastNonce = useRef(props.nonce)
+  const [ready, setReady] = useState(false)
+  const last = useRef(`${nonce}/${loop}`)
+  const onState = useRef<(state: number) => void>(() => {})
+  const id = youtubeId(media.url)
+  const start = media.start ?? 0
 
   useEffect(() => {
-    if (props.nonce !== lastNonce.current) {
-      lastNonce.current = props.nonce
-      cmd('seekTo', [props.start ?? 0, true])
+    const listen = (e: MessageEvent) => {
+      if (e.source !== ref.current?.contentWindow || typeof e.data !== 'string') return
+      try {
+        const m = JSON.parse(e.data) as { event?: string; info?: unknown }
+        const state = m.event === 'onStateChange' ? m.info : (m.info as { playerState?: unknown } | null)?.playerState
+        if (typeof state === 'number') onState.current(state)
+      } catch {
+        // ikke en besked til os
+      }
     }
-    cmd(props.playing ? 'playVideo' : 'pauseVideo')
-  }, [props.playing, props.nonce, props.start])
+    window.addEventListener('message', listen)
+    return () => window.removeEventListener('message', listen)
+  }, [])
+
+  useEffect(() => {
+    if (!ready) return
+    const post = (msg: object) => ref.current?.contentWindow?.postMessage(JSON.stringify(msg), '*')
+    const cmd = (func: string, args: unknown[] = []) => post({ event: 'command', func, args })
+    post({ event: 'listening', id: 1, channel: 'widget' })
+    const run = `${nonce}/${loop}`
+    const fresh = run !== last.current
+    last.current = run
+    if (!playing) {
+      cmd('pauseVideo')
+      return
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined
+    if (typeof loop === 'number') {
+      const cycle = () => {
+        let counting = false
+        const count = () => {
+          if (counting) return
+          counting = true
+          clearTimeout(timer)
+          timer = setTimeout(() => {
+            cmd('pauseVideo')
+            timer = setTimeout(cycle, LOOP_GAP_MS)
+          }, loop * 1000)
+        }
+        onState.current = (s) => s === YT_PLAYING && count()
+        cmd('seekTo', [start, true])
+        cmd('playVideo')
+        timer = setTimeout(count, YT_START_TIMEOUT_MS)
+      }
+      // Sæt på pause først, så en gammel "spiller"-besked ikke starter uret for tidligt.
+      cmd('pauseVideo')
+      timer = setTimeout(cycle, 150)
+    } else {
+      if (fresh) cmd('seekTo', [start, true])
+      cmd('playVideo')
+      if (loop === null)
+        onState.current = (s) => {
+          if (s !== YT_ENDED) return
+          cmd('seekTo', [start, true])
+          cmd('playVideo')
+        }
+    }
+    return () => {
+      clearTimeout(timer)
+      onState.current = () => {}
+    }
+  }, [ready, playing, nonce, loop, start])
 
   if (!id) return <div className="flex h-full items-center justify-center text-3xl text-red-400">Ugyldigt YouTube-link</div>
   const params = new URLSearchParams({
@@ -110,8 +204,8 @@ function YouTubePlayer(props: { url: string; start?: number; end?: number; playi
     modestbranding: '1',
     playsinline: '1',
     origin: window.location.origin,
-    ...(props.start ? { start: String(props.start) } : {}),
-    ...(props.end ? { end: String(props.end) } : {}),
+    ...(media.start ? { start: String(Math.floor(media.start)) } : {}),
+    ...(media.end ? { end: String(Math.ceil(media.end)) } : {}),
   })
   return (
     <iframe
@@ -119,10 +213,34 @@ function YouTubePlayer(props: { url: string; start?: number; end?: number; playi
       className="h-full w-full"
       src={`https://www.youtube-nocookie.com/embed/${id}?${params}`}
       allow="autoplay; encrypted-media"
-      // Når iframen er klar, gentag den aktuelle tilstand.
-      onLoad={() => setTimeout(() => cmd(props.playing ? 'playVideo' : 'pauseVideo'), 300)}
+      // Afspilleren skal lige vågne, før den tager imod kommandoer.
+      onLoad={() => setTimeout(() => setReady(true), 300)}
       title="YouTube"
     />
+  )
+}
+
+/** Musikquiz: hvor langt er vi, og hvad er sangen værd lige nu? */
+export function SnippetLadder({ snippets, active }: { snippets: Snippet[]; active: number }) {
+  return (
+    <div className="flex gap-6">
+      {snippets.map((s, i) => {
+        const on = i === active
+        return (
+          <motion.div
+            key={i}
+            className={`flex flex-col items-center rounded-2xl border-4 px-9 py-3 font-retro font-black whitespace-nowrap ${
+              on ? 'border-neon-yellow bg-neon-yellow text-black shadow-[0_0_50px_#ffe14d99]' : 'border-white/25 bg-black/70 text-white'
+            }`}
+            animate={{ scale: on ? 1.1 : 0.95, opacity: on ? 1 : i < active ? 0.3 : 0.75 }}
+            transition={{ type: 'spring', stiffness: 220, damping: 16 }}
+          >
+            <span className="text-[38px] leading-tight">{snippetLabel(s).toUpperCase()}</span>
+            <span className="text-[28px] leading-tight opacity-80">{s.points} POINT</span>
+          </motion.div>
+        )
+      })}
+    </div>
   )
 }
 

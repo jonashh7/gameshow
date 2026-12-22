@@ -1,41 +1,12 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
 import type { ScoreEvent, Team } from '../../core/types'
 import { TeamBadge } from './Scenes'
+import { useScorePops } from './useScorePops'
 
-type Pop = { key: string; team: Team; delta: number }
-
-/**
- * Viser "Hold X +2" i et par sekunder, når der kommer nye pointhændelser.
- * Fortrydelser vises ikke, så en fejl kan rettes uden at det larmer på skærmen.
- */
-export function ScorePops({ teams, events }: { teams: Team[]; events: ScoreEvent[] }) {
-  const seen = useRef<Set<string> | null>(null)
-  const [pops, setPops] = useState<Pop[]>([])
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([])
-  useEffect(() => () => timers.current.forEach(clearTimeout), [])
-
-  useEffect(() => {
-    if (seen.current === null) {
-      // Første indlæsning: vis ikke gamle hændelser.
-      seen.current = new Set(events.map((e) => e.id))
-      return
-    }
-    const fresh = events.filter((e) => !seen.current!.has(e.id))
-    for (const e of events) seen.current.add(e.id)
-    const newPops = fresh
-      .filter((e) => !e.undoOf && e.delta !== 0)
-      .map((e) => ({ key: e.id, team: teams.find((t) => t.id === e.teamId), delta: e.delta }))
-      .filter((p): p is Pop => !!p.team)
-    if (newPops.length === 0) return
-    setPops((p) => [...p, ...newPops].slice(-4))
-    const ids = newPops.map((p) => p.key)
-    timers.current.push(setTimeout(() => setPops((p) => p.filter((x) => !ids.includes(x.key))), 2600))
-  }, [events, teams])
-
-  // Fjern pop'en igen, hvis hændelsen blev fortrudt.
-  const undone = new Set(events.map((e) => e.undoOf).filter(Boolean))
-  const visible = pops.filter((p) => !undone.has(p.key))
+/** Viser "Hold X +2" nederst på skærmen. Pointtavlen viser selv point ved holdene, så dér er den skjult. */
+export function ScorePops({ teams, events, hidden }: { teams: Team[]; events: ScoreEvent[]; hidden: boolean }) {
+  const visible = useScorePops(teams, events)
+  if (hidden) return null
 
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-[60px] flex flex-col items-center gap-4">

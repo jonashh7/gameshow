@@ -1,4 +1,4 @@
-import { boardTurn, roundTimerMs, timerLeft, configUsed, nextTeam, publishBoard, publishQuestion, revealSteps, usedTiles, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
+import { boardTurn, roundTimerMs, timerLeft, configUsed, nextTeam, publishBoard, publishQuestion, revealSteps, snippetsOf, usedTiles, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { useShow } from '../../core/store'
 import type { Team } from '../../core/types'
@@ -129,7 +129,15 @@ function republish(next: { step?: number; answered?: boolean; mediaPlaying?: boo
     turn: live.turn,
     opener: live.opener,
   })
-  dispatch({ type: 'live.set', patch: { content } })
+  // I musikquizzen falder pointene, når der spilles mere af sangen.
+  dispatch({ type: 'live.set', patch: { content, ...(content.points !== live.points && { defaultPoints: content.points }) } })
+}
+
+/** Skift trin. Har sangen udsnit, spilles det nye udsnit med det samme. */
+export function goToStep(step: number) {
+  const cur = currentLiveQuestion()
+  if (!cur) return
+  republish({ step, answered: false, ...(snippetsOf(cur.q).length > 0 && { mediaPlaying: true, mediaNonce: cur.live.mediaNonce + 1 }) })
 }
 
 /** Næste trin: næste ledetråd/zoom, så svaret, og i kategorirunden tilbage til pladen. */
@@ -140,23 +148,22 @@ export function nextStep() {
     if (cur.r.kind === 'board') showBoard(cur.r)
     return
   }
-  if (cur.live.step < revealSteps(cur.q)) republish({ step: cur.live.step + 1 })
-  else republish({ answered: true })
+  if (cur.live.step < revealSteps(cur.q)) goToStep(cur.live.step + 1)
+  else revealAnswer()
 }
 
 export function prevStep() {
   const cur = currentLiveQuestion()
   if (!cur) return
-  if (cur.live.answer !== null) republish({ answered: false })
-  else if (cur.live.step > 0) republish({ step: cur.live.step - 1 })
+  if (cur.live.answer !== null) republish({ answered: false, ...(snippetsOf(cur.q).length > 0 && { mediaPlaying: false }) })
+  else if (cur.live.step > 0) goToStep(cur.live.step - 1)
 }
 
 export function revealAnswer() {
-  republish({ answered: true })
-}
-
-export function hideAnswer() {
-  republish({ answered: false })
+  const cur = currentLiveQuestion()
+  if (!cur || cur.live.answer !== null) return
+  // Er sangen spillet i udsnit, får gæsterne hele sangen sammen med svaret.
+  republish({ answered: true, ...(snippetsOf(cur.q).length > 0 && { mediaPlaying: true, mediaNonce: cur.live.mediaNonce + 1 }) })
 }
 
 export function mediaControl(action: 'play' | 'pause' | 'restart') {

@@ -37,7 +37,8 @@ Kontrolpanel → **Redigér indhold** → **Importér JSON** erstatter alt indho
 ```
 
 - `kind` for runder: `sequence` (spørgsmål med trin), `timer` (fysisk runde, `config.timerSeconds`), `board` (kategoriplade med op til 8 felter).
-- `media.kind`: `image`, `video`, `audio` eller `youtube`. YouTube kan have `start`/`end` i sekunder.
+- `media.kind`: `image`, `video`, `audio` eller `youtube`. Lyd, video og YouTube kan have `start`/`end` i sekunder.
+- `media.snippets` (musikquiz): op til 4 bidder, der spilles i loop fra `start`, f.eks. `[{ "seconds": 1, "points": 4 }, { "seconds": null, "points": 1 }]`. `null` = hele sangen. Bidens point gælder i stedet for spørgsmålets.
   `"audioOnly": true` skjuler billedet af en video, indtil svaret afsløres (musikquiz).
 - `category`: feltets navn på kategoripladen. Bruges kun i `board`-runder, hvor hvert spørgsmål er ét felt. Hold det kort.
 - `clues`: ledetråde, der afsløres én ad gangen, før svaret.

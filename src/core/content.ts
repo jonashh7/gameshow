@@ -8,12 +8,31 @@ import { z } from 'zod'
 export const MEDIA_KINDS = ['image', 'video', 'audio', 'youtube'] as const
 export type MediaKind = (typeof MEDIA_KINDS)[number]
 
+/** Et trin i musikquizzen: hvor meget af sangen der spilles, og hvad det er værd at gætte den her. */
+export const snippetSchema = z.object({
+  /** null = hele sangen. */
+  seconds: z.number().min(0.2).max(600).nullable(),
+  points: z.number().int(),
+})
+export type Snippet = z.infer<typeof snippetSchema>
+
+export const DEFAULT_SNIPPETS: Snippet[] = [
+  { seconds: 1, points: 4 },
+  { seconds: 3, points: 3 },
+  { seconds: 6, points: 2 },
+  { seconds: null, points: 1 },
+]
+
+export const snippetLabel = (s: Snippet) => (s.seconds === null ? 'Hele sangen' : `${String(s.seconds).replace('.', ',')} sek.`)
+
 export const mediaSchema = z.object({
   kind: z.enum(MEDIA_KINDS),
   url: z.string().min(1),
-  /** YouTube: start/slut i sekunder. */
-  start: z.number().int().min(0).optional(),
-  end: z.number().int().min(0).optional(),
+  /** Lyd, video og YouTube: start/slut i sekunder. */
+  start: z.number().min(0).optional(),
+  end: z.number().min(0).optional(),
+  /** Musikquiz: udsnit, der spilles i loop, ét ad gangen. Alle begynder ved `start`. */
+  snippets: z.array(snippetSchema).optional(),
   /** Video/YouTube: skjul billedet indtil svaret afsløres (musikquiz). */
   audioOnly: z.boolean().optional(),
 })
@@ -116,9 +135,19 @@ export function usedTiles(r: Round, live: LiveContent | null): string[] {
   return configUsed(r)
 }
 
+/** Sangens udsnit. Billeder har ingen. */
+export function snippetsOf(q: Question): Snippet[] {
+  return q.media && q.media.kind !== 'image' ? (q.media.snippets ?? []) : []
+}
+
+/** Hvilket udsnit hører til dette trin? */
+export const snippetIndex = (q: Question, step: number) => Math.min(step, snippetsOf(q).length - 1)
+
 /** Antal trin mellem "vis spørgsmål" og "afslør svar". */
 export const ZOOM_STEPS_WITHOUT_CLUES = 3
 export function revealSteps(q: Question): number {
+  const snippets = snippetsOf(q)
+  if (snippets.length > 0) return Math.max(q.clues.length, snippets.length - 1)
   if (q.clues.length > 0) return q.clues.length
   return q.zoom ? ZOOM_STEPS_WITHOUT_CLUES : 0
 }
@@ -151,6 +180,8 @@ export type LiveQuestion = {
   points: number
   /** Antal afslørede trin (til hostens visning). */
   step: number
+  /** Musikquiz: hvilket af mediets udsnit der gælder nu. */
+  snippet?: number
   /** Kun på kategoripladen: feltets kategori og de brugte felter. */
   category?: string
   used?: string[]
@@ -212,6 +243,8 @@ export function publishQuestion(
   opts: { number: number; total: number; step: number; answered: boolean; mediaPlaying?: boolean; mediaNonce?: number; used?: string[]; turn?: string | null; opener?: string | null },
 ): LiveQuestion {
   const step = Math.min(Math.max(0, opts.step), revealSteps(q))
+  const snippets = snippetsOf(q)
+  const snippet = snippetIndex(q, step)
   return {
     kind: 'question',
     roundId: r.id,
@@ -226,8 +259,9 @@ export function publishQuestion(
     clues: q.clues.slice(0, step),
     zoom: q.zoom ? { scale: zoomAt(q, step, opts.answered), x: q.zoom.x, y: q.zoom.y } : null,
     answer: opts.answered ? q.answer : null,
-    points: pointsFor(q, r),
+    points: snippets[snippet]?.points ?? pointsFor(q, r),
     step,
+    ...(snippets.length > 0 && { snippet }),
     ...(r.kind === 'board' && { category: q.category, used: opts.used ?? [], turn: opts.turn ?? null, opener: opts.opener ?? null }),
   }
 }

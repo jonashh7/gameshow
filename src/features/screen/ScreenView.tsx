@@ -4,7 +4,8 @@ import { ContentScene } from './ContentScene'
 import { IntroScene } from './IntroScene'
 import { resolveCues } from '../../core/introCues'
 import { canSignUp } from '../../core/types'
-import { PauseScene, ScoreboardScene } from './Scenes'
+import { PauseScene } from './Scenes'
+import { ScoreboardScene } from './ScoreboardScene'
 import { PowerupPop } from './PowerupPop'
 import { WaitingScene } from './WaitingScene'
 import { ScorePops } from './ScorePops'
@@ -42,7 +43,7 @@ export function ScreenView({ showId }: { showId: string }) {
       {/* Panikknap: sort skærm lægges øverst med det samme, uden at vente på overgange. */}
       {scene === 'black' && <div className="absolute inset-0 z-10 bg-black" />}
 
-      {live.isLive && scene !== 'black' && scene !== 'intro' && <ScorePops teams={teams} events={events} />}
+      {live.isLive && scene !== 'black' && scene !== 'intro' && <ScorePops teams={teams} events={events} hidden={scene === 'scoreboard'} />}
       <PowerupPop teams={teams} hidden={!live.isLive || scene === 'black' || scene === 'intro'} />
     </>
   )

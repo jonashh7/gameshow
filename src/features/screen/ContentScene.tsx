@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import type { LiveBoard, LiveContent, LiveQuestion, LiveRoundIntro } from '../../core/content'
 import type { Team } from '../../core/types'
-import { MediaView } from './MediaView'
+import { MediaView, SnippetLadder } from './MediaView'
 import { TeamBadge } from './Scenes'
 import { TimerView } from './TimerView'
 
@@ -142,6 +142,7 @@ function BoardView({ b, turn }: { b: LiveBoard; turn: Team | null }) {
 
 function QuestionView({ q, turn }: { q: LiveQuestion; turn: Team | null }) {
   const hasMedia = !!q.media
+  const ladder = q.answer === null && q.snippet !== undefined ? q.media?.snippets : undefined
   const promptSize = hasMedia ? (q.prompt.length > 80 ? 44 : 56) : q.prompt.length > 120 ? 64 : q.prompt.length > 60 ? 80 : 100
 
   return (
@@ -177,7 +178,8 @@ function QuestionView({ q, turn }: { q: LiveQuestion; turn: Team | null }) {
             {q.prompt}
           </h2>
         )}
-        {hasMedia && <MediaView q={q} width={q.answer !== null ? 1000 : q.clues.length ? 1100 : 1300} height={q.answer !== null ? 500 : q.clues.length ? 560 : 620} />}
+        {hasMedia && <MediaView q={q} width={q.answer !== null ? 1000 : q.clues.length ? 1100 : 1300} height={q.answer !== null ? 500 : q.clues.length ? (ladder ? 400 : 560) : ladder ? 480 : 620} />}
+        {ladder && <SnippetLadder snippets={ladder} active={q.snippet!} />}
         {q.clues.length > 0 && q.answer === null && (
           <div className="flex flex-wrap justify-center gap-5">
             <AnimatePresence>
