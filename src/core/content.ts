@@ -214,8 +214,8 @@ export type LiveRoundIntro = {
   startedAt?: number
 }
 
-/** Introvideoer, der kan vælges med config.introVideo. Hver er en selvstændig side: public/<navn>/index.html. */
-export const INTRO_VIDEOS = ['finale'] as const
+/** Introvideoer, der kan vælges med config.introVideo. 'mixtape' er MixtapeIntro; de andre er sider i public/<navn>/index.html. */
+export const INTRO_VIDEOS = ['finale', 'mixtape'] as const
 export function introVideo(r: Round): string | null {
   return INTRO_VIDEOS.find((v) => v === r.config.introVideo) ?? null
 }

@@ -1,11 +1,12 @@
 import { AnimatePresence, motion, useAnimate } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { standings } from '../../core/scores'
 import type { ScoreEvent, Team } from '../../core/types'
 import { Burst } from './Burst'
 import { Fireworks } from './Fireworks'
 import { usePreview } from './preview'
 import { TeamBadge } from './Scenes'
+import { useSongTime } from './useSongTime'
 
 export const WINNER_SRC = `${import.meta.env.BASE_URL}audio/vinder.mp3`
 
@@ -21,43 +22,12 @@ const CUE = {
 }
 const HITS = [CUE.reveal, CUE.remembered[0], CUE.newYear, CUE.drop]
 
-/** Sangens position i sekunder. Uden lyd (preview eller blokeret) følger den uret. */
-function useSongTime(startedAt: number, silent: boolean) {
-  const [t, setT] = useState(() => (Date.now() - startedAt) / 1000)
-  const [blocked, setBlocked] = useState(false)
-  const audio = useRef<HTMLAudioElement | null>(null)
-  useEffect(() => {
-    const offset = (Date.now() - startedAt) / 1000
-    if (offset >= CUE.end) return
-    let a: HTMLAudioElement | null = null
-    if (!silent) {
-      a = audio.current = new Audio(WINNER_SRC)
-      a.currentTime = Math.max(0, offset)
-      a.play().catch((e: DOMException) => {
-        if (e.name === 'NotAllowedError') setBlocked(true)
-      })
-    }
-    let raf = 0
-    const frame = () => {
-      const now = a && !a.paused ? a.currentTime : (Date.now() - startedAt) / 1000
-      setT(Math.min(CUE.end, Math.round(now * 20) / 20))
-      if (now < CUE.end) raf = requestAnimationFrame(frame)
-    }
-    raf = requestAnimationFrame(frame)
-    return () => {
-      cancelAnimationFrame(raf)
-      a?.pause()
-    }
-  }, [startedAt, silent])
-  return { t, blocked }
-}
-
 /** Showets afslutning i takt med vindersangen. Bliver stående, til hosten skifter. */
 export function WinnerScene({ startedAt, teams, events }: { startedAt: number; teams: Team[]; events: ScoreEvent[] }) {
   // Genindlæses skærmen senere, vises slutbilledet med det samme uden optakt og lyd.
   const preview = usePreview()
   const [late] = useState(() => Date.now() - startedAt > CUE.end * 1000)
-  const { t, blocked } = useSongTime(startedAt, preview)
+  const { t, blocked } = useSongTime(WINNER_SRC, startedAt, CUE.end, preview)
   const phase = late || t >= CUE.reveal ? 'reveal' : t >= CUE.dark ? 'dark' : 'roll'
 
   // Kamerarystelse på de tunge slag.

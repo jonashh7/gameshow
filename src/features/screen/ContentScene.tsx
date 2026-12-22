@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import type { LiveBoard, LiveContent, LiveGuess, LiveQuestion, LiveRoundIntro } from '../../core/content'
 import type { Team } from '../../core/types'
 import { MediaView, SnippetLadder } from './MediaView'
+import { MixtapeIntro } from './MixtapeIntro'
 import { usePreview } from './preview'
 import { AboveScoreBar } from './ScoreBar'
 import { TeamBadge } from './Scenes'
@@ -18,7 +19,9 @@ export function ContentScene({ content, teams }: { content: LiveContent | null; 
       </div>
       <AnimatePresence mode="wait">
         {content?.kind === 'round-intro' &&
-          (content.video && !preview ? (
+          (content.video === 'mixtape' && !preview ? (
+            <MixtapeIntro key={`mixtape-${content.startedAt}`} startedAt={content.startedAt ?? 0} number={content.number} subtitle={content.subtitle} />
+          ) : content.video && !preview ? (
             <IntroVideo key={`video-${content.startedAt}`} video={content.video} startedAt={content.startedAt ?? 0} />
           ) : (
             <RoundIntro key={`intro-${content.roundId}`} c={content} />

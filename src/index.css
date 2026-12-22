@@ -147,3 +147,10 @@ select.input option {
 .c-orange { --c: #fb923c; }
 .c-blue { --c: #60a5fa; }
 .c-slate { --c: #94a3b8; }
+
+/* Kassettens spoler */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

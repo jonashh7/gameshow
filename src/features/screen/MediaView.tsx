@@ -1,6 +1,7 @@
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { snippetLabel, youtubeId, type LiveQuestion, type Media, type Snippet } from '../../core/content'
+import { Cassette } from './Cassette'
 import { usePreview } from './preview'
 
 type Props = { q: LiveQuestion; width: number; height: number }
@@ -244,23 +245,26 @@ export function SnippetLadder({ snippets, active }: { snippets: Snippet[]; activ
   )
 }
 
-/** Neon-equalizer til lyd uden billede. */
+/** Mixtape og neon-equalizer til lyd uden billede. */
 export function Equalizer({ playing }: { playing: boolean }) {
   const bars = 24
   return (
-    <div className="absolute inset-0 flex items-center justify-center gap-3">
-      {Array.from({ length: bars }, (_, i) => {
-        const color = i % 3 === 0 ? '#00f0ff' : i % 3 === 1 ? '#ff2bd6' : '#a855f7'
-        return (
-          <motion.div
-            key={i}
-            className="w-6 rounded-full"
-            style={{ background: color, boxShadow: `0 0 18px ${color}` }}
-            animate={playing ? { height: [60, 120 + ((i * 53) % 260), 80, 200 + ((i * 31) % 160), 60] } : { height: 24 }}
-            transition={playing ? { duration: 1.1 + (i % 5) * 0.17, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.4 }}
-          />
-        )
-      })}
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-[4%] pb-[6%]">
+      <Cassette className="h-[56%] w-full shrink-0" spin={playing} />
+      <div className="flex h-[30%] w-full items-center justify-center gap-[1.2%] px-[3%]">
+        {Array.from({ length: bars }, (_, i) => {
+          const color = i % 3 === 0 ? '#00f0ff' : i % 3 === 1 ? '#ff2bd6' : '#a855f7'
+          return (
+            <motion.div
+              key={i}
+              className="max-w-6 flex-1 rounded-full"
+              style={{ background: color, boxShadow: `0 0 18px ${color}` }}
+              animate={playing ? { height: ['20%', `${40 + ((i * 53) % 55)}%`, '28%', `${60 + ((i * 31) % 40)}%`, '20%'] } : { height: '10%' }}
+              transition={playing ? { duration: 1.1 + (i % 5) * 0.17, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.4 }}
+            />
+          )
+        })}
+      </div>
     </div>
   )
 }

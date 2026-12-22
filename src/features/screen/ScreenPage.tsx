@@ -5,6 +5,7 @@ import { INTRO_SRC } from './IntroScene'
 import { WINNER_SRC } from './WinnerScene'
 import { ScreenView } from './ScreenView'
 import { BackgroundMusic } from './BackgroundMusic'
+import { MIXTAPE_SRC } from './MixtapeIntro'
 import { loadFx, unlockSound } from './sound'
 import { Stage } from './Stage'
 
@@ -15,7 +16,7 @@ export function ScreenPage() {
 
   // Hent intro- og vindersangen med det samme, så de er klar, når hosten skal bruge dem.
   useEffect(() => {
-    for (const src of [INTRO_SRC, WINNER_SRC]) {
+    for (const src of [INTRO_SRC, WINNER_SRC, MIXTAPE_SRC]) {
       const a = new Audio(src)
       a.preload = 'auto'
     }

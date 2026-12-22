@@ -3,7 +3,7 @@ import type { LiveState } from './types'
 /** Længden (sek.) på de ting, der selv har lyd. Baggrundsmusikken kommer ind, når de er færdige. */
 export const INTRO_SECONDS = 24
 export const WINNER_SECONDS = 17
-export const FINALE_SECONDS = 42.5
+export const VIDEO_SECONDS: Record<string, number> = { finale: 42.5, mixtape: 15 }
 
 /**
  * Hvor højt baggrundsmusikken skal spille lige nu (0 = stille, 1 = normal; hostens skyder ganges på bagefter), og hvornår det skal vurderes igen (ms),
@@ -24,7 +24,7 @@ export function musicLevel(live: LiveState, now: number): { level: number; reche
   if (live.scene === 'wheel') return level(0.5)
   if (live.scene === 'content' && live.content) {
     const c = live.content
-    if (c.kind === 'round-intro' && c.video) return after(c.startedAt, FINALE_SECONDS)
+    if (c.kind === 'round-intro' && c.video) return after(c.startedAt, VIDEO_SECONDS[c.video] ?? 0)
     // Spørgsmål med lyd eller video: helt stille, også mellem afspilningerne.
     if (c.kind === 'question' && c.media && c.media.kind !== 'image') return level(0)
     if (c.kind === 'timer') return level(0.4)
