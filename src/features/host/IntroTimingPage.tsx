@@ -226,7 +226,6 @@ function IntroTiming({ showId }: { showId: string }) {
               key={preview}
               startedAt={preview}
               title={snapshot.title}
-              subtitle={snapshot.subtitle}
               teams={snapshot.teams}
               cues={cues}
             />

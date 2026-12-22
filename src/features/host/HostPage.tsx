@@ -1,4 +1,4 @@
-import { LogOut, Tv } from 'lucide-react'
+import { AudioLines, LogOut, Tv } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useShow, type SyncStatus } from '../../core/store'
@@ -52,7 +52,7 @@ function HostPanel({ showId }: { showId: string }) {
           <div className="text-xs tracking-widest text-white/50 uppercase">Kontrolpanel</div>
           <h1 className="text-2xl font-black">{showId}</h1>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <StatusPill status={status} />
           <button
             className="btn tone c-cyan"
@@ -60,6 +60,9 @@ function HostPanel({ showId }: { showId: string }) {
           >
             <Tv size={18} /> Åbn skærm
           </button>
+          <Link to={`/host/${showId}/intro`} className="btn tone c-purple">
+            <AudioLines size={18} /> Intro-timing
+          </Link>
           {supabase && (
             <button className="btn tone c-slate" onClick={() => void supabase!.auth.signOut()} title="Log ud">
               <LogOut size={18} />
@@ -94,9 +97,6 @@ function HostPanel({ showId }: { showId: string }) {
             forberedt spørgsmål · Mellemrum/→ næste trin (start/pause på timeren) · ← tilbage · A afslør svar · M afspil/pause
           </p>
           <p className="flex justify-center gap-4 text-center text-xs text-white/40">
-            <Link to={`/host/${showId}/intro`} className="underline">
-              Intro-timing
-            </Link>
             <Link to="/" className="underline">
               Forside
             </Link>

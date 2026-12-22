@@ -14,6 +14,7 @@ export const CUE_DEFS = [
   { key: 'c1', label: '"1"' },
   { key: 'c2', label: '"2"' },
   { key: 'c3', label: '"3"' },
+  { key: 'teams', label: 'Holdene kommer ind (musikken slår til igen)' },
   { key: 'go', label: '"Go!"' },
   { key: 'end', label: 'Hard cut (sidste lyd)' },
 ] as const
@@ -37,11 +38,15 @@ export const DEFAULT_CUES: IntroCues = {
   c1: 20.2,
   c2: 20.45,
   c3: 20.7,
+  teams: 20.8,
   go: 20.9,
   end: 22,
 }
 
 /** Fletter gemte tider med standardværdier (så nye stikord ikke mangler). */
 export function resolveCues(saved: Partial<IntroCues> | null | undefined): IntroCues {
-  return { ...DEFAULT_CUES, ...(saved ?? {}) }
+  const cues = { ...DEFAULT_CUES, ...(saved ?? {}) }
+  // Tider gemt, før holdene fik deres eget stikord: læg dem lige efter "3", hvor musikken slår til igen.
+  if (saved && saved.teams === undefined) cues.teams = Math.round(Math.min(cues.c3 + 0.35, cues.go) * 100) / 100
+  return cues
 }

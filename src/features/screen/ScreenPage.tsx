@@ -15,7 +15,7 @@ import { Stage } from './Stage'
 export function ScreenPage() {
   const { showId = '' } = useParams()
   const connect = useShow((s) => s.connect)
-  const { teams, events, live, title, subtitle, introCues } = useShow((s) => s.snapshot)
+  const { teams, events, live, title, introCues } = useShow((s) => s.snapshot)
 
   // Hent introsangen med det samme, så den er klar, når hosten går live.
   useEffect(() => {
@@ -43,7 +43,7 @@ export function ScreenPage() {
           transition={{ duration: 0.6 }}
         >
           {scene === 'intro' && (
-            <IntroScene startedAt={live.introStartedAt!} title={title} subtitle={subtitle} teams={teams} cues={resolveCues(introCues)} />
+            <IntroScene startedAt={live.introStartedAt!} title={title} teams={teams} cues={resolveCues(introCues)} />
           )}
           {scene === 'waiting' && <WaitingScene showId={showId} teams={teams} signup={canSignUp(live)} />}
           {scene === 'pause' && <PauseScene />}

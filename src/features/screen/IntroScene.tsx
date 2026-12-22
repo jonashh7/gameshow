@@ -2,19 +2,25 @@ import { AnimatePresence, motion, useAnimate } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { IntroCues } from '../../core/introCues'
 import type { Team } from '../../core/types'
+import { FaceOff } from './FaceOff'
 
 export const INTRO_SRC = '/audio/intro.mp3'
 export const INTRO_LENGTH = 24
 
 // Stikordene (CUES) ligger i core/introCues.ts og kan tappes ind fra kontrolpanelet.
 
-type Props = { startedAt: number; title: string; subtitle: string; teams: Team[]; cues: IntroCues }
+type Props = { startedAt: number; title: string; teams: Team[]; cues: IntroCues }
 
 /** Animeret intro synkroniseret med introsangen. Tiden styres af lydens position. */
-export function IntroScene({ startedAt, title, subtitle, teams, cues: CUES }: Props) {
-  const STABS = [CUES.hook1, CUES.hook2, CUES.w1, CUES.w3, CUES.go]
-  const FLASHES = [CUES.hook1, CUES.hook2, CUES.w3, CUES.go]
-  const titleBack = CUES.w4 + 0.7
+export function IntroScene({ startedAt, title, teams, cues: CUES }: Props) {
+  // Optakten skal kunne nå at ses, også når "build" er tappet lige før hooket.
+  const build = Math.max(CUES.starting + 0.8, Math.min(CUES.build, CUES.hook1 - 1.1))
+  // Et kort sort klip lige før "Hvem", så titlen bliver stående, mens musikken stadig spiller.
+  const cut = Math.max(CUES.drop, CUES.w1 - 0.3)
+  // GO! fylder skærmen i godt et sekund. Så lander titlen over holdene på slutslaget.
+  const goEnd = Math.min(CUES.go + 1.1, CUES.end)
+  const STABS = [CUES.hook1, CUES.hook2, CUES.w1, CUES.w3, CUES.teams, CUES.go, goEnd]
+  const FLASHES = [CUES.hook1, CUES.hook2, CUES.w3, CUES.teams, CUES.go]
   const audioRef = useRef<HTMLAudioElement>(null)
   const [t, setT] = useState(() => Math.max(0, (Date.now() - startedAt) / 1000))
   const [blocked, setBlocked] = useState(false)
@@ -54,13 +60,14 @@ export function IntroScene({ startedAt, title, subtitle, teams, cues: CUES }: Pr
 
   const between = (a: number, b: number) => t >= a && t < b
   const done = t >= INTRO_LENGTH
-  const inDrop = between(CUES.drop, titleBack)
-  const silence = between(CUES.drop, CUES.w1)
+  const inDrop = between(cut, CUES.ready)
+  const silence = between(cut, CUES.w1)
+  const faceOff = t >= CUES.teams
   const counts = [CUES.c1, CUES.c2, CUES.c3]
   const countIndex = counts.filter((c) => t >= c).length
-  const showTitle = between(CUES.hook1, CUES.drop) || between(titleBack, CUES.ready)
-  const buildProgress = Math.min(1, Math.max(0, (t - CUES.build) / (CUES.hook1 - CUES.build)))
-  const fast = showTitle && t < CUES.end
+  const showTitle = between(CUES.hook1, cut)
+  const buildProgress = Math.min(1, Math.max(0, (t - build) / (CUES.hook1 - build)))
+  const fast = showTitle || between(CUES.teams, CUES.end)
 
   return (
     <div className="absolute inset-0 overflow-hidden bg-black">
@@ -71,9 +78,10 @@ export function IntroScene({ startedAt, title, subtitle, teams, cues: CUES }: Pr
           <Stars />
           <motion.div
             className="synth-sun"
-            initial={{ y: 520, opacity: 0 }}
-            animate={t >= CUES.build ? { y: 0, opacity: 0.9 } : { y: 520, opacity: 0 }}
-            transition={{ duration: CUES.hook1 - CUES.build, ease: 'easeOut' }}
+            // x skal sættes her: motion overskriver den centrering, der står i CSS'en.
+            initial={{ x: '-50%', y: 520, opacity: 0 }}
+            animate={faceOff ? { y: 0, opacity: 0.15 } : t >= build ? { y: 0, opacity: 0.9 } : { y: 520, opacity: 0 }}
+            transition={{ duration: faceOff ? 0.3 : CUES.hook1 - build, ease: 'easeOut' }}
           />
           <motion.div
             className="synth-grid"
@@ -85,24 +93,24 @@ export function IntroScene({ startedAt, title, subtitle, teams, cues: CUES }: Pr
 
         {/* Spotlights under "Mine damer og herrer" */}
         {t < CUES.hook1 && <Spotlights />}
-        {(between(CUES.hook1, CUES.drop) || t >= CUES.w1) && <Lasers />}
+        {(showTitle || t >= CUES.w1) && <Lasers />}
 
         {/* Speaker-tekst */}
         <AnimatePresence>
           {between(CUES.ladies, CUES.starting) && (
             <Announcer key="ladies" text="Mine damer og herrer..." />
           )}
-          {between(CUES.starting, CUES.build) && <Announcer key="starting" text="nu starter..." />}
+          {between(CUES.starting, build) && <Announcer key="starting" text="nu starter..." />}
         </AnimatePresence>
 
         {/* Build: trommehvirvel-streger der bliver tættere */}
-        {between(CUES.build, CUES.hook1) && <BuildStrobe progress={buildProgress} />}
+        {between(build, CUES.hook1) && <BuildStrobe progress={buildProgress} />}
 
         {/* Hook: titlen */}
         <AnimatePresence>
           {showTitle && (
             <motion.div
-              key={t >= titleBack ? 'title-2' : 'title-1'}
+              key="title"
               className="absolute inset-x-[100px] top-[110px] flex flex-col items-center gap-8 text-center"
               initial={{ scale: 3.2, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
@@ -113,46 +121,6 @@ export function IntroScene({ startedAt, title, subtitle, teams, cues: CUES }: Pr
               <motion.div key={stabCount} initial={{ scale: 1.12 }} animate={{ scale: 1 }} transition={{ duration: 0.35 }}>
                 <TitleText title={title} />
               </motion.div>
-              <AnimatePresence>
-                {t >= titleBack + 0.4 && subtitle && (
-                  <motion.div
-                    className="font-retro text-[60px] font-bold italic neon-cyan"
-                    initial={{ opacity: 0, y: 40 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6 }}
-                  >
-                    {subtitle}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Aftenens hold */}
-        <AnimatePresence>
-          {between(CUES.hook2 + 1.5, CUES.drop) && teams.length > 0 && (
-            <motion.div
-              className="absolute inset-x-0 bottom-[80px] flex flex-col items-center gap-5"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0, y: 60, transition: { duration: 0.2 } }}
-            >
-              <div className="font-retro text-[30px] tracking-[0.5em] text-white/70">AFTENENS HOLD</div>
-              <div className="flex gap-8">
-                {teams.map((team, i) => (
-                  <motion.div
-                    key={team.id}
-                    className="rounded-2xl border-4 bg-black/70 px-10 py-4 font-retro text-[52px] font-black"
-                    style={{ borderColor: team.color, color: team.color, boxShadow: `0 0 40px ${team.color}` }}
-                    initial={{ opacity: 0, y: 120, rotate: i % 2 ? 8 : -8 }}
-                    animate={{ opacity: 1, y: 0, rotate: 0 }}
-                    transition={{ type: 'spring', stiffness: 160, damping: 13, delay: 0.3 + i * 0.4 }}
-                  >
-                    {team.name}
-                  </motion.div>
-                ))}
-              </div>
             </motion.div>
           )}
         </AnimatePresence>
@@ -160,7 +128,12 @@ export function IntroScene({ startedAt, title, subtitle, teams, cues: CUES }: Pr
         {/* Drop: "Hvem husker 2026 bedst?" ord for ord */}
         {inDrop && <DropWords t={t} at={[CUES.w1, CUES.w2, CUES.w3, CUES.w4]} />}
 
-        {t >= CUES.w3 && t < CUES.ready && <Burst key="burst" />}
+        {between(CUES.hook2, cut) && <Burst key="burst-hook" />}
+        {between(CUES.w3, CUES.ready) && <Burst key="burst-2026" />}
+
+        {/* Slutskærmen: holdene mod hinanden. Bliver stående, til hosten går videre. */}
+        {faceOff && <FaceOff teams={teams} title={<TitleText title={title} max={120} />} showTitle={t >= goEnd} />}
+        {t >= goEnd && <Burst key="burst-end" />}
 
         {/* "Er vi klar... 1 2 3 Go!" */}
         <AnimatePresence>
@@ -175,7 +148,7 @@ export function IntroScene({ startedAt, title, subtitle, teams, cues: CUES }: Pr
               <div className="font-retro text-[150px] font-black neon-cyan">ER VI KLAR?</div>
             </motion.div>
           )}
-          {between(CUES.c1, CUES.go) && (
+          {between(CUES.c1, Math.min(CUES.teams, CUES.go)) && (
             <motion.div
               key={`count-${countIndex}`}
               className="absolute inset-0 flex items-center justify-center bg-black/55"
@@ -189,16 +162,24 @@ export function IntroScene({ startedAt, title, subtitle, teams, cues: CUES }: Pr
               </div>
             </motion.div>
           )}
-          {between(CUES.go, CUES.end) && (
+          {between(CUES.go, goEnd) && (
             <motion.div
               key="go"
-              className="absolute inset-0 flex items-center justify-center"
-              initial={{ opacity: 0, scale: 0.3 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 3, transition: { duration: 0.4 } }}
-              transition={{ type: 'spring', stiffness: 260, damping: 12 }}
+              className="absolute inset-0 flex items-center justify-center bg-black/60"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0, transition: { duration: 0.25 } }}
+              transition={{ duration: 0.1 }}
             >
-              <div className="font-display text-[360px] neon-pink">GO!</div>
+              <motion.div
+                className="font-display text-[360px] neon-pink"
+                initial={{ scale: 0.3 }}
+                animate={{ scale: 1 }}
+                exit={{ scale: 3, transition: { duration: 0.25 } }}
+                transition={{ type: 'spring', stiffness: 260, damping: 12 }}
+              >
+                GO!
+              </motion.div>
             </motion.div>
           )}
         </AnimatePresence>
@@ -206,7 +187,7 @@ export function IntroScene({ startedAt, title, subtitle, teams, cues: CUES }: Pr
         <AnimatePresence>
           {t >= CUES.end && (
             <motion.div
-              className="absolute inset-x-0 bottom-[80px] text-center font-retro text-[64px] font-black tracking-[0.2em] text-neon-yellow"
+              className="absolute inset-x-0 bottom-[45px] text-center font-retro text-[56px] font-black tracking-[0.2em] text-neon-yellow"
               style={{ textShadow: '0 0 20px #ffe14d, 0 0 50px #ff8a3d' }}
               initial={{ opacity: 0, scale: 0.4 }}
               animate={done ? { opacity: [0.5, 1, 0.5], scale: 1 } : { opacity: 1, scale: 1 }}
@@ -322,12 +303,12 @@ function Spotlights() {
   )
 }
 
-function TitleText({ title }: { title: string }) {
+function TitleText({ title, max = 150 }: { title: string; max?: number }) {
   const perLine = Math.max(8, Math.ceil(title.length / (title.length > 14 ? 2 : 1)))
-  const size = Math.min(150, Math.floor(1700 / (perLine * 0.9)))
+  const size = Math.min(max, Math.floor(1700 / (perLine * 0.9)))
   return (
     <motion.h1
-      className="font-display leading-[1.1] neon-pink"
+      className="font-display leading-[1.1] text-balance neon-pink"
       style={{ fontSize: size }}
       animate={{ opacity: [1, 0.85, 1, 0.95, 1] }}
       transition={{ duration: 2.2, repeat: Infinity }}
