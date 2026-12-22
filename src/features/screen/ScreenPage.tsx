@@ -3,6 +3,7 @@ import { useParams } from 'react-router'
 import { useShow } from '../../core/store'
 import { INTRO_SRC } from './IntroScene'
 import { ScreenView } from './ScreenView'
+import { loadFx } from './sound'
 import { Stage } from './Stage'
 
 /** Deltagerskærmen. Viser KUN det, hosten har sendt live. Ingen knapper, ingen svar. */
@@ -14,6 +15,7 @@ export function ScreenPage() {
   useEffect(() => {
     const a = new Audio(INTRO_SRC)
     a.preload = 'auto'
+    void loadFx()
   }, [])
   const [started, setStarted] = useState(false)
 

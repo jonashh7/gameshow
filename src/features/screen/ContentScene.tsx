@@ -3,6 +3,7 @@ import type { LiveBoard, LiveContent, LiveGuess, LiveQuestion, LiveRoundIntro } 
 import type { Team } from '../../core/types'
 import { MediaView, SnippetLadder } from './MediaView'
 import { usePreview } from './preview'
+import { AboveScoreBar } from './ScoreBar'
 import { TeamBadge } from './Scenes'
 import { TimerView } from './TimerView'
 
@@ -22,10 +23,10 @@ export function ContentScene({ content, teams }: { content: LiveContent | null; 
           ) : (
             <RoundIntro key={`intro-${content.roundId}`} c={content} />
           ))}
-        {content?.kind === 'guess' && <GuessView key={`guess-${content.roundId}`} g={content} />}
-        {content?.kind === 'board' && <BoardView key={`board-${content.roundId}`} b={content} turn={turn} />}
-        {content?.kind === 'timer' && <TimerView key={`timer-${content.roundId}`} t={content} />}
-        {content?.kind === 'question' && <QuestionView key={`q-${content.questionId}`} q={content} turn={turn} />}
+        {content?.kind === 'guess' && <AboveScoreBar key={`guess-${content.roundId}`}><GuessView g={content} /></AboveScoreBar>}
+        {content?.kind === 'board' && <AboveScoreBar key={`board-${content.roundId}`}><BoardView b={content} turn={turn} /></AboveScoreBar>}
+        {content?.kind === 'timer' && <AboveScoreBar key={`timer-${content.roundId}`}><TimerView t={content} /></AboveScoreBar>}
+        {content?.kind === 'question' && <AboveScoreBar key={`q-${content.questionId}`}><QuestionView q={content} turn={turn} /></AboveScoreBar>}
       </AnimatePresence>
     </div>
   )

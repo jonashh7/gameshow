@@ -116,3 +116,35 @@ export const victory = () =>
       t += len
     }
   })
+
+// Lydene til svar og point er indspillet i introsangens toneart og tempo. De ligger i public/audio/fx/.
+
+export type Fx = 'rigtigt' | 'forkert' | 'minus' | 'afsloer'
+const FX: Fx[] = ['rigtigt', 'forkert', 'minus', 'afsloer']
+const buffers = new Map<Fx, AudioBuffer>()
+
+/** Hentes, når skærmen åbnes, så lydene er klar og virker, selv hvis nettet ryger. */
+export async function loadFx() {
+  try {
+    ctx ??= new AudioContext()
+    const c = ctx
+    await Promise.all(
+      FX.filter((name) => !buffers.has(name)).map(async (name) => {
+        const res = await fetch(`${import.meta.env.BASE_URL}audio/fx/${name}.mp3`)
+        if (res.ok) buffers.set(name, await c.decodeAudioData(await res.arrayBuffer()))
+      }),
+    )
+  } catch {
+    /* uden lyd virker resten stadig */
+  }
+}
+
+export function playFx(name: Fx) {
+  const buffer = buffers.get(name)
+  if (silent || !ctx || !buffer) return
+  void ctx.resume()
+  const src = ctx.createBufferSource()
+  src.buffer = buffer
+  src.connect(ctx.destination)
+  src.start()
+}

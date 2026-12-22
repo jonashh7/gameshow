@@ -188,6 +188,8 @@ export type LiveQuestion = {
   /** Holdet, der svarer nu, og holdet, der valgte feltet. */
   turn?: string | null
   opener?: string | null
+  /** Tæller op, hver gang hosten trykker "Forkert", så skærmen viser det røde kryds. */
+  wrong?: number
 }
 
 /** Kategoripladen. Indeholder kun kategorinavne, aldrig spørgsmål eller svar. */

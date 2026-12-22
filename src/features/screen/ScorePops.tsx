@@ -4,12 +4,12 @@ import { TeamBadge } from './Scenes'
 import { useScorePops } from './useScorePops'
 
 /** Viser "Hold X +2" nederst på skærmen. Pointtavlen viser selv point ved holdene, så dér er den skjult. */
-export function ScorePops({ teams, events, hidden }: { teams: Team[]; events: ScoreEvent[]; hidden: boolean }) {
+export function ScorePops({ teams, events, hidden, raised }: { teams: Team[]; events: ScoreEvent[]; hidden: boolean; raised: boolean }) {
   const visible = useScorePops(teams, events)
   if (hidden) return null
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-[60px] flex flex-col items-center gap-4">
+    <div className="pointer-events-none absolute inset-x-0 flex flex-col items-center gap-4" style={{ bottom: raised ? 140 : 60 }}>
       <AnimatePresence>
         {visible.map((p) => (
           <motion.div

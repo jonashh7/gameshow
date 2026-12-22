@@ -10,7 +10,7 @@ import { HistoryPanel } from './HistoryPanel'
 import { ScreenPanel } from './ScreenPanel'
 import { LoginForm } from './LoginForm'
 import { RoundsPanel } from './RoundsPanel'
-import { currentLiveQuestion, toggleTimer, mediaControl, nextStep, prevStep, revealAnswer, showQuestion } from './liveContent'
+import { currentLiveQuestion, toggleTimer, mediaControl, nextStep, prevStep, markWrong, revealAnswer, showQuestion } from './liveContent'
 import { usePrepared } from './prepared'
 import { useContent } from '../../core/contentStore'
 import { undoMutation } from './score'
@@ -111,7 +111,7 @@ function HostPanel({ showId }: { showId: string }) {
             </div>
             <p className="mt-4 text-center text-xs text-white/40">
               Genveje: L gå live (med intro) · I spil intro · R vis runde · S pointtavle · P pause/fortsæt · B sort skærm · Ctrl+Z fortryd · N send
-              forberedt spørgsmål · Mellemrum/→ næste trin (start/pause på timeren) · ← tilbage · A afslør svar · H lykkehjul · C chancehjul
+              forberedt spørgsmål · Mellemrum/→ næste trin (start/pause på timeren) · ← tilbage · A afslør svar · F forkert svar · H lykkehjul · C chancehjul
               (mellemrum = SPIN/STOP) · M afspil/pause
             </p>
           </details>
@@ -201,9 +201,9 @@ function useShortcuts() {
           if (spin && spin.stoppedAt === null) stopWheel()
           else spinWheel()
         }
-        if ([' ', 'arrowright', 'arrowleft', 'a', 'm', 'n'].includes(key)) return
+        if ([' ', 'arrowright', 'arrowleft', 'a', 'm', 'n', 'f'].includes(key)) return
       }
-      if (live.scene === 'winner' && [' ', 'arrowright', 'arrowleft', 'a', 'm', 'n'].includes(key)) return // afslutningen afbrydes ikke ved et uheld
+      if (live.scene === 'winner' && [' ', 'arrowright', 'arrowleft', 'a', 'm', 'n', 'f'].includes(key)) return // afslutningen afbrydes ikke ved et uheld
       if (key === 'r' && live.content) dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null } })
       if (key === ' ' || key === 'arrowright') {
         e.preventDefault()
@@ -213,6 +213,7 @@ function useShortcuts() {
       }
       if (key === 'arrowleft') prevStep()
       if (key === 'a') revealAnswer()
+      if (key === 'f' && !e.repeat) markWrong()
       if (key === 'm') {
         const cur = currentLiveQuestion()
         if (cur?.q.media && cur.q.media.kind !== 'image') mediaControl(cur.live.mediaPlaying ? 'pause' : 'play')
