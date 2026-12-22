@@ -81,10 +81,15 @@ export function goToStop(index: number) {
     if (!now.isLive || now.scene !== 'content' || now.content?.kind !== 'map' || now.content.startedAt !== startedAt) return
     if (stop.round) openRound(stop.round)
     else if (stop.art === 'chance') openWheel('chance')
+    else if (stop.art === 'winner') dispatch({ type: 'live.set', patch: { scene: 'winner', winnerAt: Date.now(), resumeScene: null } })
   }, TRAVEL_MS)
 }
 
-export const nextStop = () => goToStop(progressNow() + 1)
+/** Videre til næste felt fra tastaturet. Kåringen kræver knappen, så den ikke sker ved et uheld. */
+export function nextStop() {
+  const i = progressNow() + 1
+  if (routeNow()[i]?.art !== 'winner') goToStop(i)
+}
 
 const liveNow = () => useShow.getState().snapshot.live.content
 

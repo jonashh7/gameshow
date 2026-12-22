@@ -7,7 +7,7 @@ import { WHEEL_NAME } from '../../core/wheel'
 import { ConfirmDialog } from './ConfirmDialog'
 import { ScreenPreview } from './ScreenPreview'
 import { useContent } from '../../core/contentStore'
-import { introPatch, nextStop, routeNow, showMap } from './liveContent'
+import { goToStop, introPatch, nextStop, routeNow, showMap } from './liveContent'
 import { openWheel } from './wheelActions'
 
 const SCENE_LABEL: Record<Scene, string> = {
@@ -108,6 +108,7 @@ function NextStopButton() {
   useContent((s) => s.content) // tegnes igen, når runderne ændres
   const next = routeNow()[live.progress + 1]
   if (!live.isLive || !next) return null
+  if (next.art === 'winner') return <FinalStep index={live.progress + 1} />
   return (
     <button className="btn tone c-pink solid min-h-14 text-base" onClick={nextStop} title="Genvej: mellemrum på spillepladen">
       <Play size={20} /> Næste: {next.round?.title ?? next.title}
@@ -154,42 +155,70 @@ function MusicControl() {
   )
 }
 
-/** Afslutningen. Pop-uppen viser stillingen, så hosten kan tjekke point, før vinderen afsløres. */
+/** Afslutningen: holdene rykker frem til pokalen, og vinderen kåres. */
 function WinnerButton() {
-  const { teams, events, live } = useShow((s) => s.snapshot)
+  const { teams, live } = useShow((s) => s.snapshot)
   const dispatch = useShow((s) => s.dispatch)
   const [open, setOpen] = useState(false)
-  const rows = standings(teams, events)
-  const winners = rows.filter((r) => r.rank === 1)
   return (
     <>
-      <ExtraButton icon={Crown} label="Kår vinder" color="c-orange" on={live.scene === 'winner'} disabled={rows.length === 0} onClick={() => setOpen(true)} />
+      <ExtraButton icon={Crown} label="Kår vinder" color="c-orange" on={live.scene === 'winner'} disabled={teams.length === 0} onClick={() => setOpen(true)} />
       {open && (
-        <ConfirmDialog
-          title="Klar til at kåre vinderen?"
-          confirmLabel="Ja, kør!"
+        <WinnerDialog
           onCancel={() => setOpen(false)}
           onConfirm={() => {
             dispatch({ type: 'live.set', patch: { scene: 'winner', winnerAt: Date.now(), resumeScene: null } })
             setOpen(false)
           }}
-        >
-          <ul className="flex flex-col gap-1">
-            {rows.map((r) => (
-              <li key={r.team.id} className="flex justify-between gap-3">
-                <span className="min-w-0 truncate">
-                  {r.rank}. {r.team.name}
-                </span>
-                <b className="shrink-0">{r.score} point</b>
-              </li>
-            ))}
-          </ul>
-          <p className="text-sm text-white/60">
-            {winners.length > 1 ? 'Det står lige. Skærmen viser uafgjort, så stil et ekstra spørgsmål først, hvis I vil have én vinder.' : 'Tjek, at alle point er givet. Vinderen bliver afsløret på skærmen.'}
-          </p>
-        </ConfirmDialog>
+        />
       )}
     </>
+  )
+}
+
+/** Sidste "Næste"-knap: pladen rykker til Vinderen, og derefter starter kåringen. */
+function FinalStep({ index }: { index: number }) {
+  const teams = useShow((s) => s.snapshot.teams)
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button className="btn tone c-orange solid min-h-14 text-base" disabled={teams.length === 0} onClick={() => setOpen(true)}>
+        <Crown size={20} /> Næste: Kår vinderen
+      </button>
+      {open && (
+        <WinnerDialog
+          onCancel={() => setOpen(false)}
+          onConfirm={() => {
+            goToStop(index)
+            setOpen(false)
+          }}
+        />
+      )}
+    </>
+  )
+}
+
+/** Pop-uppen viser stillingen, så hosten kan tjekke point, før vinderen afsløres. */
+function WinnerDialog({ onCancel, onConfirm }: { onCancel: () => void; onConfirm: () => void }) {
+  const { teams, events } = useShow((s) => s.snapshot)
+  const rows = standings(teams, events)
+  const winners = rows.filter((r) => r.rank === 1)
+  return (
+    <ConfirmDialog title="Klar til at kåre vinderen?" confirmLabel="Ja, kør!" onCancel={onCancel} onConfirm={onConfirm}>
+      <ul className="flex flex-col gap-1">
+        {rows.map((r) => (
+          <li key={r.team.id} className="flex justify-between gap-3">
+            <span className="min-w-0 truncate">
+              {r.rank}. {r.team.name}
+            </span>
+            <b className="shrink-0">{r.score} point</b>
+          </li>
+        ))}
+      </ul>
+      <p className="text-sm text-white/60">
+        {winners.length > 1 ? 'Det står lige. Skærmen viser uafgjort, så stil et ekstra spørgsmål først, hvis I vil have én vinder.' : 'Tjek, at alle point er givet. Vinderen bliver afsløret på skærmen.'}
+      </p>
+    </ConfirmDialog>
   )
 }
 
