@@ -1,4 +1,4 @@
-import { Camera, Check, ImagePlus, Plus, X } from 'lucide-react'
+import { Camera, Check, FlipHorizontal2, ImagePlus, Plus, RotateCw, X } from 'lucide-react'
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useParams } from 'react-router'
 import { newId, TEAM_COLORS } from '../../core/ids'
@@ -7,7 +7,7 @@ import { supabase } from '../../core/supabase'
 import { joinTeam } from '../../core/sync/remote'
 import { canSignUp, MAX_TEAMS, type Team } from '../../core/types'
 import { TeamBadge } from '../screen/Scenes'
-import { toTeamPhoto } from './photo'
+import { toTeamPhoto, turnPhoto } from './photo'
 
 const NAME_MAX = 24
 const mineKey = (showId: string) => `gameshow:${showId}:mit-hold`
@@ -103,13 +103,13 @@ function JoinForm({ showId, teams, onJoined }: { showId: string; teams: Team[]; 
   const color = picked && !taken.includes(picked) ? picked : null
   const glow = color ?? '#ffffff'
 
-  const pickPhoto = async (e: ChangeEvent<HTMLInputElement>) => {
+  const pickPhoto = async (e: ChangeEvent<HTMLInputElement>, mirror: boolean) => {
     const file = e.target.files?.[0]
     e.target.value = '' // så samme billede kan vælges igen
     if (!file) return
     setError(null)
     try {
-      setPhoto(await toTeamPhoto(file))
+      setPhoto(await toTeamPhoto(file, { mirror }))
     } catch {
       setError('Billedet kunne ikke læses. Prøv et andet.')
     }
@@ -197,14 +197,24 @@ function JoinForm({ showId, teams, onJoined }: { showId: string; teams: Team[]; 
             </button>
           </div>
         )}
+        {photo && (
+          <div className="flex justify-center gap-3">
+            <button type="button" className="btn tone c-slate" onClick={async () => setPhoto(await turnPhoto(photo, { mirror: true }))}>
+              <FlipHorizontal2 size={18} /> Spejlvend
+            </button>
+            <button type="button" className="btn tone c-slate" onClick={async () => setPhoto(await turnPhoto(photo, { rotate: true }))}>
+              <RotateCw size={18} /> Drej
+            </button>
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <label className="btn tone c-cyan cursor-pointer">
             <Camera size={20} /> Tag billede
-            <input type="file" accept="image/*" capture="user" className="sr-only" onChange={pickPhoto} />
+            <input type="file" accept="image/*" capture="user" className="sr-only" onChange={(e) => void pickPhoto(e, true)} />
           </label>
           <label className="btn tone c-purple cursor-pointer">
             <ImagePlus size={20} /> Upload
-            <input type="file" accept="image/*" className="sr-only" onChange={pickPhoto} />
+            <input type="file" accept="image/*" className="sr-only" onChange={(e) => void pickPhoto(e, false)} />
           </label>
         </div>
       </div>
