@@ -34,7 +34,7 @@ export function ContentScene({ content, teams }: { content: LiveContent | null; 
           (content.startedAt !== undefined && content.surprise?.place === content.at && !preview ? (
             <WheelIntro key={`map-${content.startedAt}`} map={content} startedAt={content.startedAt} teams={teams} />
           ) : (
-            <MapScene key={`map-${content.startedAt ?? content.at ?? 'loop'}`} map={content} teams={teams} />
+            <MapScene key="map" map={content} teams={teams} />
           ))}
         {content?.kind === 'guess' && <AboveScoreBar key={`guess-${content.roundId}`}><GuessView g={content} /></AboveScoreBar>}
         {content?.kind === 'board' && <AboveScoreBar key={`board-${content.roundId}`}><BoardView b={content} turn={turn} /></AboveScoreBar>}

@@ -54,10 +54,10 @@ export const openRound = (round: Round) => (guessHint(round) ? showGuess(round) 
 const progressNow = () => useShow.getState().snapshot.live.progress
 
 /** Spillepladen, hvor hosten kan forklare reglerne og vise, hvor langt man er. */
-export function showMap() {
-  const at = progressNow()
-  dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null, content: publishMap(roundsNow(), at < 0 ? {} : { at }) } })
-}
+export const showMap = () => dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null, content: mapAt(progressNow()) } })
+
+/** Pladen i ro med holdene på feltet. */
+export const mapAt = (at: number) => publishMap(roundsNow(), at < 0 ? {} : { at })
 
 /** Starter introen. Spillepladen lægges klar, så skærmen viser den, når introen er færdig. */
 export const introPatch = () => ({ scene: 'intro' as const, introStartedAt: Date.now(), resumeScene: null, content: publishMap(roundsNow()) })
