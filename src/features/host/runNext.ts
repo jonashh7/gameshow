@@ -1,7 +1,7 @@
 import { useShow } from '../../core/store'
 import type { NextRun } from '../../core/nextAction'
 import {
-  goToStep, goToStop, introPatch, mediaControl, openStop, revealAnswer, showBoard, showMap, showQuestion, showRoundIntro, showTimer, toggleTimer,
+  goToStep, goToStop, introPatch, mediaControl, openStop, revealAnswer, showBoard, showMap, showQuestion, showRoundIntro, showTimer, setTurn, toggleTimer,
 } from './liveContent'
 import { usePrepared } from './prepared'
 import { closeWheel, pickWheelTeam, spinWheel, stopWheel } from './wheelActions'
@@ -57,6 +57,8 @@ export function runNext(run: NextRun) {
       return toggleTimer()
     case 'wheel-team':
       return pickWheelTeam(run.teamId)
+    case 'task-team':
+      return setTurn(run.round, run.teamId)
     case 'spin':
       return spinWheel()
     case 'stop':

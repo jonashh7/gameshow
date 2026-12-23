@@ -33,7 +33,7 @@ export function ContentScene({ content, teams }: { content: LiveContent | null; 
         {content?.kind === 'guess' && <AboveScoreBar key={`guess-${content.roundId}`}><GuessView g={content} /></AboveScoreBar>}
         {content?.kind === 'board' && <AboveScoreBar key={`board-${content.roundId}`}><BoardView b={content} turn={turn} /></AboveScoreBar>}
         {content?.kind === 'timer' && <AboveScoreBar key={`timer-${content.roundId}`}><TimerView t={content} team={teams.find((t) => t.id === content.teamId) ?? null} /></AboveScoreBar>}
-        {content?.kind === 'question' && <AboveScoreBar key={`q-${content.questionId}`}><QuestionView q={content} turn={turn} /></AboveScoreBar>}
+        {content?.kind === 'question' && <AboveScoreBar key={`q-${content.questionId}`}>{content.task ? <TaskView q={content} teams={teams} /> : <QuestionView q={content} turn={turn} />}</AboveScoreBar>}
       </AnimatePresence>
     </div>
   )
@@ -263,6 +263,49 @@ function BoardView({ b, turn }: { b: LiveBoard; turn: Team | null }) {
             </motion.div>
           )
         })}
+      </div>
+    </motion.div>
+  )
+}
+
+/** Opgave uden svar: alle hold ses, og det hold, der er på, lyser op. */
+function TaskView({ q, teams }: { q: LiveQuestion; teams: Team[] }) {
+  const order = [...teams].sort((a, b) => a.sort - b.sort)
+  const size = Math.min(300, Math.floor(1100 / Math.max(order.length, 1)))
+  return (
+    <motion.div
+      className="absolute inset-0 flex flex-col items-center justify-between px-[90px] pt-[50px] pb-[50px] text-center"
+      initial={{ opacity: 0, x: 120 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: -120 }}
+      transition={{ type: 'spring', stiffness: 110, damping: 20 }}
+    >
+      <div className="font-retro text-[34px] font-bold neon-cyan">{q.roundTitle}</div>
+      <h1 className="max-w-[1650px] font-retro leading-tight font-black neon-pink" style={{ fontSize: q.prompt.length > 45 ? 64 : 84 }}>
+        {q.prompt}
+      </h1>
+      <div className="flex w-full items-center justify-center gap-[70px]">
+        {order.map((t) => {
+          const on = t.id === q.turn
+          return (
+            <motion.div
+              key={t.id}
+              className="flex min-w-0 flex-col items-center gap-5 rounded-[40px] border-4 bg-black/70 p-8"
+              style={{ borderColor: t.color, boxShadow: on ? `0 0 110px ${t.color}` : `0 0 25px ${t.color}55`, maxWidth: Math.floor(1500 / order.length) }}
+              initial={false}
+              animate={{ scale: on ? 1.08 : q.turn ? 0.88 : 1, opacity: on || !q.turn ? 1 : 0.4 }}
+              transition={{ type: 'spring', stiffness: 170, damping: 14 }}
+            >
+              <TeamBadge team={t} size={size} />
+              <span className="max-w-full truncate font-retro text-[52px] leading-tight font-black" style={{ color: t.color }}>
+                {t.name}
+              </span>
+            </motion.div>
+          )
+        })}
+      </div>
+      <div className="rounded-full border-4 border-neon-yellow bg-black/80 px-14 py-3 font-retro text-[44px] font-black text-neon-yellow">
+        BEDSTE HOLD FÅR {q.points} POINT
       </div>
     </motion.div>
   )

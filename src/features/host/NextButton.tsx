@@ -29,7 +29,7 @@ function iconOf({ run, color }: NextAction): LucideIcon {
     case 'play': case 'resume': case 'open': return Play
     case 'spin': return RotateCw
     case 'stop': return Hand
-    case 'wheel-team': return Users
+    case 'wheel-team': case 'task-team': return Users
     case 'closeWheel': return FerrisWheel
     default: return ChevronRight
   }

@@ -143,6 +143,9 @@ export function snippetsOf(q: Question): Snippet[] {
 /** Hvilket udsnit hører til dette trin? */
 export const snippetIndex = (q: Question, step: number) => Math.min(step, snippetsOf(q).length - 1)
 
+/** En opgave uden svar, f.eks. lydkonkurrencen: holdene er på efter tur, og hosten giver point til det bedste. */
+export const isTask = (q: Question) => !!q.prompt.trim() && !q.answer.trim() && !q.media && q.clues.length === 0
+
 /** Antal trin mellem "vis spørgsmål" og "afslør svar". */
 export const ZOOM_STEPS_WITHOUT_CLUES = 3
 export function revealSteps(q: Question): number {
@@ -188,6 +191,8 @@ export type LiveQuestion = {
   /** Holdet, der svarer nu, og holdet, der valgte feltet. */
   turn?: string | null
   opener?: string | null
+  /** Opgave uden svar: `turn` er holdet, der er på (null = ingen endnu). */
+  task?: boolean
   /** Tæller op, hver gang hosten trykker "Forkert", så skærmen viser det røde kryds. */
   wrong?: number
 }
@@ -311,6 +316,7 @@ export function publishQuestion(
     points: snippets[snippet]?.points ?? pointsFor(q, r),
     step,
     ...(snippets.length > 0 && { snippet }),
+    ...(r.kind !== 'board' && isTask(q) && { task: true, turn: opts.turn ?? null }),
     ...(r.kind === 'board' && { category: q.category, used: opts.used ?? [], turn: opts.turn ?? null, opener: opts.opener ?? null }),
   }
 }

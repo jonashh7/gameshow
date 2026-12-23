@@ -1,4 +1,4 @@
-import { boardQuestions, introVideo, nextTeam, revealSteps, snippetLabel, snippetsOf, timerLeft, turnsPerTeam, usedTiles, type Content, type LiveContent, type LiveQuestion, type LiveTimer, type Question, type Round } from './content'
+import { boardQuestions, introVideo, isTask, nextTeam, revealSteps, snippetLabel, snippetsOf, timerLeft, turnsPerTeam, usedTiles, type Content, type LiveContent, type LiveQuestion, type LiveTimer, type Question, type Round } from './content'
 import { route } from './map'
 import { INTRO_SECONDS, VIDEO_SECONDS } from './music'
 import type { LiveState, Snapshot, Team } from './types'
@@ -23,6 +23,8 @@ export type NextRun =
   | { do: 'question'; round: Round; question: Question }
   | { do: 'step'; step: number }
   | { do: 'wheel-team'; teamId: string }
+  /** Opgave uden svar: næste hold er på. */
+  | { do: 'task-team'; round: Round; teamId: string }
 
 export type NextColor = 'red' | 'pink' | 'purple' | 'cyan' | 'blue' | 'green' | 'yellow' | 'orange' | 'slate'
 
@@ -157,6 +159,7 @@ function startRound(input: NextInput, round: Round): NextAction {
   if (round.kind === 'board') return { label: 'Vis kategoripladen', color: 'cyan', run: { do: 'board', round } }
   if (round.kind === 'timer') return { label: 'Vis uret', color: 'cyan', run: { do: 'timer-ready', round, turn: 1 } }
   const first = questionsIn(input, round)[0]
+  if (first && isTask(first)) return { label: 'Vis opgaven', hint: first.prompt, color: 'pink', run: { do: 'question', round, question: first } }
   return first ? { label: 'Første spørgsmål', color: 'pink', run: { do: 'question', round, question: first } } : afterRound(input, round.id)
 }
 
@@ -166,6 +169,15 @@ function onQuestion(input: NextInput, lq: LiveQuestion): NextAction {
   const i = qs.findIndex((q) => q.id === lq.questionId)
   if (!round || i < 0) return afterRound(input, lq.roundId)
   const q = qs[i]
+
+  if (lq.task) {
+    const teams = sortedTeams(input.snapshot.teams)
+    const team = teams[teams.findIndex((t) => t.id === lq.turn) + 1]
+    if (team) return { label: `${lq.turn ? 'Næste hold' : 'Første hold'}: ${team.name}`, color: 'cyan', run: { do: 'task-team', round, teamId: team.id } }
+    const next = qs[i + 1]
+    const hint = 'Giv først point til det bedste hold'
+    return next ? { label: i === 0 ? 'Første spørgsmål' : 'Næste spørgsmål', hint, color: 'pink', run: { do: 'question', round, question: next } } : { ...afterRound(input, round.id), hint }
+  }
 
   if (lq.answer !== null) {
     const done = { hint: 'Husk at give point' }

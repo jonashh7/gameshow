@@ -1,7 +1,7 @@
 import { X, Lightbulb, Check, ChevronLeft, ChevronRight, Clapperboard, Eye, EyeOff, LayoutGrid, Pause, Play, RotateCcw, Send, Timer } from 'lucide-react'
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { Link } from 'react-router'
-import { boardQuestions, boardTurn, configUsed, guessHint, introVideo, nextTeam, pointsFor, revealSteps, snippetLabel, snippetsOf, roundTimerMs, turnsPerTeam, usedTiles, type Question, type Round } from '../../core/content'
+import { boardQuestions, boardTurn, configUsed, guessHint, introVideo, isTask, nextTeam, pointsFor, revealSteps, snippetLabel, snippetsOf, roundTimerMs, turnsPerTeam, usedTiles, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { useShow } from '../../core/store'
 import { formatTimer, useTimerLeft } from '../../core/useTimerLeft'
@@ -305,7 +305,7 @@ function PreparedCard({ round, q, index }: { round: Round; q: Question; index: n
   return (
     <div ref={ref} className="rounded-xl border border-neon-purple/50 bg-neon-purple/10 p-3">
       <div className="mb-1 text-xs font-semibold tracking-widest text-white/50 uppercase">
-        {isBoard ? `Valgt felt · ${q.category || index + 1}` : `Klar · spørgsmål ${index + 1}`}
+        {isBoard ? `Valgt felt · ${q.category || index + 1}` : isTask(q) ? 'Klar · opgave' : `Klar · spørgsmål ${index + 1}`}
       </div>
       <QuestionDetails round={round} q={q} compact />
       <button className={`btn tone c-pink mt-3 w-full text-lg ${busy ? '' : 'solid'}`} disabled={!isLive} onClick={() => showQuestion(round, q)} title="Genvej: N">
@@ -342,15 +342,15 @@ function LiveQuestionCard() {
     <div className="rounded-xl border border-red-500/60 bg-red-500/10 p-3">
       <div className="mb-1 flex items-center justify-between text-xs font-semibold tracking-widest text-white/50 uppercase">
         <span>
-          På skærmen · {isBoard ? lq.category || 'felt' : `spørgsmål ${lq.number}/${lq.total}`}
+          På skærmen · {isBoard ? lq.category || 'felt' : lq.task ? 'opgave' : `spørgsmål ${lq.number}/${lq.total}`}
           {steps > 0 && ` · trin ${lq.step}/${steps}`}
         </span>
       </div>
       <ShowAgain />
       <QuestionDetails round={r} q={q} step={lq.step} points={lq.points} />
-      {isBoard && (
+      {(isBoard || lq.task) && (
         <div className="mt-3">
-          <TurnPicker label="Hvem svarer?" active={lq.turn ?? null} onPick={(id) => setTurn(r, id)} />
+          <TurnPicker label={lq.task ? 'Hvem er på?' : 'Hvem svarer?'} active={lq.turn ?? null} onPick={(id) => setTurn(r, id)} />
         </div>
       )}
       {snippets.length > 0 && !answered && (
@@ -366,7 +366,7 @@ function LiveQuestionCard() {
           </div>
         </div>
       )}
-      {!answered && (
+      {!answered && !lq.task && (
         <div className="mt-3 flex flex-wrap gap-2">
           {lq.step > 0 && (
             <button className="btn tone c-slate flex-1" onClick={prevStep} title="Genvej: ←">
@@ -425,8 +425,8 @@ function QuestionDetails({ round, q, step, points, compact }: { round: Round; q:
         </ol>
       )}
       <div className="flex items-baseline gap-3 rounded-lg bg-green-500/15 px-3 py-2">
-        <span className="text-xs font-bold tracking-widest text-green-300 uppercase">Svar</span>
-        <span className={`min-w-0 flex-1 font-extrabold text-green-200 ${compact ? '' : 'text-xl'}`}>{q.answer || '—'}</span>
+        <span className="text-xs font-bold tracking-widest text-green-300 uppercase">{isTask(q) ? 'Opgave' : 'Svar'}</span>
+        <span className={`min-w-0 flex-1 font-extrabold text-green-200 ${compact ? '' : 'text-xl'}`}>{isTask(q) ? 'Bedste hold får point' : q.answer || '—'}</span>
         <span className="shrink-0 text-sm text-white/50">{points ?? (snippetsOf(q).length ? snippetsOf(q).map((s) => s.points).join('/') : pointsFor(q, round))} point</span>
       </div>
       {q.notes && (

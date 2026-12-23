@@ -26,6 +26,7 @@ export function musicLevel(live: LiveState, now: number): { level: number; reche
     const c = live.content
     if (c.kind === 'round-intro' && c.video) return after(c.startedAt, VIDEO_SECONDS[c.video] ?? 0)
     // Spørgsmål med lyd eller video: helt stille, også mellem afspilningerne.
+    if (c.kind === 'question' && c.task && c.turn) return level(0) // holdets egen lyd skal kunne høres
     if (c.kind === 'question' && c.media && c.media.kind !== 'image') return level(0)
     if (c.kind === 'timer') return level(0.4)
   }

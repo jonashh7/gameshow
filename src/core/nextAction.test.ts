@@ -36,6 +36,15 @@ describe('Næste-knappen', () => {
     expect(next({ content: ask('a', 1, true) }).run).toMatchObject({ do: 'question', question: { id: 'b' } })
     expect(next({ content: ask('b', 0, true) }).label).toBe('Næste runde: plade')
   })
+  it('giver alle hold en tur i en opgave uden svar og går så til første spørgsmål', () => {
+    const [quiz, ...rest] = content.rounds
+    const task = question('lyd', 'quiz', -1, { answer: '' })
+    const withTask = { rounds: [quiz, ...rest], questions: [task, ...content.questions] }
+    const at = (turn: string | null) => next({ content: publishQuestion(task, quiz, { number: 0, total: 2, step: 0, answered: false, turn }) }, { content: withTask })
+    expect(at(null).run).toMatchObject({ do: 'task-team', teamId: 'Rød' })
+    expect(at('Rød').run).toMatchObject({ do: 'task-team', teamId: 'Blå' })
+    expect(at('Blå')).toMatchObject({ label: 'Første spørgsmål', run: { do: 'question', question: { id: 'a' } } })
+  })
   it('spiller sangens udsnit ét ad gangen', () => {
     expect(next({ content: ask('sang', 0, false) }).run).toEqual({ do: 'step', step: 0 })
     expect(next({ content: ask('sang', 0, false, { mediaPlaying: true, mediaNonce: 1 }) }).run).toEqual({ do: 'step', step: 1 })

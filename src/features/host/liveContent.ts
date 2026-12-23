@@ -1,4 +1,4 @@
-import { boardTurn, roundTimerMs, timerLeft, configUsed, introVideo, guessHint, publishGuess, nextTeam, publishBoard, publishQuestion, snippetsOf, usedTiles, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
+import { boardTurn, isTask, roundTimerMs, timerLeft, configUsed, introVideo, guessHint, publishGuess, nextTeam, publishBoard, publishQuestion, snippetsOf, usedTiles, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { publishMap, route } from '../../core/map'
 import { TRAVEL_MS } from '../../core/nextAction'
@@ -130,7 +130,7 @@ export function setTurn(round: Round, teamId: string) {
   const live = liveNow()
   const here = live?.roundId === round.id && (live.kind === 'board' || live.kind === 'question') ? live : null
   if (here) dispatch({ type: 'live.set', patch: { content: { ...here, turn: teamId } } })
-  if (here?.kind !== 'question') saveBoard(round, { turn: teamId })
+  if (round.kind === 'board' && here?.kind !== 'question') saveBoard(round, { turn: teamId })
 }
 
 /** Ret et felt manuelt, f.eks. hvis det blev åbnet ved en fejl. */
@@ -151,12 +151,13 @@ export function clearUsedTiles() {
 
 export function showQuestion(round: Round, q: Question) {
   const qs = questionsOf(useContent.getState().content, round.id)
+  const numbered = qs.filter((x) => !isTask(x)) // opgaver tæller ikke med som spørgsmål
   const isBoard = round.kind === 'board'
   const used = isBoard ? [...new Set([...usedTiles(round, liveNow()), q.id])] : undefined
   const opener = isBoard ? boardTurn(round, liveNow(), teamIds()) : null
   const live = publishQuestion(q, round, {
-    number: qs.findIndex((x) => x.id === q.id) + 1,
-    total: qs.length,
+    number: numbered.findIndex((x) => x.id === q.id) + 1,
+    total: numbered.length,
     step: 0,
     answered: false,
     used,
@@ -164,7 +165,7 @@ export function showQuestion(round: Round, q: Question) {
     opener,
   })
   dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null, defaultPoints: live.points, content: live } })
-  bindDoubleUp(q.id)
+  if (!live.task) bindDoubleUp(q.id) // Dobbelt op gemmes til et rigtigt spørgsmål
   if (used) {
     saveBoard(round, { used, turn: nextTeam(teamIds(), opener) })
     usePrepared.getState().select(round.id, null) // holdet vælger selv det næste felt
@@ -220,7 +221,7 @@ export function prevStep() {
 
 export function revealAnswer() {
   const cur = currentLiveQuestion()
-  if (!cur || cur.live.answer !== null) return
+  if (!cur || cur.live.answer !== null || cur.live.task) return
   // Er sangen spillet i udsnit, får gæsterne hele sangen sammen med svaret.
   republish({ answered: true, ...(snippetsOf(cur.q).length > 0 && { mediaPlaying: true, mediaNonce: cur.live.mediaNonce + 1 }) })
 }
@@ -228,7 +229,7 @@ export function revealAnswer() {
 /** Et hold svarede forkert: rødt kryds og lyd på skærmen. Point og spørgsmål røres ikke. */
 export function markWrong() {
   const cur = currentLiveQuestion()
-  if (!cur || cur.live.answer !== null || useShow.getState().snapshot.live.scene !== 'content') return
+  if (!cur || cur.live.answer !== null || cur.live.task || useShow.getState().snapshot.live.scene !== 'content') return
   dispatch({ type: 'live.set', patch: { content: { ...cur.live, wrong: (cur.live.wrong ?? 0) + 1 } } })
 }
 
