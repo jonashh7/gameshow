@@ -1,7 +1,7 @@
-"""Gør rundernes jingler færdige: optakt, effekter og slutning lægges på de rå sange, og de får samme lydstyrke.
-Kør: python3 scripts/make-jingles.py <mappe med var-det.flac, fri-kategori.flac, kort-sagt.flac og aftraekker.flac>
-Kræver numpy og ffmpeg. De rå sange er lavet med ACE-Step 1.5 (MIT-licens) og ligger i projektets filer under jingler/raa.
-Ændres tiderne her, skal CUE i src/features/screen/roundIntros/ og VIDEO_SECONDS i src/core/music.ts følge med."""
+"""Klipper rundernes jingler til: to takter optakt, det store slag, hvor navnet kommer, to takter mere og et slutslag.
+Kør: python3 scripts/make-jingles.py <mappe med den rå musik>
+Kræver numpy og ffmpeg. Den rå musik er lavet med ACE-Step 1.5 (MIT-licens) og ligger i projektets filer under jingler/raa-musik.
+Alle fire følger samme takt som BEAT, NAME og END i src/features/screen/roundIntros/stage.ts."""
 import re
 import subprocess
 import sys
@@ -10,8 +10,19 @@ from pathlib import Path
 import numpy as np
 
 SR = 44100
-rng = np.random.default_rng(2026)
+BPM = 143.5
+BEAT = 60 / BPM
+NAME, END, TOTAL = 8 * BEAT, 16 * BEAT, 16 * BEAT + 1.8
 OUT = Path('public/audio/runder')
+rng = np.random.default_rng(2026)
+
+# navn: (tempo i den rå musik, hvor udsnittet begynder, om musikken selv bygger op til slaget, forstærkning efter slaget)
+SONGS = {
+    'var-det': (140, 0.0, False, 1),
+    'fri-kategori': (144, 3.34, True, 1),
+    'kort-sagt': (140, 0.0, False, 1),
+    'aftraekker': (140, 3.43, True, 1.7),
+}
 
 
 def tt(s):
@@ -19,8 +30,8 @@ def tt(s):
 
 
 def band(sig, low, high):
-    f = np.fft.rfftfreq(len(sig), 1 / SR)
-    return np.fft.irfft(np.fft.rfft(sig) / (1 + (low / np.maximum(f, 1)) ** 4) / (1 + (f / high) ** 4), len(sig))
+    f = np.fft.rfftfreq(sig.shape[-1], 1 / SR)
+    return np.fft.irfft(np.fft.rfft(sig) / (1 + (low / np.maximum(f, 1)) ** 4) / (1 + (f / high) ** 4), sig.shape[-1])
 
 
 def noise(s, low, high):
@@ -29,97 +40,66 @@ def noise(s, low, high):
 
 
 def riser(s):
-    t = tt(s)
-    k = t / s
-    tone = sum(np.sign(np.sin(2 * np.pi * np.cumsum(146.8 * m * 2 ** (k * 1.0)) / SR)) for m in (1, 1.006, 1.5))
-    return k**2 * (0.5 * noise(s, 1500, 9000) + 0.1 * band(tone, 200, 3500))
+    k = tt(s) / s
+    return k**2.5 * noise(s, 1500, 10000)
 
 
 def boom():
-    t = tt(1.4)
-    return np.sin(2 * np.pi * np.cumsum(38 + 120 * np.exp(-t / 0.05)) / SR) * np.exp(-t / 0.35) + 0.4 * noise(1.4, 80, 5000) * np.exp(-t / 0.12)
+    t = tt(1.6)
+    return np.sin(2 * np.pi * np.cumsum(37 + 120 * np.exp(-t / 0.05)) / SR) * np.exp(-t / 0.4) + 0.35 * noise(1.6, 80, 6000) * np.exp(-t / 0.1)
 
 
-def stab(s, notes=(38, 50, 57, 62, 65, 69)):
-    """Synth-stød i d-mol."""
+def stab(s, notes=(38, 50, 57, 62, 65, 69, 74)):
+    """Synth-stød i d-mol, fælles slutning for alle runder."""
     t = tt(s)
-    out = np.zeros(len(t))
+    out = np.zeros((2, len(t)))
     for n in notes:
         f = 440 * 2 ** ((n - 69) / 12)
-        for d in (0.997, 1.003):
-            out += sum(np.sin(2 * np.pi * f * d * k * t) / k for k in range(1, 14) if f * k < 7000)
-    snare = noise(s, 700, 8000) * np.exp(-t / 0.07)
-    return (out / 14) * np.exp(-t / (s / 3)) * np.minimum(1, t / 0.004) + 0.5 * snare
+        for ch, d in ((0, 0.996), (0, 1.002), (1, 0.998), (1, 1.004)):
+            out[ch] += sum(np.sin(2 * np.pi * f * d * k * t + n * k) / k for k in range(1, 16) if f * k < 8000)
+    return out / 12 * np.exp(-t / (s / 3.5)) * np.minimum(1, t / 0.004)
 
 
-def snip():
-    out = np.zeros(int(0.35 * SR))
-    for at, f in ((0, 3200), (0.11, 4600)):
-        t = tt(0.2)
-        s = noise(0.2, 2500, 14000) * np.exp(-t / 0.018) + 0.4 * np.sin(2 * np.pi * f * t) * np.exp(-t / 0.05)
-        i = int(at * SR)
-        out[i : i + len(s)] += s
-    return out
+def put(mix, sound, at, gain):
+    i = round(at * SR)
+    s = np.atleast_2d(sound)[:, : mix.shape[1] - i]
+    mix[:, i : i + s.shape[1]] += s * gain
 
 
-def pop():
-    """Prop, der springer, og skum."""
-    t = tt(0.9)
-    cork = np.sin(2 * np.pi * np.cumsum(420 + 900 * np.exp(-t / 0.012)) / SR) * np.exp(-t / 0.035)
-    return cork + 0.7 * noise(0.9, 300, 6000) * np.exp(-t / 0.02) + 0.13 * noise(0.9, 4000, 14000) * np.exp(-t / 0.3)
-
-
-def horn(f, s):
-    """Dyt!"""
-    t = tt(s)
-    h = sum(np.sign(np.sin(2 * np.pi * f * m * t)) for m in (1, 1.26))
-    return band(h, 250, 3200) / 2 * np.minimum(1, t / 0.01) * np.minimum(1, (s - t) / 0.03)
-
-
-def wind(s):
-    t = tt(s)
-    return noise(s, 200, 900) * (0.6 + 0.4 * np.sin(2 * np.pi * 0.7 * t)) * np.minimum(1, t / 0.3) * np.clip((s - t) / 0.8, 0, 1)
-
-
-# navn: (stilhed før sangen, samlet længde, hvor sangen toner ud, [(tid, lyd, styrke)]). Tiderne er i den færdige fil.
-JINGLES = {
-    'var-det': (1.0, 11.0, 9.6, [(0, riser(1.0), 0.5), (4.1, riser(1.0), 0.45), (5.1, boom(), 0.7), (8.45, boom(), 0.5)]),
-    'fri-kategori': (0.8, 12.6, 11.65, [(0, riser(0.8), 0.45), (1.0, boom(), 0.7), (3.9, boom(), 0.6), (11.7, stab(0.9), 0.5), (11.7, boom(), 0.5)]),
-    'kort-sagt': (0.0, 12.2, 10.6, [(8.2, snip(), 0.8), (9.45, stab(0.3), 0.4), (9.45, boom(), 0.6), (10.0, stab(0.3), 0.4), (10.0, boom(), 0.6), (10.7, stab(1.4), 0.55), (10.7, boom(), 0.6)]),
-    'aftraekker': (0.8, 14.2, 12.5, [(0, wind(3), 0.25), (10.72, pop(), 0.9), (10.86, boom(), 0.7), (12.65, horn(370, 0.16), 0.35), (12.9, horn(294, 0.4), 0.35), (12.65, boom(), 0.4)]),
-}
-
-
-def loudness(pcm):
-    log = subprocess.run(['ffmpeg', '-hide_banner', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-af', 'ebur128', '-f', 'null', '-'], input=pcm, capture_output=True).stderr.decode()
+def loudness(x):
+    log = subprocess.run(['ffmpeg', '-hide_banner', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-af', 'ebur128', '-f', 'null', '-'], input=x.T.astype('<f4').tobytes(), capture_output=True).stderr.decode()
     return float(re.findall(r'I:\s+(-?[\d.]+) LUFS', log)[-1])
 
 
-for name, (lead, total, fade, effects) in JINGLES.items():
-    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(Path(sys.argv[1]) / f'{name}.flac'), '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-'], capture_output=True, check=True).stdout
+for name, (bpm, start, builds, lift) in SONGS.items():
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-ss', str(start), '-i', str(Path(sys.argv[1]) / f'{name}.flac'), '-af', f'atempo={BPM / bpm:.5f}', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-'], capture_output=True, check=True).stdout
     song = np.frombuffer(raw, '<f4').reshape(-1, 2).T
-    song = song / np.abs(song).max() * 0.8
-    n = int(total * SR)
+    n, e = round(TOTAL * SR), round(END * SR)
+    song = song[:, :e] / np.abs(song[:, :e]).max() * 0.8
+    assert song.shape[1] == e, f'{name}: musikken er for kort'
+    t = np.arange(e) / SR
+    if not builds:  # optakten er dæmpet og åbner sig, så slaget ved navnet føles stort
+        k = np.clip(t / NAME, 0, 1)
+        dull = np.array([band(ch, 30, 900) for ch in song])
+        song = np.where(t < NAME, (dull * (1 - k**1.5) + song * k**1.5) * (0.75 + 0.1 * k), song)
+    song = np.where(t < NAME, song, song * lift)
+    song *= 1 - 0.85 * np.exp(-(((t - NAME + 0.09) / 0.05) ** 2))  # kort hul lige før slaget
+    song *= np.clip((END - t) / 0.02, 0, 1)
     mix = np.zeros((2, n))
-    a = int(lead * SR)
-    part = song[:, : n - a]
-    mix[:, a : a + part.shape[1]] = part
-    t = np.arange(n) / SR
-    mix *= np.clip((min(total, fade + 0.5) - t) / 0.5, 0, 1)
-    fx = np.zeros(n)
-    for at, sound, gain in effects:
-        i = int(at * SR)
-        s = sound[: n - i]
-        fx[i : i + len(s)] += s * gain
-    # Lidt rum om effekterne, så de ligger i samme lydbillede som sangen
-    for ch in range(2):
-        ir = noise(1.0, 300, 7000) * np.exp(-tt(1.0) / 0.22)
-        ir /= np.sqrt((ir**2).sum())
-        wet = np.fft.irfft(np.fft.rfft(fx, 2 * n) * np.fft.rfft(ir, 2 * n))[:n]
-        mix[ch] += fx + 0.22 * wet
-    mix *= np.clip((total - t) / 0.4, 0, 1)
-    for _ in range(3):  # ca. -15 LUFS som de andre sange, med bløde toppe
-        mix *= 10 ** ((-15 - loudness(mix.T.astype('<f4').tobytes())) / 20)
+    put(mix, song, 0, 1)
+    fx = np.zeros((2, n))
+    put(fx, riser(4 * BEAT), NAME - 4 * BEAT, 0.3)
+    put(fx, boom(), NAME, 0.55)
+    put(fx, stab(1.8), END, 0.42)
+    put(fx, boom(), END, 0.6)
+    ir = np.array([noise(1.4, 300, 8000) * np.exp(-tt(1.4) / 0.35) for _ in range(2)])
+    ir /= np.sqrt((ir**2).sum(1, keepdims=True))
+    tail = mix * (np.arange(n) / SR > END - 2 * BEAT)  # lad musikken klinge ud i rummet
+    wet = np.fft.irfft(np.fft.rfft(fx + 0.5 * tail, 2 * n) * np.fft.rfft(ir, 2 * n))[:, :n]
+    mix += fx + 0.2 * wet
+    mix *= np.clip((TOTAL - np.arange(n) / SR) / 0.5, 0, 1)
+    for _ in range(3):  # samme lydstyrke som de andre sange, med bløde toppe
+        mix *= 10 ** ((-15 - loudness(mix)) / 20)
         mix = 0.95 * np.tanh(mix / 0.95)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-b:a', '192k', str(OUT / f'{name}.mp3')], input=mix.T.astype('<f4').tobytes(), check=True)
-    print(name, total, 's', round(loudness(mix.T.astype('<f4').tobytes()), 1), 'LUFS')
+    print(name, round(TOTAL, 2), 's', round(loudness(mix), 1), 'LUFS')
