@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 const FADE_MS = 350
 
@@ -23,6 +23,11 @@ export function useSongTime(src: string, startedAt: number, end: number, silent:
   const [t, setT] = useState(() => (Date.now() - startedAt) / 1000)
   const [blocked, setBlocked] = useState(false)
   const audio = useRef<HTMLAudioElement | null>(null)
+  /** Den præcise tid lige nu, til billeder der tegnes oftere end `t` skifter. Uret tager over, når sangen er slut. */
+  const now = useCallback(() => {
+    const a = audio.current
+    return a && !a.paused ? a.currentTime : (Date.now() - startedAt) / 1000
+  }, [startedAt])
   useEffect(() => {
     const offset = (Date.now() - startedAt) / 1000
     if (offset >= end) return
@@ -52,5 +57,5 @@ export function useSongTime(src: string, startedAt: number, end: number, silent:
       else a?.pause()
     }
   }, [src, startedAt, end, silent, cued])
-  return { t, blocked }
+  return { t, now, blocked }
 }

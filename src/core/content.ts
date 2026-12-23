@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { JINGLE_INTROS } from './music'
 
 /**
  * Quizindhold. Ligger i tabeller som KUN hosten kan læse.
@@ -221,8 +222,8 @@ export type LiveRoundIntro = {
   videoKey?: string
 }
 
-/** Introvideoer, der kan vælges med config.introVideo. 'mixtape' er MixtapeIntro; de andre er sider i public/<navn>/index.html. */
-export const INTRO_VIDEOS = ['finale', 'mixtape'] as const
+/** Introvideoer, der kan vælges med config.introVideo. 'mixtape' er MixtapeIntro, jinglerne er JingleIntroView, og 'finale' er en side i public/. */
+export const INTRO_VIDEOS = ['finale', 'mixtape', ...JINGLE_INTROS] as const
 export function introVideo(r: Round): string | null {
   return INTRO_VIDEOS.find((v) => v === r.config.introVideo) ?? null
 }

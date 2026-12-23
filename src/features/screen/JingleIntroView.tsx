@@ -1,0 +1,34 @@
+import { motion } from 'motion/react'
+import { useEffect, useRef } from 'react'
+import { VIDEO_SECONDS, type JingleIntro } from '../../core/music'
+import { DRAW, jingleSrc } from './roundIntros'
+import { H, RETRO, W } from './roundIntros/draw'
+import { useSongTime } from './useSongTime'
+
+/** Rundens intro med jingle. Bagefter bliver slutbilledet stående og bevæger sig roligt, til hosten går videre. */
+export function JingleIntroView({ name, startedAt, title }: { name: JingleIntro; startedAt: number; title: string }) {
+  const { now, blocked } = useSongTime(jingleSrc(name), startedAt, VIDEO_SECONDS[name], false)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    void document.fonts.load(RETRO(100))
+    const g = canvas.current?.getContext('2d')
+    if (!g) return
+    let raf = 0
+    let t = 0
+    const frame = () => {
+      t = Math.max(t, now()) // spring aldrig tilbage, når sangen slutter, og uret tager over
+      g.setTransform(1, 0, 0, 1, 0, 0)
+      g.globalAlpha = 1
+      DRAW[name](g, t, title)
+      raf = requestAnimationFrame(frame)
+    }
+    raf = requestAnimationFrame(frame)
+    return () => cancelAnimationFrame(raf)
+  }, [name, title, now])
+  return (
+    <motion.div className="absolute inset-0 bg-black" exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
+      <canvas ref={canvas} width={W} height={H} className="h-full w-full" />
+      {blocked && <div className="absolute top-6 right-6 rounded-xl bg-red-700/90 px-6 py-3 font-retro text-[28px] text-white">Lyd blokeret: klik på skærmen</div>}
+    </motion.div>
+  )
+}
