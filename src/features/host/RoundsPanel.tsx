@@ -1,13 +1,17 @@
-import { Check, ChevronLeft, ChevronRight, Clapperboard, Eye, EyeOff, LayoutGrid, Lightbulb, Play, RotateCcw, Send, Timer } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Clapperboard, Eye, EyeOff, FerrisWheel, LayoutGrid, Lightbulb, Play, RotateCcw, Send, Timer } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link } from 'react-router'
 import { boardQuestions, guessHint, introVideo, isTask, roundTimerMs, usedTiles, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
+import { route } from '../../core/map'
 import { useShow } from '../../core/store'
 import { formatTimer } from '../../core/useTimerLeft'
-import { adjustTimer, currentLiveQuestion, prevStep, revealAnswer, showBoard, showGuess, showQuestion, showRoundIntro, showTimer, toggleUsed } from './liveContent'
+import { adjustTimer, currentLiveQuestion, goToStop, openStop, prevStep, revealAnswer, showBoard, showGuess, showQuestion, showRoundIntro, showTimer, toggleUsed } from './liveContent'
 import { usePrepared } from './prepared'
 import { mediaLabel, QuestionDetails } from './QuestionDetails'
+
+/** Fanen til Lykkehjulet, der ikke er en runde med spørgsmål. */
+const WHEEL_TAB = 'lykkehjulet'
 
 /** Reserven: gå til en hvilken som helst runde eller et spørgsmål, hvis aftenen afviger fra planen. */
 export function RoundsPanel({ showId }: { showId: string }) {
@@ -17,7 +21,10 @@ export function RoundsPanel({ showId }: { showId: string }) {
   const { roundId, questionId, select } = usePrepared()
 
   const rounds = roundsSorted(content).filter((r) => r.enabled)
-  const round = rounds.find((r) => r.id === roundId) ?? rounds[0]
+  const stops = route(rounds)
+  const wheelStop = stops.findIndex((s) => s.art === 'chance')
+  const onWheel = roundId === WHEEL_TAB && wheelStop >= 0
+  const round = onWheel ? undefined : (rounds.find((r) => r.id === roundId) ?? rounds[0])
   const questions = round ? questionsOf(content, round.id) : []
   const prepared = questions.find((q) => q.id === questionId) ?? null
   const liveQ = live.content?.kind === 'question' ? live.content : null
@@ -25,7 +32,7 @@ export function RoundsPanel({ showId }: { showId: string }) {
   // Vælg den runde, der er på skærmen, eller den første.
   const liveRoundId = live.content?.roundId
   useEffect(() => {
-    if (!roundId && rounds[0]) select(liveRoundId ?? rounds[0].id, null)
+    if (!roundId && rounds[0]) select(liveRoundId || rounds[0].id, null) // '' når spillepladen eller hjulet er på
   }, [roundId, rounds, select, liveRoundId])
   const liveRound = rounds.find((r) => r.id === liveRoundId)
 
@@ -44,17 +51,28 @@ export function RoundsPanel({ showId }: { showId: string }) {
   return (
     <section className="card flex flex-col gap-3">
       <nav aria-label="Runder" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:flex-wrap">
-        {rounds.map((r, i) => (
-          <button
-            key={r.id}
-            className={`btn tone c-cyan min-h-10 shrink-0 px-3 text-sm ${r.id === round?.id ? 'is-on' : ''}`}
-            onClick={() => select(r.id, null)}
-          >
-            {i + 1}. {r.title || 'Uden navn'}
-            {live.content?.roundId === r.id && <span className="ml-2 size-2 rounded-full bg-red-500" />}
-          </button>
-        ))}
+        {stops.map(({ round: r, title, art }) =>
+          r ? (
+            <button
+              key={r.id}
+              className={`btn tone c-cyan min-h-10 shrink-0 px-3 text-sm ${r.id === round?.id ? 'is-on' : ''}`}
+              onClick={() => select(r.id, null)}
+            >
+              {rounds.indexOf(r) + 1}. {r.title || 'Uden navn'}
+              {live.content?.roundId === r.id && <span className="ml-2 size-2 rounded-full bg-red-500" />}
+            </button>
+          ) : (
+            art === 'chance' && (
+              <button key={art} className={`btn tone c-yellow min-h-10 shrink-0 px-3 text-sm ${onWheel ? 'is-on' : ''}`} onClick={() => select(WHEEL_TAB, null)}>
+                <FerrisWheel size={16} /> {title}
+                {live.scene === 'wheel' && live.wheel.mode === 'chance' && <span className="ml-2 size-2 rounded-full bg-red-500" />}
+              </button>
+            )
+          ),
+        )}
       </nav>
+
+      {onWheel && <WheelRound index={wheelStop} title={stops[wheelStop].title} />}
 
       {round && (
         <>
@@ -114,6 +132,24 @@ export function RoundsPanel({ showId }: { showId: string }) {
         </>
       )}
     </section>
+  )
+}
+
+/** Lykkehjulet har ingen spørgsmål, men kan startes herfra som enhver anden runde. */
+function WheelRound({ index, title }: { index: number; title: string }) {
+  const isLive = useShow((s) => s.snapshot.live.isLive)
+  return (
+    <>
+      <h2 className="text-2xl font-black">{title}</h2>
+      <p className="text-sm text-white/60">Gæsterne ser først hjulet, når det springer frem på spillepladen. Næste-knappen fører bagefter videre til den næste runde.</p>
+      <button className="btn tone c-pink solid" disabled={!isLive} onClick={() => goToStop(index)}>
+        <Clapperboard size={18} /> Start med overraskelsen
+      </button>
+      <button className="btn tone c-yellow" disabled={!isLive} onClick={() => openStop(index)}>
+        <FerrisWheel size={18} /> Gå direkte til hjulet
+      </button>
+      {!isLive && <p className="text-sm text-white/50">Gå live for at teste hjulet.</p>}
+    </>
   )
 }
 

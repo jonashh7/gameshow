@@ -87,8 +87,10 @@ export function goToStop(index: number) {
 export function openStop(index: number) {
   const stop = routeNow()[index]
   if (stop?.round) openRound(stop.round)
-  else if (stop?.art === 'chance') openWheel('chance')
-  else if (stop?.art === 'winner') dispatch({ type: 'live.set', patch: { scene: 'winner', winnerAt: Date.now(), resumeScene: null } })
+  else if (stop?.art === 'chance') {
+    dispatch({ type: 'live.set', patch: { progress: index } }) // også når hjulet åbnes uden om planen
+    openWheel('chance')
+  } else if (stop?.art === 'winner') dispatch({ type: 'live.set', patch: { scene: 'winner', winnerAt: Date.now(), resumeScene: null } })
 }
 
 /** Spring direkte til næste felt. Kåringen kræver bekræftelse på Næste-knappen, så den ikke sker ved et uheld. */
