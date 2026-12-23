@@ -47,7 +47,7 @@ function artOf(r: Round): MapStop['art'] {
   if (r.kind === 'board') return 'board'
   if (r.kind === 'timer') return 'timer'
   if (introVideo(r) === 'mixtape') return 'mixtape'
-  if (/buzz|tryk før/i.test(r.title)) return 'buzzer'
+  if (/buzz|tryk før|aftrækker/i.test(r.title)) return 'buzzer'
   if (/2026\?/.test(r.title)) return 'yesno'
   return 'round'
 }

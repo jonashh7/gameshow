@@ -168,8 +168,8 @@ export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
       {picked ? (
         <motion.h1
           key="picked"
-          className="absolute inset-x-0 top-[70px] text-center font-display text-[130px] leading-none whitespace-nowrap"
-          style={{ color: '#fff', textShadow: `0 0 30px ${COLORS[goal.art]}, 0 0 80px ${COLORS[goal.art]}` }}
+          className="absolute inset-x-0 top-[70px] text-center font-display leading-none whitespace-nowrap"
+          style={{ fontSize: Math.min(130, Math.floor(2350 / goal.title.length)), color: '#fff', textShadow: `0 0 30px ${COLORS[goal.art]}, 0 0 80px ${COLORS[goal.art]}` }}
           initial={travel ? { scale: 3, opacity: 0 } : false}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 180, damping: 13 }}
@@ -281,10 +281,11 @@ export function Stop({ stop, number, p, active, picked, done, dimmed, still, pop
           <Art art={stop.art} still={still} />
         </motion.div>
       </motion.div>
+      {/* Lange navne brydes over to linjer i stedet for at blive bittesmå. */}
       <div className="absolute top-[88px] left-[-190px] w-[380px] text-center">
         <div
           className="font-retro leading-tight font-black text-white"
-          style={{ fontSize: big ? 40 : Math.min(36, Math.floor(430 / Math.max(10, stop.title.length))), color: big ? color : undefined, textShadow: `0 0 14px ${color}, 0 0 6px #000` }}
+          style={{ fontSize: big ? 40 : stop.title.length > 16 ? 30 : Math.min(36, Math.floor(430 / Math.max(10, stop.title.length))), color: big ? color : undefined, textShadow: `0 0 14px ${color}, 0 0 6px #000` }}
         >
           {stop.art !== 'winner' && stop.art !== 'chance' && <span style={{ color }}>{number}. </span>}
           {stop.title}
