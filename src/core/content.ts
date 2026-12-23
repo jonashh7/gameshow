@@ -212,6 +212,8 @@ export type LiveRoundIntro = {
   /** Rundens introvideo (mappe i public/) og host-tidspunktet (ms), hvor den blev startet. */
   video?: string
   startedAt?: number
+  /** Kortvarigt link til en privat udgave af videoen. Virker det ikke, spilles den fra public/. */
+  videoUrl?: string
 }
 
 /** Introvideoer, der kan vælges med config.introVideo. 'mixtape' er MixtapeIntro; de andre er sider i public/<navn>/index.html. */

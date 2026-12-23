@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
+import { useEffect, useState } from 'react'
 import type { LiveBoard, LiveContent, LiveGuess, LiveQuestion, LiveRoundIntro } from '../../core/content'
 import type { Team } from '../../core/types'
 import { MediaView, SnippetLadder } from './MediaView'
@@ -23,7 +24,7 @@ export function ContentScene({ content, teams }: { content: LiveContent | null; 
           (content.video === 'mixtape' && !preview ? (
             <MixtapeIntro key={`mixtape-${content.startedAt}`} startedAt={content.startedAt ?? 0} number={content.number} subtitle={content.subtitle} />
           ) : content.video && !preview ? (
-            <IntroVideo key={`video-${content.startedAt}`} video={content.video} startedAt={content.startedAt ?? 0} />
+            <IntroVideo key={`video-${content.startedAt}`} video={content.video} url={content.videoUrl} startedAt={content.startedAt ?? 0} />
           ) : (
             <RoundIntro key={`intro-${content.roundId}`} c={content} />
           ))}
@@ -86,17 +87,48 @@ function GuessView({ g }: { g: LiveGuess }) {
   )
 }
 
-/** Rundens egen musikvideo. Siden starter selv og bliver stående på slutbilledet, til hosten går videre. */
-function IntroVideo({ video, startedAt }: { video: string; startedAt: number }) {
+/** Er den private video ikke i gang efter så længe, spilles den tegnede i stedet. */
+const VIDEO_START_MS = 6000
+
+/**
+ * Rundens egen musikvideo. Den starter selv og bliver stående på slutbilledet, til hosten går videre.
+ * Med et privat link spilles den video; fejler den, spilles siden i public/.
+ */
+function IntroVideo({ video, url, startedAt }: { video: string; url?: string; startedAt: number }) {
+  const [failed, setFailed] = useState(false)
+  const [playing, setPlaying] = useState(false)
+  const own = failed ? undefined : url
+  useEffect(() => {
+    if (!own || playing) return
+    const t = setTimeout(() => setFailed(true), VIDEO_START_MS)
+    return () => clearTimeout(t)
+  }, [own, playing])
+
   return (
-    <motion.iframe
-      className="absolute inset-0 h-full w-full border-0 bg-black"
-      src={`${import.meta.env.BASE_URL}${video}/index.html?start=${startedAt}`}
-      allow="autoplay"
-      title="Rundeintro"
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.4 }}
-    />
+    <motion.div className="absolute inset-0 bg-black" exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
+      {own ? (
+        <video
+          className="h-full w-full object-contain"
+          src={own}
+          autoPlay
+          playsInline
+          onLoadedMetadata={(e) => {
+            // Efter en genindlæsning hopper den ind, hvor den var nået til.
+            const at = (Date.now() - startedAt) / 1000
+            if (at > 3) e.currentTarget.currentTime = Math.min(at, e.currentTarget.duration - 0.05)
+          }}
+          onPlaying={() => setPlaying(true)}
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <iframe
+          className="h-full w-full border-0"
+          src={`${import.meta.env.BASE_URL}${video}/index.html?start=${startedAt}`}
+          allow="autoplay"
+          title="Rundeintro"
+        />
+      )}
+    </motion.div>
   )
 }
 

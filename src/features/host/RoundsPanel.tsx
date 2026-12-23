@@ -27,6 +27,7 @@ import {
   toggleUsed,
 } from './liveContent'
 import { usePrepared } from './prepared'
+import { PrivateVideoPicker } from './PrivateVideoPicker'
 import { QuickPoints } from './QuickPoints'
 
 export function RoundsPanel({ showId }: { showId: string }) {
@@ -102,6 +103,7 @@ export function RoundsPanel({ showId }: { showId: string }) {
             </button>
           )}
           {guessHint(round) && <GuessControls round={round} />}
+          {introVideo(round) === 'finale' && live.content?.roundId !== round.id && <PrivateVideoPicker showId={showId} name="finale" />}
           {liveQ?.roundId === round.id && <LiveQuestionCard />}
 
           {round.kind === 'sequence' ? (
