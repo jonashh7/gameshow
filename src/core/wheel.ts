@@ -2,14 +2,16 @@ import type { LiveState, Scene, Team } from './types'
 
 /** Hjulene. Ren logik, delt af kontrolpanel, skærm og tests. */
 
+/** Hvert felt på hjulene har sin egen farve, så to naboer aldrig ligner hinanden. */
 export const WHEEL_FIELDS = {
+  // Double Up er taget af hjulene, fordi den er svær at styre. Et hold, der allerede har én, kan stadig bruge den.
   double: { icon: '🃏', name: 'Double Up', text: 'Dobbelt point på ét valgfrit spørgsmål', color: '#ffe14d', powerup: true, points: 0 },
   second: { icon: '🔄', name: 'Second Chance', text: 'Prøv igen efter et forkert svar', color: '#00f0ff', powerup: true, points: 0 },
-  time: { icon: '⏱️', name: 'Ekstra tid', text: '10 sekunder ekstra i alle ture i Kort sagt', color: '#ff8a3d', powerup: true, points: 0 },
-  free: { icon: '🛟', name: 'Gratis gæt', text: 'Gæt, uden at et forkert svar koster point', color: '#39ff88', powerup: true, points: 0 },
+  time: { icon: '⏱️', name: 'Ekstra tid', text: '10 sekunder ekstra i alle ture i Kort sagt', color: '#ffe14d', powerup: true, points: 0 },
+  free: { icon: '🛟', name: 'Gratis gæt', text: 'Gæt, uden at et forkert svar koster point', color: '#a855f7', powerup: true, points: 0 },
   point: { icon: '⭐', name: 'Gratis point', text: 'Holdet får 1 point', color: '#39ff88', powerup: false, points: 1 },
   point2: { icon: '🌟', name: '2 point', text: 'Holdet får 2 point', color: '#ff8a3d', powerup: false, points: 2 },
-  // Nitten og Skål! er ikke på hjulene mere, men et gammelt åbent vindue kan stadig sende dem.
+  // Nitten er ikke på hjulene mere, men et gammelt åbent vindue kan stadig sende den.
   nitten: { icon: '🍋', name: 'Nitten', text: 'Absolut ingenting!', color: '#a855f7', powerup: false, points: 0 },
   cheers: { icon: '🥂', name: 'Skål!', text: 'Hele selskabet skal skåle', color: '#ff2bd6', powerup: false, points: 0 },
   minus: { icon: '💀', name: 'Minus 1', text: 'Holdet mister 1 point', color: '#ff4d6d', powerup: false, points: -1 },
@@ -17,7 +19,7 @@ export const WHEEL_FIELDS = {
 
 export type WheelField = keyof typeof WHEEL_FIELDS
 /** Felterne på Taberhjulet. Det hjælper et hold, der er bagud, så der er kun gode ting på det. */
-export const ALL_FIELDS: WheelField[] = ['double', 'second', 'time', 'free', 'point', 'point2']
+export const ALL_FIELDS: WheelField[] = ['second', 'time', 'free', 'point', 'point2']
 /** Felterne, hosten har slået til. Lister fra før Taberhjulet har felter, der ikke findes mere, og nulstilles til alle. */
 export const enabledFields = (enabled: WheelField[]) => (enabled.every((f) => ALL_FIELDS.includes(f)) ? enabled : ALL_FIELDS)
 export const POWERUP_KINDS = ['double', 'second', 'time', 'free'] as const
@@ -26,13 +28,13 @@ export type PowerupKind = (typeof POWERUP_KINDS)[number]
 /** Hvor meget Ekstra tid lægger til uret. Gælder i alle holdets ture og bliver ikke brugt op. */
 export const EXTRA_TIME_MS = 10_000
 
-/** 'chance' er Lykkehjulet, der er en fast del af showet: ét minus, resten gevinst. 'lucky' er Taberhjulet, som hosten tager frem, når et hold er langt bagud. */
+/** 'chance' er Lykkehjulet, der er en fast del af showet: ét minus, én skål, resten gevinst. 'lucky' er Taberhjulet, som hosten tager frem, når et hold er langt bagud. */
 export type WheelMode = 'lucky' | 'chance'
 export const WHEEL_NAME: Record<WheelMode, string> = { lucky: 'Taberhjul', chance: 'Lykkehjul' }
 
-/** Kun ét felt er Minus 1. Resten er 1 point, 2 point og power-ups; uden power-ups kun point. */
+/** Ét felt er Minus 1, og ét er Skål! Resten er 1 point, 2 point og power-ups; uden power-ups kun point. */
 const chanceFields = (powerups: boolean): WheelField[] =>
-  powerups ? ['minus', 'double', 'point', 'second', 'point2', 'time', 'free'] : ['minus', 'point', 'point2', 'point', 'point2', 'point']
+  powerups ? ['minus', 'point', 'cheers', 'second', 'point2', 'free', 'time'] : ['minus', 'point', 'point2', 'cheers', 'point2', 'point']
 
 export type WheelSpin = {
   /** Bruges også som id på pointhændelsen, så et resultat aldrig kan give point to gange. */

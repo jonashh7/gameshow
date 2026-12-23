@@ -39,7 +39,7 @@ const LINE1 = ['ET HJUL', 'AF LYKKE', 'ALT KAN', 'SKE!']
 const PRIZES = [
   { icon: '🥂', text: 'EN SKÅL', color: '#ff2bd6' },
   { icon: '⭐', text: 'ET POINT', color: '#39ff88' },
-  { icon: '🃏', text: 'EN FORDEL', color: '#ffe14d' },
+  { icon: '🔄', text: 'EN FORDEL', color: '#00f0ff' },
 ]
 const GOLD = '#ffe14d'
 

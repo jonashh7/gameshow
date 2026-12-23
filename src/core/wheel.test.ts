@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { reduce } from './reducer'
 import { emptySnapshot, initialLive, type Team } from './types'
 import {
-  ALL_FIELDS, drawResult, isDoubled, powerupsOf, restTurn, slotAt, spendPowerup, spinTurns, STOP_MS, stopTarget, stopTurns, WHEEL_FIELDS, wheelFields,
+  ALL_FIELDS, drawResult, isDoubled, powerupsOf, restTurn, slotAt, spendPowerup, spinTurns, STOP_MS, stopTarget, stopTurns, WHEEL_FIELDS, wheelFields, type WheelField,
 } from './wheel'
 
 describe('hjulets bevægelse', () => {
@@ -33,7 +33,7 @@ describe('hjulets bevægelse', () => {
 
 describe('felter og lodtrækning', () => {
   it('fjerner power-ups i runder uden power-ups', () => expect(wheelFields('lucky', ALL_FIELDS, false)).toEqual(['point', 'point2']))
-  it('viser kun aktive felter', () => expect(wheelFields('lucky', ['point', 'double'], true)).toEqual(['double', 'point']))
+  it('viser kun aktive felter', () => expect(wheelFields('lucky', ['point', 'second'], true)).toEqual(['second', 'point']))
   it('har kun gode ting på Taberhjulet, også med en gammel liste', () => {
     const fields = wheelFields('lucky', ['nitten', 'minus', 'point'], true)
     expect(fields).toEqual(ALL_FIELDS)
@@ -46,12 +46,23 @@ describe('felter og lodtrækning', () => {
   })
 })
 
+describe('farver', () => {
+  const clash = (fields: WheelField[]) => fields.length > 1 && fields.some((f, i) => WHEEL_FIELDS[f].color === WHEEL_FIELDS[fields[(i + 1) % fields.length]].color)
+  it('har aldrig samme farve på to nabofelter, uanset hvilke felter der er slået til', () => {
+    for (const allowed of [true, false]) {
+      expect(clash(wheelFields('chance', [], allowed))).toBe(false)
+      for (let bits = 1; bits < 2 ** ALL_FIELDS.length; bits++) expect(clash(wheelFields('lucky', ALL_FIELDS.filter((_, i) => bits & (1 << i)), allowed))).toBe(false)
+    }
+  })
+})
+
 describe('Lykkehjulet', () => {
   for (const allowed of [true, false])
-    it(`har kun ét minusfelt (power-ups: ${allowed})`, () => {
+    it(`har ét minusfelt, én skål og ingen Double Up (power-ups: ${allowed})`, () => {
       const fields = wheelFields('chance', ['cheers'], allowed)
       expect(fields.filter((f) => f === 'minus')).toHaveLength(1)
-      expect(fields.every((f) => ['minus', 'point', 'point2', ...(allowed ? ['double', 'second', 'time', 'free'] : [])].includes(f))).toBe(true)
+      expect(fields.filter((f) => f === 'cheers')).toHaveLength(1)
+      expect(fields.every((f) => ['minus', 'cheers', 'point', 'point2', ...(allowed ? ['second', 'time', 'free'] : [])].includes(f))).toBe(true)
       if (allowed) expect(fields.filter((f) => f === 'point' || f === 'point2')).toEqual(['point', 'point2'])
     })
   it('resultatet hører til den trukne plads', () => {
