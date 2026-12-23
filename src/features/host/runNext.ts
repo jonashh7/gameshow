@@ -1,10 +1,10 @@
 import { useShow } from '../../core/store'
 import type { NextRun } from '../../core/nextAction'
 import {
-  goToStep, goToStop, introPatch, mediaControl, openStop, revealAnswer, showBoard, showMap, showQuestion, showRoundIntro, showTimer, setTurn, toggleTimer,
+  goToStep, goToStop, introPatch, openStop, revealAnswer, showBoard, showMap, showQuestion, showRoundIntro, showTimer, setTurn,
 } from './liveContent'
 import { usePrepared } from './prepared'
-import { closeWheel, pickWheelTeam, spinWheel, stopWheel } from './wheelActions'
+import { closeWheel, pickWheelTeam } from './wheelActions'
 
 /** Id på pladens felter i kontrolpanelet, så Næste-knappen kan føre hosten derhen. */
 export const TILES_ID = 'pladens-felter'
@@ -47,22 +47,14 @@ export function runNext(run: NextRun) {
       return showQuestion(run.round, run.question)
     case 'step':
       return goToStep(run.step)
-    case 'play':
-      return mediaControl('restart')
     case 'answer':
       return revealAnswer()
     case 'timer-ready':
       return showTimer(run.round, run.turn)
-    case 'timer':
-      return toggleTimer()
     case 'wheel-team':
       return pickWheelTeam(run.teamId)
     case 'task-team':
       return setTurn(run.round, run.teamId)
-    case 'spin':
-      return spinWheel()
-    case 'stop':
-      return stopWheel()
     case 'closeWheel':
       return closeWheel()
   }

@@ -9,7 +9,7 @@ export type Team = {
   color: string
   photoUrl: string | null
   sort: number
-  /** Vundet på Lykkehjulet. Læses med powerupsOf. */
+  /** Vundet på hjulene. Læses med powerupsOf. */
   powerups?: Partial<Powerups>
 }
 

@@ -1,6 +1,6 @@
-import { LogOut, Settings, Tv } from 'lucide-react'
+import { ChevronDown, LifeBuoy, LogOut, Settings, Tv, type LucideIcon } from 'lucide-react'
 import { introPatch } from './liveContent'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { useShow, type SyncStatus } from '../../core/store'
 import { supabase } from '../../core/supabase'
@@ -12,14 +12,16 @@ import { ScreenPanel } from './ScreenPanel'
 import { LoginForm } from './LoginForm'
 import { NextButton } from './NextButton'
 import { RoundsPanel } from './RoundsPanel'
-import { currentLiveQuestion, mediaControl, prevStep, markWrong, revealAnswer, showQuestion } from './liveContent'
+import { currentLiveQuestion, mediaControl, prevStep, markWrong, revealAnswer, showQuestion, toggleTimer } from './liveContent'
 import { usePrepared } from './prepared'
+import { timerLeft } from '../../core/content'
 import { useContent } from '../../core/contentStore'
 import { undoMutation } from './score'
 import { SettingsPanel } from './SettingsPanel'
 import { AddTeam, TeamsPanel } from './TeamsPanel'
-import { LuckyFields, WheelPanel } from './WheelPanel'
-import { closeWheel, openWheel } from './wheelActions'
+import { StagePanel } from './StagePanel'
+import { LuckyFields } from './WheelPanel'
+import { closeWheel, openWheel, spinWheel, stopWheel } from './wheelActions'
 
 export function HostPage() {
   const { showId = '' } = useParams()
@@ -52,14 +54,15 @@ function HostPanel({ showId }: { showId: string }) {
   useShortcuts()
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-3 p-3 pb-32 sm:px-6">
+    <div className="mx-auto flex max-w-4xl flex-col gap-3 p-3 pb-32 sm:px-6">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="flex items-center gap-3 font-black sm:text-lg">
-          Kontrolpanel <StatusPill status={status} pending={pending} />
+          Kontrolpanel {live.isLive && <span className="rounded bg-red-600 px-2 py-0.5 text-xs tracking-wider">● LIVE</span>}
+          <StatusPill status={status} pending={pending} />
         </h1>
         <div className="flex flex-wrap items-center gap-2">
           <button
-            className="btn tone c-cyan min-h-10 text-sm"
+            className="btn tone c-cyan hidden min-h-10 text-sm sm:inline-flex"
             onClick={() => window.open(`${import.meta.env.BASE_URL}screen/${showId}`, `screen-${showId}`, 'popup,width=1280,height=720')}
           >
             <Tv size={18} /> Åbn skærm
@@ -84,21 +87,19 @@ function HostPanel({ showId }: { showId: string }) {
         <CreateShow showId={showId} />
       ) : (
         <>
-          {/* Computer: runden til venstre, skærm og point til højre. Telefon: skærm, runde, point. */}
-          <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[auto_1fr]">
-            <ScreenPanel showId={showId} />
-            <main className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
-              <WheelPanel />
-              {!(live.isLive && live.scene === 'wheel') && <RoundsPanel showId={showId} />}
-            </main>
-            <TeamsPanel />
-          </div>
-          {/* Alt det, der ikke bruges midt i en runde */}
-          <details className="card" key={live.isLive ? 'live' : 'før'} open={!live.isLive}>
-            <summary className="flex cursor-pointer items-center gap-2 font-extrabold">
-              <Settings size={18} /> Opsætning og historik
-            </summary>
-            <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+          {/* Midten: det, der skal bruges lige nu, og Næste-knappen nederst. Resten er reserve. */}
+          <StagePanel showId={showId} />
+          <TeamsPanel />
+
+          <Fold title="Hvis noget går galt" icon={LifeBuoy}>
+            <p className="mb-3 text-sm text-white/60">Skift billede på skærmen, gå et skridt tilbage, eller spring til en anden runde.</p>
+            <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
+              <ScreenPanel showId={showId} />
+              <RoundsPanel showId={showId} />
+            </div>
+          </Fold>
+          <Fold title="Opsætning og historik" icon={Settings}>
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
               <SettingsPanel />
               <div className="flex min-w-0 flex-col gap-4">
                 <section className="card flex flex-col gap-3">
@@ -110,9 +111,9 @@ function HostPanel({ showId }: { showId: string }) {
             </div>
             <p className="mt-4 text-center text-xs text-white/40">
               Genveje: L gå live (med intro) · I spil intro · R vis runde · S pointtavle · P pause/fortsæt · B sort skærm · Ctrl+Z fortryd · N send
-              forberedt spørgsmål · Mellemrum/→ den store Næste-knap · ← tilbage · A afslør svar · F forkert svar · H lykkehjul · C chancehjul · M afspil/pause
+              forberedt spørgsmål · Mellemrum/→ den store Næste-knap · ← tilbage · A afslør svar · F forkert svar · H lykkehjul · J taberhjul · M afspil/pause · T ur og hjul: start/stop
             </p>
-          </details>
+          </Fold>
           <p className="flex justify-center gap-4 text-center text-xs text-white/40">
             <Link to="/" className="underline">
               Forside
@@ -122,6 +123,20 @@ function HostPanel({ showId }: { showId: string }) {
         </>
       )}
     </div>
+  )
+}
+
+/** Sammenklappet del. Indholdet tegnes kun, mens den er åben. */
+function Fold({ title, icon: Icon, children }: { title: string; icon: LucideIcon; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <section className="rounded-2xl border border-white/10">
+      <button className="flex min-h-12 w-full items-center gap-2 px-4 py-2 text-left text-sm font-bold text-white/60" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon size={18} /> {title}
+        <ChevronDown size={18} className={`ml-auto transition ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && <div className="px-3 pb-3 sm:px-4 sm:pb-4">{children}</div>}
+    </section>
   )
 }
 
@@ -191,7 +206,13 @@ function useShortcuts() {
       if (key === 'i') dispatch({ type: 'live.set', patch: introPatch() })
       const interrupted = live.scene === 'pause' || live.scene === 'black'
       const resumeTo = live.resumeScene ?? 'scoreboard'
-      if (key === 'h' || key === 'c') return live.scene === 'wheel' ? closeWheel() : openWheel(key === 'h' ? 'lucky' : 'chance')
+      if (key === 'h' || key === 'j') return live.scene === 'wheel' ? closeWheel() : openWheel(key === 'h' ? 'chance' : 'lucky')
+      if (key === 't' && !e.repeat) {
+        const { spin } = live.wheel
+        if (live.scene === 'wheel') return spin && spin.stoppedAt === null ? stopWheel() : spinWheel()
+        const t = live.content?.kind === 'timer' ? live.content : null
+        if (live.scene === 'content' && t && timerLeft(t, Date.now()) > 0) toggleTimer()
+      }
       if (live.scene === 'wheel') {
         // Spørgsmålet ligger skjult bag hjulet, så dets genveje er slået fra.
         if (['arrowleft', 'a', 'm', 'n', 'f'].includes(key)) return

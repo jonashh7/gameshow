@@ -1,4 +1,4 @@
-import { ImageOff, Minus, Pencil, Plus, QrCode, Trash2, Undo2 } from 'lucide-react'
+import { ImageOff, LifeBuoy, Pencil, Plus, QrCode, Trash2, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { newId, nextColor, TEAM_COLORS } from '../../core/ids'
 import { lastUndoable, scoresByTeam } from '../../core/scores'
@@ -7,7 +7,10 @@ import { isDoubled, powerupsOf } from '../../core/wheel'
 import { canSignUp, MAX_TEAMS, type Team } from '../../core/types'
 import { PowerupRow } from './PowerupRow'
 import { fmt, scoreMutation, undoMutation } from './score'
-import { givePoints } from './wheelActions'
+import { givePoints, openWheel } from './wheelActions'
+
+/** Så mange point bagud, før Taberhjulet bliver tilbudt. */
+const FAR_BEHIND = 3
 
 export function TeamsPanel() {
   const { teams, events, live } = useShow((s) => s.snapshot)
@@ -16,11 +19,19 @@ export function TeamsPanel() {
   const undoable = lastUndoable(events)
   const undoTeam = undoable && teams.find((t) => t.id === undoable.teamId)
   const n = live.defaultPoints
+  // Taberhjulet kommer først frem, når et hold er kommet langt bagud.
+  const totals = teams.map((t) => scores.get(t.id) ?? 0)
+  const behind = live.isLive && live.scene !== 'wheel' && live.scene !== 'winner' && Math.max(...totals) - Math.min(...totals) >= FAR_BEHIND
 
   return (
-    <section className="card flex flex-col gap-2 p-3 lg:col-start-2 lg:row-start-2">
+    <section className="card flex flex-col gap-2 p-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="shrink-0 font-extrabold">Hold og point</h2>
+        <h2 className="shrink-0 font-extrabold">{live.isLive ? 'Giv point' : 'Hold'}</h2>
+        {behind && (
+          <button className="btn tone c-yellow ml-auto min-h-9 px-3 text-xs" onClick={() => openWheel('lucky')} title="Genvej: J">
+            <LifeBuoy size={16} className="shrink-0" /> Taberhjul
+          </button>
+        )}
         <button
           className="btn tone c-orange min-h-9 min-w-0 px-3 text-xs"
           disabled={!undoable}
@@ -39,18 +50,20 @@ export function TeamsPanel() {
 
       {teams.length === 0 && <p className="text-white/60">Ingen hold endnu.</p>}
 
-      {[...teams]
-        .sort((a, b) => a.sort - b.sort)
-        .map((t) => (
-          <TeamRow
-            key={t.id}
-            team={t}
-            score={scores.get(t.id) ?? 0}
-            n={n}
-            doubled={isDoubled(powerupsOf(t), live)}
-            onDelta={(d) => dispatch(scoreMutation(t.id, d))}
-          />
-        ))}
+      <div className="grid grid-cols-2 items-start gap-2">
+        {[...teams]
+          .sort((a, b) => a.sort - b.sort)
+          .map((t) => (
+            <TeamRow
+              key={t.id}
+              team={t}
+              score={scores.get(t.id) ?? 0}
+              n={n}
+              doubled={isDoubled(powerupsOf(t), live)}
+              onDelta={(d) => dispatch(scoreMutation(t.id, d))}
+            />
+          ))}
+      </div>
 
       {(!live.isLive || teams.length === 0) && <AddTeam />}
     </section>
@@ -93,39 +106,37 @@ function TeamRow({ team, score, n, doubled, onDelta }: { team: Team; score: numb
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   return (
-    <div className="rounded-xl border-l-8 bg-black/30 p-2.5" style={{ borderColor: team.color }}>
-      <div className="flex items-center gap-3">
-        {team.photoUrl && <img src={team.photoUrl} alt="" className="size-11 shrink-0 rounded-lg object-cover" />}
-        <button className="min-w-0 flex-1 truncate text-left text-lg font-bold" onClick={() => setEditing((e) => !e)}>
+    <div className={`min-w-0 rounded-xl border-l-8 bg-black/30 p-2.5 ${editing ? 'col-span-2' : ''}`} style={{ borderColor: team.color }}>
+      <div className="flex items-center gap-2 sm:gap-3">
+        {team.photoUrl && <img src={team.photoUrl} alt="" className="hidden size-11 shrink-0 rounded-lg object-cover sm:block" />}
+        <button className="min-w-0 flex-1 truncate text-left font-bold sm:text-lg" onClick={() => setEditing((e) => !e)}>
           {team.name} <Pencil size={14} className="inline text-white/40" />
         </button>
-        <div className="w-16 text-right text-4xl font-black tabular-nums">{score}</div>
+        <div className="shrink-0 text-right text-3xl sm:text-4xl font-black tabular-nums">{score}</div>
       </div>
 
       <div className="mt-2 grid grid-cols-4 gap-2">
-        <button className="btn tone c-red text-lg" onClick={() => onDelta(-1)}>
-          <Minus size={18} />1
+        <button className="btn tone c-red px-0 text-lg" onClick={() => onDelta(-1)}>
+          −1
         </button>
         {doubled ? (
           <button
-            className="btn tone c-yellow solid col-span-3 text-lg"
+            className="btn tone c-yellow solid col-span-3 px-1 text-lg whitespace-nowrap"
             onClick={() => givePoints(team)}
           >
-            <Plus size={20} />
-            {n * 2} (dobbelt)
+            +{n * 2} dobbelt
           </button>
         ) : n === 1 ? (
-          <button className="btn tone c-green solid col-span-3 text-lg" onClick={() => onDelta(1)}>
-            <Plus size={20} />1
+          <button className="btn tone c-green solid col-span-3 text-xl" onClick={() => onDelta(1)}>
+            +1
           </button>
         ) : (
           <>
-            <button className="btn tone c-green text-lg" onClick={() => onDelta(1)}>
-              <Plus size={18} />1
+            <button className="btn tone c-green px-0 text-lg" onClick={() => onDelta(1)}>
+              +1
             </button>
-            <button className="btn tone c-green solid col-span-2 text-lg" onClick={() => onDelta(n)}>
-              <Plus size={20} />
-              {n}
+            <button className="btn tone c-green solid col-span-2 px-0 text-xl" onClick={() => onDelta(n)}>
+              +{n}
             </button>
           </>
         )}

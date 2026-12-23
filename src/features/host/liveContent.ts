@@ -83,7 +83,7 @@ export function goToStop(index: number) {
   }, TRAVEL_MS)
 }
 
-/** Starter det, der ligger på feltet: runden, Chancehjulet eller kåringen. */
+/** Starter det, der ligger på feltet: runden, Lykkehjulet eller kåringen. */
 export function openStop(index: number) {
   const stop = routeNow()[index]
   if (stop?.round) openRound(stop.round)

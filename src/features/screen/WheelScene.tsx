@@ -9,7 +9,7 @@ import { clink, fanfare, sadTrombone, wheelTick } from './sound'
 
 const R = 440
 
-/** Lykkehjulet eller Chancehjulet på storskærmen. Hosten styrer SPIN og STOP; resultatet vises først, når hjulet står stille. */
+/** Lykkehjulet eller Taberhjulet på storskærmen. Hosten styrer SPIN og STOP; resultatet vises først, når hjulet står stille. */
 export function WheelScene({ wheel, teams }: { wheel: WheelState; teams: Team[] }) {
   const { spin, fields } = wheel
   const team = teams.find((t) => t.id === wheel.teamId) ?? null
@@ -65,10 +65,11 @@ export function WheelScene({ wheel, teams }: { wheel: WheelState; teams: Team[] 
             ) : (
               <motion.div key="spil" className="flex w-full flex-col items-center gap-9" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }}>
                 <h1 className="font-display text-[96px] leading-[1.1] neon-pink">
-                  {wheel.mode === 'chance' ? 'Chance-' : 'Lykke-'}
+                  {wheel.mode === 'chance' ? 'Lykke-' : 'Taber-'}
                   <br />
                   hjulet
                 </h1>
+                {wheel.mode === 'lucky' && <p className="font-retro text-[36px] font-bold text-white/85">Lidt hjælp til dem, der er bagud</p>}
                 {team && (
                   <>
                     <TeamBadge team={team} size={250} />

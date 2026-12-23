@@ -5,11 +5,12 @@ import { MIN_SPIN_MS } from '../../core/nextAction'
 import { useShow } from '../../core/store'
 import type { LiveState, Mutation, Team } from '../../core/types'
 import {
-  drawResult, givePowerup, isDoubled, powerupsOf, spendPowerup, WHEEL_FIELDS, WHEEL_NAME, wheelFields, type PowerupKind, type Powerups, type WheelField, type WheelMode, type WheelState,
+  drawResult, enabledFields, givePowerup, isDoubled, powerupsOf, spendPowerup, WHEEL_FIELDS, WHEEL_NAME, wheelFields, type PowerupKind, type Powerups, type WheelField, type WheelMode, type WheelState,
 } from '../../core/wheel'
+import { standings } from '../../core/scores'
 import { scoreMutation } from './score'
 
-/** Handlinger for Lykkehjulet og holdenes power-ups. */
+/** Handlinger for hjulene og holdenes power-ups. */
 
 const state = () => useShow.getState().snapshot
 const dispatch = (m: Mutation) => useShow.getState().dispatch(m)
@@ -32,10 +33,12 @@ export function openWheel(mode: WheelMode) {
   // Kom vi fra spillepladen, er rejsen slut, så den ikke spiller igen, når hjulet lukkes.
   const content = c?.kind === 'question' && c.mediaPlaying ? { ...c, mediaPlaying: false } : c?.kind === 'map' ? { ...c, from: undefined, startedAt: undefined } : c
   const turn = c?.kind === 'board' || c?.kind === 'question' ? c.turn : null
-  const teamId = turn ?? (teams.some((t) => t.id === live.wheel.teamId) ? live.wheel.teamId : null)
+  // Taberhjulet er til holdet, der er bagud. Lykkehjulet begynder med holdet, der har turen.
+  const last = standings(teams, state().events).at(-1)
+  const teamId = mode === 'lucky' ? (last?.team.id ?? null) : (turn ?? [...teams].sort((a, b) => a.sort - b.sort)[0]?.id ?? null)
   const interrupted = live.scene === 'pause' || live.scene === 'black'
   const unfinished = isTurning(live.wheel) // blev skjult midt i et spin: vis det igen
-  // Chancehjulet har sit eget felt på spillepladen.
+  // Lykkehjulet har sit eget felt på spillepladen.
   const onRoute = mode === 'chance' && routeNow()[live.progress + 1]?.art === 'chance' ? { progress: live.progress + 1 } : {}
   setWheel(
     {
@@ -54,7 +57,8 @@ export function closeWheel() {
 export function toggleField(f: WheelField) {
   const w = state().live.wheel
   if (isTurning(w)) return
-  const enabled = w.enabled.includes(f) ? w.enabled.filter((x) => x !== f) : [...w.enabled, f]
+  const on = enabledFields(w.enabled)
+  const enabled = on.includes(f) ? on.filter((x) => x !== f) : [...on, f]
   if (enabled.length === 0) return // mindst ét felt
   setWheel({ enabled, fields: wheelFields(w.mode, enabled, powerupsAllowed()), spin: null })
 }

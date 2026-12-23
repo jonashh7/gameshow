@@ -26,7 +26,7 @@ export function PowerupRow({ team, doubled, editing }: { team: Team; doubled: bo
         <div className="flex flex-wrap gap-2">
           {p.time > 0 && (
             <span className="self-center text-sm font-semibold text-cyan-200">
-              {WHEEL_FIELDS.time.icon} Ekstra tid: altid 10 sekunder mere i Kort sagt
+              {WHEEL_FIELDS.time.icon} Ekstra tid
             </span>
           )}
           {owned.filter((k) => k !== 'time').map((k) => (

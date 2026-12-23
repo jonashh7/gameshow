@@ -16,11 +16,11 @@ const SCENE_LABEL: Record<Scene, string> = {
   black: 'Sort skærm',
   content: 'Runde',
   intro: 'Intro',
-  wheel: 'Lykkehjul',
+  wheel: 'Hjul',
   winner: 'Vinderfejring',
 }
 
-/** Hvad ser gæsterne lige nu? Lille preview og knapperne, der skifter billede. */
+/** Reserven: et lille preview og knapperne, der skifter billede uden om planen. */
 export function ScreenPanel({ showId }: { showId: string }) {
   const live = useShow((s) => s.snapshot.live)
   const dispatch = useShow((s) => s.dispatch)
@@ -42,7 +42,7 @@ export function ScreenPanel({ showId }: { showId: string }) {
   const onMap = onAir === 'content' && live.content?.kind === 'map'
 
   return (
-    <section className={`card flex flex-col gap-3 p-3 lg:col-start-2 lg:row-start-1 ${live.isLive ? 'border-red-500/50' : ''}`}>
+    <section className={`card flex flex-col gap-3 p-3 ${live.isLive ? 'border-red-500/50' : ''}`}>
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 font-extrabold">
           {live.isLive ? (
@@ -86,8 +86,8 @@ export function ScreenPanel({ showId }: { showId: string }) {
       {!off && (
         <div className="grid grid-cols-2 gap-1.5">
           <ExtraButton icon={Route} label="Spilleplade" color="c-green" on={onMap} onClick={showMap} />
-          <ExtraButton icon={FerrisWheel} label="Lykkehjul" color="c-yellow" on={onAir === 'wheel' && live.wheel.mode === 'lucky'} disabled={onAir === 'wheel'} onClick={() => openWheel('lucky')} hint="H" />
-          <ExtraButton icon={Dices} label="Chancehjul" color="c-pink" on={onAir === 'wheel' && live.wheel.mode === 'chance'} disabled={onAir === 'wheel'} onClick={() => openWheel('chance')} hint="C" />
+          <ExtraButton icon={Dices} label="Taberhjul" color="c-yellow" on={onAir === 'wheel' && live.wheel.mode === 'lucky'} disabled={onAir === 'wheel'} onClick={() => openWheel('lucky')} hint="J" />
+          <ExtraButton icon={FerrisWheel} label="Lykkehjul" color="c-pink" on={onAir === 'wheel' && live.wheel.mode === 'chance'} disabled={onAir === 'wheel'} onClick={() => openWheel('chance')} hint="H" />
           <WinnerButton />
         </div>
       )}

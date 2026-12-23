@@ -1,4 +1,4 @@
-import { motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import type { LiveMap, MapStop } from '../../core/content'
 import type { Team } from '../../core/types'
@@ -36,6 +36,24 @@ function place(n: number) {
     return back ? { x: 960 + (x - 960) * 0.9, y: 500, s: 0.86 } : { x, y: 865, s: 1 }
   })
 }
+
+type Point = { x: number; y: number }
+type Spot = Point & { s: number }
+
+/** Vejstykket fra ét felt til det næste: to styrepunkter og slutpunktet. */
+function curve(a: Point, b: Point, i: number): [Point, Point, Point] {
+  // Svinget fra forreste til bagerste række buer ud til højre.
+  if (a.y !== b.y) return [{ x: a.x + 280, y: a.y - 40 }, { x: b.x + 280, y: b.y + 40 }, b]
+  const bend = i % 2 ? 60 : -60
+  return [{ x: a.x + (b.x - a.x) / 3, y: a.y + bend }, { x: b.x - (b.x - a.x) / 3, y: b.y + bend }, b]
+}
+
+/** Punktet midt på vejstykket. */
+const midway = (a: Spot, [c1, c2, b]: [Point, Point, Point]): Spot => ({
+  x: (a.x + 3 * c1.x + 3 * c2.x + b.x) / 8,
+  y: (a.y + 3 * c1.y + 3 * c2.y + b.y) / 8,
+  s: a.s,
+})
 
 /** Hvornår holdene sætter i gang, og hvornår feltet bliver valgt, når der rykkes videre (ms). */
 const MOVE_MS = 900
@@ -78,25 +96,25 @@ export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
   }, [travel])
 
   const target = Math.min(n - 1, map.at ?? loop)
+  const { surprise } = map
+  /** Lykkehjulet er det, holdene rammer lige nu. */
+  const ambush = surprise !== undefined && target === surprise.place
+  const goal: MapStop = ambush ? { art: 'chance', title: surprise.title } : stops[Math.floor(target)]
   const at = phase === 'wait' ? (map.from ?? target) : target
   const picked = !looping && phase === 'picked'
 
   const pos = place(n)
-  const road = pos
-    .map((p, i) => {
-      if (i === 0) return `M ${p.x} ${p.y}`
-      const prev = pos[i - 1]
-      // Svinget fra forreste til bagerste række buer ud til højre.
-      if (prev.y !== p.y) return `C ${prev.x + 280} ${prev.y - 40}, ${p.x + 280} ${p.y + 40}, ${p.x} ${p.y}`
-      const bend = i % 2 ? 60 : -60
-      return `C ${prev.x + (p.x - prev.x) / 3} ${prev.y + bend}, ${p.x - (p.x - prev.x) / 3} ${p.y + bend}, ${p.x} ${p.y}`
-    })
-    .join(' ')
+  const curves = pos.slice(1).map((p, i) => curve(pos[i], p, i + 1))
+  const road = `M ${pos[0].x} ${pos[0].y} ` + curves.map(([a, b, c]) => `C ${a.x} ${a.y}, ${b.x} ${b.y}, ${c.x} ${c.y}`).join(' ')
+  /** Et halvt tal er midt på vejen mellem to felter. */
+  const spot = (i: number): Spot | undefined => (Number.isInteger(i) ? pos[i] : pos[Math.floor(i)] && midway(pos[Math.floor(i)], curves[Math.floor(i)]))
+  const goalSpot = spot(target) ?? pos[0]
+  const wheelSpot = surprise && spot(surprise.place)
 
   const sorted = [...teams].sort((a, b) => a.sort - b.sort)
   const token = teams.length <= 2 ? 92 : teams.length <= 4 ? 70 : 52
   // Før første felt venter holdene ude til venstre.
-  const here = pos[at] ?? { x: pos[0].x - 200, y: pos[0].y, s: 1 }
+  const here = spot(at) ?? { x: pos[0].x - 200, y: pos[0].y, s: 1 }
 
   return (
     <motion.div className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }}>
@@ -104,12 +122,12 @@ export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
         <motion.h1
           key="picked"
           className="absolute inset-x-0 top-[70px] text-center font-display text-[130px] leading-none whitespace-nowrap"
-          style={{ color: '#fff', textShadow: `0 0 30px ${COLORS[stops[target].art]}, 0 0 80px ${COLORS[stops[target].art]}` }}
+          style={{ color: '#fff', textShadow: `0 0 30px ${COLORS[goal.art]}, 0 0 80px ${COLORS[goal.art]}` }}
           initial={travel ? { scale: 3, opacity: 0 } : false}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 180, damping: 13 }}
         >
-          {stops[target].title}
+          {goal.title}
         </motion.h1>
       ) : (
         <h1 className="absolute inset-x-0 top-[42px] text-center font-display text-[96px] leading-none neon-pink">Vejen til sejren</h1>
@@ -138,7 +156,7 @@ export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
           <Stop
             key={i}
             stop={stop}
-            number={stops.slice(0, i + 1).filter((s) => s.art !== 'chance').length}
+            number={i + 1}
             p={p}
             active={i === at && !preview}
             still={preview}
@@ -148,9 +166,26 @@ export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
           />
         ))}
 
+      {/* Hjulet springer frem midt på vejen, når holdene rammer det, og forsvinder igen, når de går videre. */}
+      <AnimatePresence>
+        {surprise && wheelSpot && (ambush ? picked : phase === 'wait') && (
+          <motion.div
+            key="hjul"
+            className="absolute z-10"
+            style={{ left: wheelSpot.x, top: wheelSpot.y }}
+            initial={travel && ambush ? { scale: 0, rotate: -540, y: -500 } : false}
+            animate={{ scale: 1, rotate: 0, y: 0 }}
+            exit={{ scale: 0, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 120, damping: 11 }}
+          >
+            <Stop stop={{ art: 'chance', title: surprise.title }} number={0} p={{ x: 0, y: 0, s: wheelSpot.s }} active={ambush && !preview} still={preview} picked={ambush} done={false} dimmed={false} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {sorted.length > 0 && (
         <motion.div
-          className="absolute flex w-[320px] flex-wrap justify-center gap-2"
+          className="absolute z-20 flex w-[320px] flex-wrap justify-center gap-2"
           initial={false}
           animate={{ left: here.x - 160, top: here.y - token * 0.15, scale: here.s }}
           transition={{ type: 'spring', stiffness: 55, damping: 13 }}
@@ -175,7 +210,7 @@ export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
             <motion.div
               key={delay}
               className="pointer-events-none absolute rounded-[50%] border-8"
-              style={{ left: pos[target].x - 200, top: pos[target].y - 80, width: 400, height: 160, borderColor: COLORS[stops[target].art] }}
+              style={{ left: goalSpot.x - 200, top: goalSpot.y - 80, width: 400, height: 160, borderColor: COLORS[goal.art] }}
               initial={{ scale: 0.6, opacity: 1 }}
               animate={{ scale: 3.4, opacity: 0 }}
               transition={{ duration: 1.1, delay, ease: 'easeOut' }}
@@ -193,7 +228,7 @@ type StopProps = { stop: MapStop; number: number; p: { x: number; y: number; s: 
 
 function Stop({ stop, number, p, active, picked, done, dimmed, still }: StopProps) {
   const color = COLORS[stop.art]
-  const big = stop.art === 'chance' // chancehjulet skal kunne ses
+  const big = stop.art === 'chance' // hjulet skal kunne ses
   return (
     <div className="absolute" style={{ left: p.x, top: p.y, transform: `scale(${p.s})`, opacity: dimmed ? 0.4 : 1, transition: 'opacity 0.5s' }}>
       <motion.div animate={{ scale: picked ? 1.35 : active ? 1.14 : 1 }} transition={{ type: 'spring', stiffness: 160, damping: 12 }}>
@@ -225,7 +260,7 @@ function Stop({ stop, number, p, active, picked, done, dimmed, still }: StopProp
   )
 }
 
-/** Brikkens grafik. Højden er ca. 180 px; chancehjulet er større. */
+/** Brikkens grafik. Højden er ca. 180 px; hjulet er større. */
 function Art({ art, still }: { art: MapStop['art']; still: boolean }) {
   if (art === 'mixtape') return <Cassette spin={!still} className="h-[150px] w-[240px]" />
   if (art === 'chance')

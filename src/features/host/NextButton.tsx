@@ -1,5 +1,5 @@
 import {
-  ChevronRight, Clapperboard, Crown, Eye, FerrisWheel, Hand, Hourglass, LayoutGrid, Lightbulb, Pause, Play, Radio, RotateCw, Send, SkipForward, Timer, Users, type LucideIcon,
+  ChevronRight, Clapperboard, Crown, Eye, FerrisWheel, Hourglass, LayoutGrid, Lightbulb, Play, Radio, Send, SkipForward, Timer, Users, type LucideIcon,
 } from 'lucide-react'
 import { createElement, useEffect, useRef, useState } from 'react'
 import { useContent } from '../../core/contentStore'
@@ -24,18 +24,15 @@ function iconOf({ run, color }: NextAction): LucideIcon {
     case 'winner': return Crown
     case 'board': case 'pick-tile': return LayoutGrid
     case 'timer-ready': return Timer
-    case 'timer': return color === 'orange' ? Pause : Play
-    case 'step': return color === 'yellow' ? Lightbulb : Play
-    case 'play': case 'resume': case 'open': return Play
-    case 'spin': return RotateCw
-    case 'stop': return Hand
+    case 'step': return Lightbulb
+    case 'resume': case 'open': return Play
     case 'wheel-team': case 'task-team': return Users
     case 'closeWheel': return FerrisWheel
     default: return ChevronRight
   }
 }
 
-/** Den store knap nederst: ét tryk ad gangen fører den gennem hele showet. Mellemrum og → gør det samme. */
+/** Den store knap nederst: den fører videre til næste svar, spørgsmål og runde. Mellemrum og → gør det samme. */
 export function NextButton() {
   const snapshot = useShow((s) => s.snapshot)
   const content = useContent((s) => s.content)
@@ -96,7 +93,7 @@ export function NextButton() {
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-night px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-6">
         <button
           data-next
-          className={`btn tone c-${action.color} ${run ? 'solid' : ''} mx-auto flex min-h-18 w-full max-w-7xl gap-4 disabled:opacity-60`}
+          className={`btn tone c-${action.color} ${run ? 'solid' : ''} mx-auto flex min-h-18 w-full max-w-4xl gap-4 disabled:opacity-60`}
           disabled={!run || blocked}
           onClick={press}
           title="Genvej: mellemrum / →"

@@ -1,4 +1,4 @@
-import { boardQuestions, introVideo, isTask, nextTeam, revealSteps, snippetLabel, snippetsOf, timerLeft, turnsPerTeam, usedTiles, type Content, type LiveContent, type LiveQuestion, type LiveTimer, type Question, type Round } from './content'
+import { boardQuestions, introVideo, isTask, nextTeam, revealSteps, snippetsOf, timerLeft, turnsPerTeam, usedTiles, type Content, type LiveContent, type LiveQuestion, type LiveTimer, type Question, type Round } from './content'
 import { route } from './map'
 import { INTRO_SECONDS, VIDEO_SECONDS } from './music'
 import type { LiveState, Snapshot, Team } from './types'
@@ -6,6 +6,7 @@ import { WHEEL_NAME } from './wheel'
 
 /**
  * Showets røde tråd: hvad gør den store Næste-knap lige nu?
+ * Den fører kun videre. Ur, lyd og hjul styres med deres egne knapper, der står fremme, når de skal bruges.
  * Ren funktion, så hele aftenen kan testes. Handlingerne udføres i features/host/runNext.ts.
  */
 
@@ -15,7 +16,7 @@ export const TRAVEL_MS = 5200
 export const MIN_SPIN_MS = 1000
 
 export type NextRun =
-  | { do: 'live' | 'intro' | 'map' | 'resume' | 'content' | 'timer' | 'answer' | 'play' | 'spin' | 'stop' | 'closeWheel' | 'pick-tile' }
+  | { do: 'live' | 'intro' | 'map' | 'resume' | 'content' | 'answer' | 'closeWheel' | 'pick-tile' }
   /** Rejs til et felt på spillepladen, eller åbn det, holdene allerede står på. */
   | { do: 'goto' | 'open'; stop: number }
   | { do: 'winner'; stop: number }
@@ -84,6 +85,9 @@ function toStop({ content }: NextInput, index: number): NextAction {
   const stop = route(content.rounds)[index]
   if (!stop) return wait('Showet er slut', 'Godt nytår!')
   if (stop.art === 'winner') return { label: 'Kår vinderen', hint: 'Tjek pointene først', color: 'orange', run: { do: 'winner', stop: index } }
+  const beyond = route(content.rounds)[index + 1]
+  if (stop.art === 'chance' && beyond?.round)
+    return { label: `Næste runde: ${beyond.round.title}`, hint: `${stop.title} dukker op på vejen`, color: 'pink', run: { do: 'goto', stop: index } }
   return { label: `Næste runde: ${stop.round?.title || stop.title}`, hint: 'Holdene rykker frem på spillepladen', color: 'pink', run: { do: 'goto', stop: index } }
 }
 
@@ -93,7 +97,7 @@ function afterRound(input: NextInput, roundId: string): NextAction {
   const stops = route(input.content.rounds)
   const at = stops.findIndex((s) => s.round?.id === roundId)
   if (at < 0) return toStop(input, progress + 1)
-  // Er Chancehjulet allerede kørt, springes det over.
+  // Er Lykkehjulet allerede kørt, springes det over.
   const wheelDone = stops[at + 1]?.art === 'chance' && progress === at + 1
   return toStop(input, at + (wheelDone ? 2 : 1))
 }
@@ -145,13 +149,14 @@ const questionsIn = (input: NextInput, round: Round) => input.content.questions.
 
 function onMap(input: NextInput, map: Extract<LiveContent, { kind: 'map' }>): NextAction {
   const { progress } = input.snapshot.live
-  if (map.startedAt === undefined || map.at === undefined) return toStop(input, progress + 1)
-  const stop = route(input.content.rounds)[map.at]
+  if (map.startedAt === undefined) return toStop(input, progress + 1)
+  // progress følger ruten. Pladsen på selve pladen (map.at) springer det skjulte hjul over.
+  const stop = route(input.content.rounds)[progress]
   if (!stop) return toStop(input, progress + 1)
   const name = stop.round?.title || stop.title
   // Runden åbner selv. Lykkes det ikke (siden blev f.eks. genindlæst), kan knappen gøre det.
   if (input.now < map.startedAt + TRAVEL_MS + 800) return wait(`På vej til ${name}…`, 'Starter af sig selv')
-  return { label: `Start ${name}`, color: 'pink', run: { do: 'open', stop: map.at } }
+  return { label: `Start ${name}`, color: 'pink', run: { do: 'open', stop: progress } }
 }
 
 /** Fra rundens intro til selve runden. */
@@ -189,24 +194,22 @@ function onQuestion(input: NextInput, lq: LiveQuestion): NextAction {
     return next ? { label: 'Næste spørgsmål', ...done, color: 'pink', run: { do: 'question', round, question: next } } : { ...afterRound(input, round.id), ...done }
   }
 
-  // Lyd og video, der ikke er spillet endnu, skal først i gang.
-  const snippets = snippetsOf(q)
-  const unplayed = !lq.mediaPlaying && lq.mediaNonce === 0
-  if (unplayed && snippets.length > 0) return { label: playLabel(snippets[lq.snippet ?? 0]), hint: pointsHint(snippets[lq.snippet ?? 0].points), color: 'blue', run: { do: 'step', step: lq.step } }
-  if (unplayed && q.media && q.media.kind !== 'image') return { label: q.media.kind === 'audio' ? 'Afspil lyden' : 'Afspil videoen', color: 'blue', run: { do: 'play' } }
+  // Lyd og video styres med knapperne ved spørgsmålet. Her føres der kun videre til svaret.
+  if (q.media && q.media.kind !== 'image') {
+    const unplayed = !lq.mediaPlaying && lq.mediaNonce === 0
+    if (snippetsOf(q).length > 0 || lq.step >= revealSteps(q)) return { ...showAnswer(q), ...(unplayed && { hint: 'Lyden er ikke spillet endnu' }) }
+  }
 
   if (lq.step < revealSteps(q)) {
     const step = lq.step + 1
     const run: NextRun = { do: 'step', step }
-    if (snippets[step]) return { label: playLabel(snippets[step]), hint: pointsHint(snippets[step].points), color: 'blue', run }
     if (q.clues.length > 0) return { label: `Vis ledetråd ${step}`, hint: `${step} af ${q.clues.length}`, color: 'yellow', run }
     return { label: 'Zoom ud', hint: `Trin ${step} af ${revealSteps(q)}`, color: 'yellow', run }
   }
-  return { label: 'Vis svar', hint: q.answer ? `Svar: ${q.answer}` : undefined, color: 'green', run: { do: 'answer' } }
+  return showAnswer(q)
 }
 
-const playLabel = (s: Parameters<typeof snippetLabel>[0]) => `Spil ${snippetLabel(s).toLowerCase()}`
-const pointsHint = (n: number) => `${n} point for at gætte den nu`
+const showAnswer = (q: Question): NextAction => ({ label: 'Vis svar', hint: q.answer ? `Svar: ${q.answer}` : undefined, color: 'green', run: { do: 'answer' } })
 
 function freeTiles(input: NextInput, round: Round): Question[] {
   const used = usedTiles(round, input.snapshot.live.content)
@@ -227,11 +230,9 @@ function onTimer(input: NextInput, t: LiveTimer): NextAction {
   const left = input.timeLeft ?? timerLeft(t, input.now)
   const teams = sortedTeams(input.snapshot.teams)
   const turn = t.turn ?? 1
-  if (left > 0) {
-    const hint = teams.find((x) => x.id === t.teamId)?.name
-    if (t.endsAt !== null) return { label: 'Sæt uret på pause', hint, color: 'orange', run: { do: 'timer' } }
-    return { label: left < t.totalMs ? 'Fortsæt uret' : 'Start uret', hint, color: 'green', run: { do: 'timer' } }
-  }
+  // Uret har sine egne knapper. Næste er først klar, når tiden er gået, eller uret er sat på pause.
+  if (left > 0 && t.endsAt !== null) return wait('Uret kører…', 'Sæt det på pause for at gå videre før tid')
+  if (left > 0 && left >= t.totalMs) return wait('Start uret ovenfor', teams.find((x) => x.id === t.teamId)?.name)
   if (round && turn < Math.max(1, teams.length) * turnsPerTeam(round)) {
     const next = nextTeam(teams.map((x) => x.id), t.teamId ?? null)
     const name = teams.find((x) => x.id === next)?.name
@@ -250,16 +251,16 @@ function onWheel(input: NextInput): NextAction {
 
   if (spin && !spin.applied) {
     if (spin.stoppedAt !== null) return wait('Hjulet bremser…')
-    return { label: 'STOP', color: 'red', run: input.now - spin.startedAt < MIN_SPIN_MS + 50 ? null : { do: 'stop' } }
+    return wait('Hjulet kører…', 'Tryk STOP ovenfor')
   }
   if (teams.length === 0 || fields.length === 0) return leave()
   if (spin) {
-    // Alle hold får en tur på Chancehjulet. Lykkehjulet er til ét hold ad gangen.
+    // Alle hold får en tur på Lykkehjulet. Taberhjulet er til ét hold ad gangen.
     const next = mode === 'chance' ? waiting[0] : undefined
     return next ? { label: `Næste hold: ${next.name}`, color: 'cyan', run: { do: 'wheel-team', teamId: next.id } } : leave()
   }
   if (!team) return { label: `Vælg hold: ${(waiting[0] ?? teams[0]).name}`, color: 'cyan', run: { do: 'wheel-team', teamId: (waiting[0] ?? teams[0]).id } }
-  return { label: 'SPIN', hint: team.name, color: 'green', run: { do: 'spin' } }
+  return wait('Tryk SPIN ovenfor', team.name)
 }
 
 function leaveWheel(input: NextInput, live: LiveState): NextAction {

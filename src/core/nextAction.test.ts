@@ -45,10 +45,9 @@ describe('Næste-knappen', () => {
     expect(at('Rød').run).toMatchObject({ do: 'task-team', teamId: 'Blå' })
     expect(at('Blå')).toMatchObject({ label: 'Første spørgsmål', run: { do: 'question', question: { id: 'a' } } })
   })
-  it('spiller sangens udsnit ét ad gangen', () => {
-    expect(next({ content: ask('sang', 0, false) }).run).toEqual({ do: 'step', step: 0 })
-    expect(next({ content: ask('sang', 0, false, { mediaPlaying: true, mediaNonce: 1 }) }).run).toEqual({ do: 'step', step: 1 })
-    expect(next({ content: ask('sang', 1, false, { mediaPlaying: true, mediaNonce: 2 }) }).run).toEqual({ do: 'answer' })
+  it('lader sangens egne knapper styre lyden og fører kun videre til svaret', () => {
+    expect(next({ content: ask('sang', 0, false) })).toMatchObject({ run: { do: 'answer' }, hint: 'Lyden er ikke spillet endnu' })
+    expect(next({ content: ask('sang', 0, false, { mediaPlaying: true, mediaNonce: 1 }) })).toMatchObject({ run: { do: 'answer' }, hint: 'Svar: svar' })
   })
   it('venter på et valgt felt og går videre, når pladen er tom', () => {
     const [, plade] = content.rounds
@@ -56,23 +55,24 @@ describe('Næste-knappen', () => {
     expect(next({ content: board([]) }).run).toEqual({ do: 'pick-tile' })
     expect(next({ content: board(['felt1']) }, { tileId: 'felt1' }).run).toEqual({ do: 'pick-tile' })
     expect(next({ content: board(['felt1']) }, { tileId: 'felt2' }).run).toMatchObject({ do: 'question' })
-    expect(next({ content: board(['felt1', 'felt2']) }).label).toBe('Næste runde: Chancehjulet')
+    expect(next({ content: board(['felt1', 'felt2']) })).toMatchObject({ label: 'Næste runde: ur', hint: 'Lykkehjulet dukker op på vejen', run: { do: 'goto', stop: 2 } })
     // Er hjulet allerede kørt, kommer det ikke igen.
     expect(next({ content: board(['felt1', 'felt2']), progress: 2 }).label).toBe('Næste runde: ur')
   })
-  it('giver alle hold en tur på Chancehjulet, også når det sidste hold begynder', () => {
+  it('giver alle hold en tur på Lykkehjulet, også når det sidste hold begynder', () => {
     const at = (patch: Partial<LiveState['wheel']>) => next({ scene: 'wheel', progress: 2, wheel: wheel(patch) })
-    expect(at({}).run).toEqual({ do: 'spin' })
-    expect(at({ spin: { ...spin, stoppedAt: null, applied: false, result: null } }).run).toEqual({ do: 'stop' })
+    expect(at({})).toMatchObject({ label: 'Tryk SPIN ovenfor', run: null })
+    expect(at({ spin: { ...spin, stoppedAt: null, applied: false, result: null } }).run).toBeNull()
     expect(at({ spin: { ...spin, applied: false } }).run).toBeNull()
     expect(at({ spin, spun: ['Blå'] }).run).toEqual({ do: 'wheel-team', teamId: 'Rød' })
     expect(at({ spin, spun: ['Blå', 'Rød'] }).label).toBe('Næste runde: ur')
   })
   it('giver hvert hold to ture med uret på skift', () => {
     const t = (patch: Partial<LiveTimer>) => next({ content: { kind: 'timer', roundId: 'ur', roundTitle: '', subtitle: '', totalMs: 60_000, remainingMs: 60_000, endsAt: null, turn: 1, teamId: 'Rød', ...patch } })
-    expect(t({}).label).toBe('Start uret')
-    expect(t({ endsAt: 130_000 }).label).toBe('Sæt uret på pause')
-    expect(t({ remainingMs: 5000 }).label).toBe('Fortsæt uret')
+    expect(t({}).run).toBeNull()
+    expect(t({ endsAt: 130_000 }).run).toBeNull()
+    // På pause kan hosten give turen videre før tid.
+    expect(t({ remainingMs: 5000 }).label).toBe('Næste tur: Blå')
     expect(t({ endsAt: 90_000 })).toMatchObject({ label: 'Næste tur: Blå', run: { do: 'timer-ready', turn: 2 } })
     expect(t({ endsAt: 90_000, turn: 2, teamId: 'Blå' }).label).toBe('Næste tur: Rød')
     expect(t({ endsAt: 90_000, turn: 3 }).label).toBe('Næste tur: Blå')

@@ -1,6 +1,6 @@
 import type { LiveState, Scene, Team } from './types'
 
-/** Lykkehjulet. Ren logik, delt af kontrolpanel, skærm og tests. */
+/** Hjulene. Ren logik, delt af kontrolpanel, skærm og tests. */
 
 export const WHEEL_FIELDS = {
   double: { icon: '🃏', name: 'Double Up', text: 'Dobbelt point på ét valgfrit spørgsmål', color: '#ffe14d', powerup: true, points: 0 },
@@ -9,23 +9,26 @@ export const WHEEL_FIELDS = {
   free: { icon: '🛟', name: 'Gratis gæt', text: 'Gæt, uden at et forkert svar koster point', color: '#39ff88', powerup: true, points: 0 },
   point: { icon: '⭐', name: 'Gratis point', text: 'Holdet får 1 point', color: '#39ff88', powerup: false, points: 1 },
   point2: { icon: '🌟', name: '2 point', text: 'Holdet får 2 point', color: '#ff8a3d', powerup: false, points: 2 },
+  // Nitten og Skål! er ikke på hjulene mere, men et gammelt åbent vindue kan stadig sende dem.
   nitten: { icon: '🍋', name: 'Nitten', text: 'Absolut ingenting!', color: '#a855f7', powerup: false, points: 0 },
   cheers: { icon: '🥂', name: 'Skål!', text: 'Hele selskabet skal skåle', color: '#ff2bd6', powerup: false, points: 0 },
   minus: { icon: '💀', name: 'Minus 1', text: 'Holdet mister 1 point', color: '#ff4d6d', powerup: false, points: -1 },
 } as const
 
 export type WheelField = keyof typeof WHEEL_FIELDS
-/** Felterne, der kan vælges på Lykkehjulet. '2 point' findes kun på Chancehjulet. */
-export const ALL_FIELDS = (Object.keys(WHEEL_FIELDS) as WheelField[]).filter((f) => f !== 'point2')
+/** Felterne på Taberhjulet. Det hjælper et hold, der er bagud, så der er kun gode ting på det. */
+export const ALL_FIELDS: WheelField[] = ['double', 'second', 'time', 'free', 'point', 'point2']
+/** Felterne, hosten har slået til. Lister fra før Taberhjulet har felter, der ikke findes mere, og nulstilles til alle. */
+export const enabledFields = (enabled: WheelField[]) => (enabled.every((f) => ALL_FIELDS.includes(f)) ? enabled : ALL_FIELDS)
 export const POWERUP_KINDS = ['double', 'second', 'time', 'free'] as const
 export type PowerupKind = (typeof POWERUP_KINDS)[number]
 
 /** Hvor meget Ekstra tid lægger til uret. Gælder i alle holdets ture og bliver ikke brugt op. */
 export const EXTRA_TIME_MS = 10_000
 
-/** Lykkehjulet har felter, hosten vælger. Chancehjulet er fast: ét minus, resten gevinst. */
+/** 'chance' er Lykkehjulet, der er en fast del af showet: ét minus, resten gevinst. 'lucky' er Taberhjulet, som hosten tager frem, når et hold er langt bagud. */
 export type WheelMode = 'lucky' | 'chance'
-export const WHEEL_NAME: Record<WheelMode, string> = { lucky: 'Lykkehjul', chance: 'Chancehjul' }
+export const WHEEL_NAME: Record<WheelMode, string> = { lucky: 'Taberhjul', chance: 'Lykkehjul' }
 
 /** Kun ét felt er Minus 1. Resten er 1 point, 2 point og power-ups; uden power-ups kun point. */
 const chanceFields = (powerups: boolean): WheelField[] =>
@@ -64,7 +67,8 @@ export const initialWheel = (): WheelState => ({ mode: 'lucky', enabled: ALL_FIE
 
 export function wheelFields(mode: WheelMode, enabled: WheelField[], powerupsAllowed: boolean): WheelField[] {
   if (mode === 'chance') return chanceFields(powerupsAllowed)
-  return ALL_FIELDS.filter((f) => enabled.includes(f) && (powerupsAllowed || !WHEEL_FIELDS[f].powerup))
+  const on = enabledFields(enabled)
+  return ALL_FIELDS.filter((f) => on.includes(f) && (powerupsAllowed || !WHEEL_FIELDS[f].powerup))
 }
 
 /** Alle pladser har samme sandsynlighed. Intet afgøres, før der trykkes STOP. */

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { reduce } from './reducer'
 import { emptySnapshot, initialLive, type Team } from './types'
 import {
-  ALL_FIELDS, drawResult, isDoubled, powerupsOf, restTurn, slotAt, spendPowerup, spinTurns, STOP_MS, stopTarget, stopTurns, wheelFields,
+  ALL_FIELDS, drawResult, isDoubled, powerupsOf, restTurn, slotAt, spendPowerup, spinTurns, STOP_MS, stopTarget, stopTurns, WHEEL_FIELDS, wheelFields,
 } from './wheel'
 
 describe('hjulets bevægelse', () => {
@@ -32,8 +32,13 @@ describe('hjulets bevægelse', () => {
 })
 
 describe('felter og lodtrækning', () => {
-  it('fjerner power-ups i runder uden power-ups', () => expect(wheelFields('lucky', ALL_FIELDS, false)).toEqual(['point', 'nitten', 'cheers', 'minus']))
-  it('viser kun aktive felter', () => expect(wheelFields('lucky', ['minus', 'point'], true)).toEqual(['point', 'minus']))
+  it('fjerner power-ups i runder uden power-ups', () => expect(wheelFields('lucky', ALL_FIELDS, false)).toEqual(['point', 'point2']))
+  it('viser kun aktive felter', () => expect(wheelFields('lucky', ['point', 'double'], true)).toEqual(['double', 'point']))
+  it('har kun gode ting på Taberhjulet, også med en gammel liste', () => {
+    const fields = wheelFields('lucky', ['nitten', 'minus', 'point'], true)
+    expect(fields).toEqual(ALL_FIELDS)
+    expect(fields.every((f) => WHEEL_FIELDS[f].powerup || WHEEL_FIELDS[f].points > 0)).toBe(true)
+  })
   it('rammer alle felter lige ofte', () => {
     const n = { double: 0, second: 0, time: 0, free: 0, point: 0, point2: 0, nitten: 0, cheers: 0, minus: 0 }
     for (let i = 0; i < 12000; i++) n[drawResult(ALL_FIELDS).result!]++
@@ -41,7 +46,7 @@ describe('felter og lodtrækning', () => {
   })
 })
 
-describe('Chancehjulet', () => {
+describe('Lykkehjulet', () => {
   for (const allowed of [true, false])
     it(`har kun ét minusfelt (power-ups: ${allowed})`, () => {
       const fields = wheelFields('chance', ['cheers'], allowed)
