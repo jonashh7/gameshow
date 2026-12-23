@@ -16,7 +16,7 @@ import { WheelPanel } from './WheelPanel'
 
 /**
  * Midten af kontrolpanelet: det, der sker lige nu, og kun de knapper, der hører til det.
- * Næste-knappen nederst fører videre. Alt andet ligger under "Hvis noget går galt".
+ * Næste-knappen øverst fører videre. Alt andet ligger under "Hvis noget går galt".
  */
 export function StagePanel({ showId }: { showId: string }) {
   const live = useShow((s) => s.snapshot.live)
@@ -196,7 +196,7 @@ function Tiles({ title, round }: { title: string; round: Round }) {
         })}
       </div>
       {chosen && (
-        <div ref={chosenRef} className="scroll-mb-28 rounded-xl border border-neon-purple/50 bg-neon-purple/10 p-3">
+        <div ref={chosenRef} className="scroll-mt-28 rounded-xl border border-neon-purple/50 bg-neon-purple/10 p-3">
           <QuestionDetails round={round} q={chosen} compact />
         </div>
       )}

@@ -232,7 +232,7 @@ function onTimer(input: NextInput, t: LiveTimer): NextAction {
   const turn = t.turn ?? 1
   // Uret har sine egne knapper. Næste er først klar, når tiden er gået, eller uret er sat på pause.
   if (left > 0 && t.endsAt !== null) return wait('Uret kører…', 'Sæt det på pause for at gå videre før tid')
-  if (left > 0 && left >= t.totalMs) return wait('Start uret ovenfor', teams.find((x) => x.id === t.teamId)?.name)
+  if (left > 0 && left >= t.totalMs) return wait('Start uret nedenfor', teams.find((x) => x.id === t.teamId)?.name)
   if (round && turn < Math.max(1, teams.length) * turnsPerTeam(round)) {
     const next = nextTeam(teams.map((x) => x.id), t.teamId ?? null)
     const name = teams.find((x) => x.id === next)?.name
@@ -251,7 +251,7 @@ function onWheel(input: NextInput): NextAction {
 
   if (spin && !spin.applied) {
     if (spin.stoppedAt !== null) return wait('Hjulet bremser…')
-    return wait('Hjulet kører…', 'Tryk STOP ovenfor')
+    return wait('Hjulet kører…', 'Tryk STOP nedenfor')
   }
   if (teams.length === 0 || fields.length === 0) return leave()
   if (spin) {
@@ -260,7 +260,7 @@ function onWheel(input: NextInput): NextAction {
     return next ? { label: `Næste hold: ${next.name}`, color: 'cyan', run: { do: 'wheel-team', teamId: next.id } } : leave()
   }
   if (!team) return { label: `Vælg hold: ${(waiting[0] ?? teams[0]).name}`, color: 'cyan', run: { do: 'wheel-team', teamId: (waiting[0] ?? teams[0]).id } }
-  return wait('Tryk SPIN ovenfor', team.name)
+  return wait('Tryk SPIN nedenfor', team.name)
 }
 
 function leaveWheel(input: NextInput, live: LiveState): NextAction {
