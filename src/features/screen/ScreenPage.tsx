@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
+import { loadSealed } from '../../core/sealedVideo'
 import { useShow } from '../../core/store'
 import { INTRO_SRC } from './IntroScene'
 import { WINNER_SRC } from './WinnerScene'
@@ -21,6 +22,7 @@ export function ScreenPage() {
       a.preload = 'auto'
     }
     void loadFx()
+    loadSealed('finale').catch(() => {}) // prøves igen, når finalen starter
   }, [])
   const [started, setStarted] = useState(false)
 
