@@ -1,10 +1,8 @@
 import { boardTurn, roundTimerMs, timerLeft, configUsed, introVideo, guessHint, publishGuess, nextTeam, publishBoard, publishQuestion, snippetsOf, usedTiles, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { publishMap, route } from '../../core/map'
-import { privateVideoLink } from '../../core/privateVideo'
 import { TRAVEL_MS } from '../../core/nextAction'
 import { useShow } from '../../core/store'
-import { supabase } from '../../core/supabase'
 import type { Team } from '../../core/types'
 import { EXTRA_TIME_MS, powerupsOf } from '../../core/wheel'
 import { usePrepared } from './prepared'
@@ -30,28 +28,9 @@ function progressOf(round: Round) {
   return i < 0 ? {} : { progress: i }
 }
 
-/** Skifter, når hosten går videre, så et sent svar om videoen ikke trækker skærmen tilbage. */
-const sceneKey = () => {
-  const { scene, content } = useShow.getState().snapshot.live
-  return JSON.stringify([scene, content?.kind, content?.roundId])
-}
-
-let fetchingLink = false
-
-/** Finalen kan have en privat video; så hentes et kortvarigt link til skærmen, før introen starter. */
 export function showRoundIntro(round: Round) {
-  if (introVideo(round) !== 'finale' || !supabase) return startRoundIntro(round)
-  if (fetchingLink) return
-  fetchingLink = true
-  const before = sceneKey()
-  void privateVideoLink(supabase, useShow.getState().snapshot.showId, 'finale').then((url) => {
-    fetchingLink = false
-    if (sceneKey() === before) startRoundIntro(round, url)
-  })
-}
-
-function startRoundIntro(round: Round, videoUrl: string | null = null) {
   const video = introVideo(round)
+  const { videoKey } = round.config
   dispatch({
     type: 'live.set',
     patch: {
@@ -59,7 +38,7 @@ function startRoundIntro(round: Round, videoUrl: string | null = null) {
       scene: 'content',
       resumeScene: null,
       defaultPoints: round.defaultPoints,
-      content: { kind: 'round-intro', roundId: round.id, number: roundNumber(round.id), title: round.title, subtitle: round.subtitle, ...(video && { video, startedAt: Date.now() }), ...(videoUrl && { videoUrl }) },
+      content: { kind: 'round-intro', roundId: round.id, number: roundNumber(round.id), title: round.title, subtitle: round.subtitle, ...(video && { video, startedAt: Date.now() }), ...(typeof videoKey === 'string' && { videoKey }) },
     },
   })
 }

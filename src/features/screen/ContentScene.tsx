@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import type { LiveBoard, LiveContent, LiveGuess, LiveQuestion, LiveRoundIntro } from '../../core/content'
+import { loadSealed, unseal } from '../../core/sealedVideo'
 import type { Team } from '../../core/types'
 import { MediaView, SnippetLadder } from './MediaView'
 import { MapScene } from './MapScene'
@@ -24,7 +25,7 @@ export function ContentScene({ content, teams }: { content: LiveContent | null; 
           (content.video === 'mixtape' && !preview ? (
             <MixtapeIntro key={`mixtape-${content.startedAt}`} startedAt={content.startedAt ?? 0} number={content.number} subtitle={content.subtitle} />
           ) : content.video && !preview ? (
-            <IntroVideo key={`video-${content.startedAt}`} video={content.video} url={content.videoUrl} startedAt={content.startedAt ?? 0} />
+            <IntroVideo key={`video-${content.startedAt}`} video={content.video} sealKey={content.videoKey} startedAt={content.startedAt ?? 0} />
           ) : (
             <RoundIntro key={`intro-${content.roundId}`} c={content} />
           ))}
@@ -87,29 +88,47 @@ function GuessView({ g }: { g: LiveGuess }) {
   )
 }
 
-/** Er den private video ikke i gang efter så længe, spilles den tegnede i stedet. */
-const VIDEO_START_MS = 6000
+/** Er den krypterede video ikke i gang efter så længe, spilles den tegnede i stedet. */
+const VIDEO_START_MS = 8000
 
 /**
  * Rundens egen musikvideo. Den starter selv og bliver stående på slutbilledet, til hosten går videre.
- * Med et privat link spilles den video; fejler den, spilles siden i public/.
+ * Med en nøgle spilles den krypterede video; fejler den, spilles siden i public/.
  */
-function IntroVideo({ video, url, startedAt }: { video: string; url?: string; startedAt: number }) {
+function IntroVideo({ video, sealKey, startedAt }: { video: string; sealKey?: string; startedAt: number }) {
   const [failed, setFailed] = useState(false)
   const [playing, setPlaying] = useState(false)
-  const own = failed ? undefined : url
+  const [src, setSrc] = useState<string>()
+  const sealed = !!sealKey && !failed
   useEffect(() => {
-    if (!own || playing) return
+    if (!sealKey) return
+    let gone = false
+    let url: string | undefined
+    loadSealed(video)
+      .then((file) => unseal(file, sealKey))
+      .then((mp4) => {
+        if (gone) return
+        url = URL.createObjectURL(new Blob([mp4], { type: 'video/mp4' }))
+        setSrc(url)
+      })
+      .catch(() => !gone && setFailed(true))
+    return () => {
+      gone = true
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [video, sealKey])
+  useEffect(() => {
+    if (!sealed || playing) return
     const t = setTimeout(() => setFailed(true), VIDEO_START_MS)
     return () => clearTimeout(t)
-  }, [own, playing])
+  }, [sealed, playing])
 
   return (
     <motion.div className="absolute inset-0 bg-black" exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
-      {own ? (
+      {sealed ? (
         <video
           className="h-full w-full object-contain"
-          src={own}
+          src={src}
           autoPlay
           playsInline
           onLoadedMetadata={(e) => {
