@@ -37,11 +37,8 @@ export function WheelScene({ wheel, teams }: { wheel: WheelState; teams: Team[] 
           <div ref={wheelRef} className="absolute inset-0 will-change-transform">
             <Disc fields={fields} landed={landed ? spin!.slot : null} />
           </div>
-          {/* Pilen øverst */}
           <div ref={pointerRef} className="absolute top-[-34px] left-1/2 origin-top">
-            <svg width="100" height="110" viewBox="-50 0 100 110" className="-ml-[50px]" style={{ filter: 'drop-shadow(0 0 16px #ffe14d)' }}>
-              <path d="M-42 6 H42 L0 104 Z" fill="#ffe14d" stroke="#0b0614" strokeWidth="6" strokeLinejoin="round" />
-            </svg>
+            <Pointer />
           </div>
         </div>
 
@@ -91,6 +88,15 @@ export function WheelScene({ wheel, teams }: { wheel: WheelState; teams: Team[] 
         {landed && (landed.points > 0 || landed.powerup || spin!.result === 'cheers') && <Burst />}
       </AboveScoreBar>
     </div>
+  )
+}
+
+/** Pilen øverst på hjulet. */
+export function Pointer() {
+  return (
+    <svg width="100" height="110" viewBox="-50 0 100 110" className="-ml-[50px]" style={{ filter: 'drop-shadow(0 0 16px #ffe14d)' }}>
+      <path d="M-42 6 H42 L0 104 Z" fill="#ffe14d" stroke="#0b0614" strokeWidth="6" strokeLinejoin="round" />
+    </svg>
   )
 }
 
@@ -172,10 +178,10 @@ function playResult(result: WheelField) {
   else fanfare()
 }
 
-/** Kant med pærer, der blinker på skift. */
-function Rim() {
+/** Kant med pærer, der blinker på skift. Uden `glow`, når hjulet flyttes og skaleres, for filteret er tungt. */
+export function Rim({ glow = true }: { glow?: boolean }) {
   return (
-    <svg viewBox="-480 -480 960 960" className="absolute inset-0" style={{ filter: 'drop-shadow(0 0 40px #ff2bd6aa)' }}>
+    <svg viewBox="-480 -480 960 960" className="absolute inset-0" style={glow ? { filter: 'drop-shadow(0 0 40px #ff2bd6aa)' } : undefined}>
       <circle r={R + 20} fill="#160a26" stroke="#ff2bd6" strokeWidth="6" />
       {Array.from({ length: 24 }, (_, i) => {
         const a = (i / 24) * Math.PI * 2
@@ -196,7 +202,7 @@ function Rim() {
 }
 
 /** Hjulskiven. Felterne deler cirklen ligeligt, uanset hvor mange der er slået til. */
-function Disc({ fields, landed }: { fields: WheelField[]; landed: number | null }) {
+export function Disc({ fields, landed }: { fields: WheelField[]; landed: number | null }) {
   const n = fields.length
   const at = (turn: number, r: number) => `${Math.sin(turn * 2 * Math.PI) * r} ${-Math.cos(turn * 2 * Math.PI) * r}`
   return (
