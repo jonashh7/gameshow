@@ -1,7 +1,7 @@
 import { boardTurn, isTask, roundTimerMs, timerLeft, configUsed, introVideo, guessHint, publishGuess, nextTeam, publishBoard, publishQuestion, snippetsOf, usedTiles, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { publishMap, route } from '../../core/map'
-import { TRAVEL_MS } from '../../core/nextAction'
+import { travelMs } from '../../core/nextAction'
 import { useShow } from '../../core/store'
 import type { Team } from '../../core/types'
 import { EXTRA_TIME_MS, powerupsOf } from '../../core/wheel'
@@ -68,7 +68,7 @@ export function goToStop(index: number) {
   const stop = routeNow()[index]
   if (!live.isLive || !stop) return
   const c = live.content
-  if (live.scene === 'content' && c?.kind === 'map' && c.startedAt && Date.now() - c.startedAt < TRAVEL_MS) return // rejsen er i gang
+  if (live.scene === 'content' && c?.kind === 'map' && c.startedAt && Date.now() - c.startedAt < travelMs(routeNow()[live.progress]?.art)) return // rejsen er i gang
   const startedAt = Date.now()
   dispatch({
     type: 'live.set',
@@ -80,7 +80,7 @@ export function goToStop(index: number) {
     // Har hosten skiftet skærm imens, gør vi ikke noget.
     if (!now.isLive || now.scene !== 'content' || now.content?.kind !== 'map' || now.content.startedAt !== startedAt) return
     openStop(index)
-  }, TRAVEL_MS)
+  }, travelMs(stop.art))
 }
 
 /** Starter det, der ligger på feltet: runden, Lykkehjulet eller kåringen. */

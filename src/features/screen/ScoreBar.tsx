@@ -5,7 +5,7 @@ import type { ScoreEvent, Team } from '../../core/types'
 import { TeamBadge } from './Scenes'
 import { STAGE_H } from './Stage'
 
-const BAR_H = 116
+export const BAR_H = 116
 
 /** Gør indholdet lidt mindre, så pointbjælken får sin egen plads nederst. */
 export function AboveScoreBar({ children }: { children: ReactNode }) {

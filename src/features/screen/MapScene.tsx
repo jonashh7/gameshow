@@ -55,6 +55,38 @@ const midway = (a: Spot, [c1, c2, b]: [Point, Point, Point]): Spot => ({
   s: a.s,
 })
 
+/** Hvor alting ligger på pladen med `n` felter. */
+export function boardLayout(n: number) {
+  const pos = place(n)
+  const curves = pos.slice(1).map((p, i) => curve(pos[i], p, i + 1))
+  const road = `M ${pos[0].x} ${pos[0].y} ` + curves.map(([a, b, c]) => `C ${a.x} ${a.y}, ${b.x} ${b.y}, ${c.x} ${c.y}`).join(' ')
+  /** Et halvt tal er midt på vejen mellem to felter. */
+  const spot = (i: number): Spot | undefined => (Number.isInteger(i) ? pos[i] : pos[Math.floor(i)] && midway(pos[Math.floor(i)], curves[Math.floor(i)]))
+  return { pos, road, spot }
+}
+
+/** Vejen mellem felterne. */
+export function Road({ d, still }: { d: string; still: boolean }) {
+  return (
+    <svg className="absolute inset-0" width={1920} height={1080} viewBox="0 0 1920 1080">
+      <path d={d} fill="none" stroke="#000" strokeOpacity={0.5} strokeWidth={46} strokeLinecap="round" transform="translate(0 18)" />
+      <path d={d} fill="none" stroke="#3b1667" strokeWidth={44} strokeLinecap="round" />
+      <motion.path
+        d={d}
+        fill="none"
+        stroke="#00f0ff"
+        strokeWidth={8}
+        strokeLinecap="round"
+        strokeDasharray="4 30"
+        animate={still ? undefined : { strokeDashoffset: [34, 0] }}
+        transition={{ duration: 1.2, repeat: Infinity, ease: 'linear' }}
+      />
+    </svg>
+  )
+}
+
+export const tokenSize = (teams: number) => (teams <= 2 ? 92 : teams <= 4 ? 70 : 52)
+
 /** Hvornår holdene sætter i gang, og hvornår feltet bliver valgt, når der rykkes videre (ms). */
 const MOVE_MS = 900
 const PICK_MS = 2200
@@ -103,16 +135,12 @@ export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
   const at = phase === 'wait' ? (map.from ?? target) : target
   const picked = !looping && phase === 'picked'
 
-  const pos = place(n)
-  const curves = pos.slice(1).map((p, i) => curve(pos[i], p, i + 1))
-  const road = `M ${pos[0].x} ${pos[0].y} ` + curves.map(([a, b, c]) => `C ${a.x} ${a.y}, ${b.x} ${b.y}, ${c.x} ${c.y}`).join(' ')
-  /** Et halvt tal er midt på vejen mellem to felter. */
-  const spot = (i: number): Spot | undefined => (Number.isInteger(i) ? pos[i] : pos[Math.floor(i)] && midway(pos[Math.floor(i)], curves[Math.floor(i)]))
+  const { pos, road, spot } = boardLayout(n)
   const goalSpot = spot(target) ?? pos[0]
   const wheelSpot = surprise && spot(surprise.place)
 
   const sorted = [...teams].sort((a, b) => a.sort - b.sort)
-  const token = teams.length <= 2 ? 92 : teams.length <= 4 ? 70 : 52
+  const token = tokenSize(teams.length)
   // Før første felt venter holdene ude til venstre.
   const here = spot(at) ?? { x: pos[0].x - 200, y: pos[0].y, s: 1 }
 
@@ -133,20 +161,7 @@ export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
         <h1 className="absolute inset-x-0 top-[42px] text-center font-display text-[96px] leading-none neon-pink">Vejen til sejren</h1>
       )}
 
-      <svg className="absolute inset-0" width={1920} height={1080} viewBox="0 0 1920 1080">
-        <path d={road} fill="none" stroke="#000" strokeOpacity={0.5} strokeWidth={46} strokeLinecap="round" transform="translate(0 18)" />
-        <path d={road} fill="none" stroke="#3b1667" strokeWidth={44} strokeLinecap="round" />
-        <motion.path
-          d={road}
-          fill="none"
-          stroke="#00f0ff"
-          strokeWidth={8}
-          strokeLinecap="round"
-          strokeDasharray="4 30"
-          animate={preview ? undefined : { strokeDashoffset: [34, 0] }}
-          transition={{ duration: 1.2, repeat: Infinity, ease: 'linear' }}
-        />
-      </svg>
+      <Road d={road} still={preview} />
 
       {/* Bagerste række tegnes først, så den forreste ligger ovenpå. */}
       {stops
@@ -226,7 +241,7 @@ export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
 
 type StopProps = { stop: MapStop; number: number; p: { x: number; y: number; s: number }; active: boolean; picked: boolean; done: boolean; dimmed: boolean; still: boolean }
 
-function Stop({ stop, number, p, active, picked, done, dimmed, still }: StopProps) {
+export function Stop({ stop, number, p, active, picked, done, dimmed, still }: StopProps) {
   const color = COLORS[stop.art]
   const big = stop.art === 'chance' // hjulet skal kunne ses
   return (

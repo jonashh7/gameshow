@@ -1,0 +1,389 @@
+import { AnimatePresence, motion, useAnimate } from 'motion/react'
+import { useEffect, useRef, useState } from 'react'
+import type { LiveMap } from '../../core/content'
+import { WHEEL_INTRO_SECONDS, WHEEL_LEAD_SECONDS } from '../../core/music'
+import type { Team } from '../../core/types'
+import { wheelFields } from '../../core/wheel'
+import { Burst } from './Burst'
+import { boardLayout, MapScene, Road, Stop, tokenSize } from './MapScene'
+import { BAR_H } from './ScoreBar'
+import { TeamBadge } from './Scenes'
+import { STAGE_H } from './Stage'
+import { tick } from './sound'
+import { useSongTime } from './useSongTime'
+import { Disc, Pointer, Rim } from './WheelScene'
+import { introTurn } from './wheelIntroTurn'
+
+export const WHEEL_SRC = `${import.meta.env.BASE_URL}audio/lykkehjul.mp3`
+
+/** Sekstendedelene i sangen (ca. 110 slag i minuttet). */
+const PULSE = 0.137
+
+/** Tider i sekunder i sangen, aflæst af lydbilledet. Ret dem her, hvis billede og lyd ikke følges. */
+const CUE = {
+  stabs: 0.23, // syv dybe stød på sekstendedele
+  hush: 1.2,
+  boom: 1.89,
+  hint: 3,
+  kicks: [4.42, 4.56, 4.69], // trommerne sætter i gang
+  line1: [5.3, 5.95, 6.85, 7.65], // "Et hjul" · "af lykke" · "alt kan" · "ske"
+  prizes: [8.8, 9.88, 10.75, 12.7], // "En skål" · "et point" · "eller måske" · "en fordel"
+  pop: 13.5,
+  letters: 14.6, // ét bogstav pr. sekstendedel
+  finale: 16.6,
+  settle: 17.35, // hjulet glider på plads til spillet
+  end: WHEEL_INTRO_SECONDS - WHEEL_LEAD_SECONDS,
+}
+const HITS = [CUE.boom, ...CUE.kicks, CUE.line1[3], CUE.pop, CUE.finale]
+const LINE1 = ['ET HJUL', 'AF LYKKE', 'ALT KAN', 'SKE!']
+const PRIZES = [
+  { icon: '🥂', text: 'EN SKÅL', color: '#ff2bd6' },
+  { icon: '⭐', text: 'ET POINT', color: '#39ff88' },
+  { icon: '🃏', text: 'EN FORDEL', color: '#ffe14d' },
+]
+const GOLD = '#ffe14d'
+
+/** Hjulet i samme størrelse og på samme sted som i WheelScene, så skiftet til spillet ikke kan ses. */
+const WHEEL = 960
+const SHRINK = (STAGE_H - BAR_H) / STAGE_H
+const HOME = { x: 960 + (70 + WHEEL / 2 - 960) * SHRINK, y: (60 + WHEEL / 2) * SHRINK, scale: SHRINK }
+
+type Props = { map: LiveMap; startedAt: number; teams: Team[] }
+
+/** Overraskelsen på vej til Lykkehjulet. Genindlæses skærmen efter sangen, vises bare pladen med hjulet. */
+export function WheelIntro(props: Props) {
+  const [late] = useState(() => Date.now() - props.startedAt > WHEEL_INTRO_SECONDS * 1000)
+  return late ? <MapScene map={props.map} teams={props.teams} /> : <Show {...props} />
+}
+
+/**
+ * Det ligner en helt almindelig rejse til næste runde, men sangen slukker lyset, og hjulet bryder op af vejen.
+ * Til sidst står det præcis, hvor hjulspillet tager over.
+ */
+function Show({ map, startedAt, teams }: Props) {
+  // En lille forsinkelse på vejen til skærmen må ikke klippe begyndelsen af sangen.
+  const [begin] = useState(() => (Date.now() - startedAt < 1500 ? Date.now() : startedAt) + WHEEL_LEAD_SECONDS * 1000)
+  const { t, blocked } = useSongTime(WHEEL_SRC, begin, CUE.end, false, true)
+
+  const { stops, at = 0, from = 0 } = map
+  const { pos, road, spot } = boardLayout(stops.length)
+  const origin = spot(at) ?? pos[0]
+  const start = spot(from) ?? { x: pos[0].x - 200, y: pos[0].y, s: 1 }
+  const next = Math.min(stops.length - 1, Math.ceil(at)) // runden, alle tror, de er på vej til
+
+  const moving = t >= 0.5 - WHEEL_LEAD_SECONDS
+  const setOff = moving && t < 0
+  const dark = t >= CUE.boom
+  const out = t >= CUE.kicks[0]
+  const zoom = t >= CUE.line1[0]
+  const prizes = t >= CUE.prizes[0] - 0.25 && t < CUE.letters - 0.35
+  const finale = t >= CUE.finale
+  const settle = t >= CUE.settle
+  const pulse = Math.floor((t - CUE.stabs) / PULSE)
+  const stab = t >= CUE.stabs && t < CUE.hush && pulse % 2 === 0
+
+  useEffect(() => {
+    if (setOff) tick()
+  }, [setOff])
+
+  const [scope, animate] = useAnimate()
+  const hits = HITS.filter((h) => t >= h).length
+  useEffect(() => {
+    if (hits) void animate(scope.current, { x: [0, -26, 20, -10, 0], y: [0, 14, -12, 5, 0] }, { duration: 0.4 })
+  }, [hits, animate, scope])
+
+  const sorted = [...teams].sort((a, b) => a.sort - b.sort)
+  const token = tokenSize(teams.length)
+  const kicks = CUE.kicks.filter((k) => t >= k).length
+
+  return (
+    <motion.div className="absolute inset-0 overflow-hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
+      <div ref={scope} className="absolute inset-0">
+        {/* Pladen. Kameraet kører langsomt ind mod stedet, hvor hjulet gemmer sig, og til sidst lige igennem det. */}
+        {t < CUE.line1[2] && (
+          <motion.div
+            className="absolute inset-0"
+            style={{ transformOrigin: `${origin.x}px ${origin.y}px` }}
+            animate={{ scale: zoom ? 4.5 : dark ? 1.35 : 1, opacity: zoom ? 0 : 1 }}
+            transition={zoom ? { duration: 1.1, ease: 'easeIn' } : { duration: 2.5, ease: 'easeInOut' }}
+          >
+            {!dark && (
+              <div className="absolute inset-x-0 top-[50px] text-center" style={{ opacity: stab || t >= CUE.hush ? 0.25 : 1 }}>
+                <div className="font-retro text-[40px] font-bold tracking-[0.4em] neon-cyan">NÆSTE RUNDE</div>
+                <div className="mt-3 font-display text-[110px] leading-none whitespace-nowrap neon-pink">{stops[next].title}</div>
+              </div>
+            )}
+            <Road d={road} still={dark} />
+            {stops
+              .map((stop, i) => ({ stop, i, p: pos[i] }))
+              .sort((a, b) => a.p.y - b.p.y)
+              .map(({ stop, i, p }) => (
+                <Stop key={i} stop={stop} number={i + 1} p={p} active={i === next && t < CUE.stabs} still={dark} picked={false} done={i < at} dimmed={false} />
+              ))}
+
+            {/* Lyset: blinker i takt med stødene, dæmpes og går helt ud. Kun stedet på vejen lyser. */}
+            <div
+              className="absolute inset-[-600px]"
+              style={{
+                opacity: dark ? 1 : t >= CUE.hush ? 0.75 : stab ? 0.6 : 0,
+                transition: t >= CUE.hush && !dark ? 'opacity 0.5s' : undefined,
+                background: dark ? `radial-gradient(ellipse 330px 260px at ${origin.x + 600}px ${origin.y + 540}px, transparent 30%, #04010af2 100%)` : '#04010a',
+              }}
+            />
+
+            {/* Noget lyser op gennem vejen */}
+            {t >= CUE.boom + 0.6 && (
+              <motion.div
+                className="absolute"
+                style={{ left: origin.x - 300, top: origin.y - 700, width: 600, height: 720, background: `linear-gradient(0deg, ${GOLD}dd, transparent)`, clipPath: 'polygon(38% 100%, 62% 100%, 100% 0, 0 0)' }}
+                initial={{ opacity: 0, scaleX: 0.05 }}
+                animate={{ opacity: [0.2, 0.9], scaleX: out ? 1.6 : 0.8 }}
+                transition={{ duration: out ? 0.2 : 1.9 }}
+              />
+            )}
+
+            {/* Holdene er på vej, stopper brat og bliver væltet til side, da hjulet kommer op */}
+            {sorted.map((team, i) => {
+              const side = i - (sorted.length - 1) / 2
+              return (
+                <motion.div
+                  key={team.id}
+                  className="absolute z-20 rounded-2xl"
+                  style={{ boxShadow: `0 0 26px ${team.color}` }}
+                  initial={{ left: start.x - token / 2 + side * (token + 8), top: start.y - token * 0.15 }}
+                  animate={
+                    out
+                      ? { left: origin.x - token / 2 + (side < 0 ? -1 : 1) * (330 + Math.abs(side) * token), top: origin.y - 30, rotate: side < 0 ? -380 : 380, y: [0, -260, 0] }
+                      : moving
+                        ? { left: origin.x - token / 2 + side * (token + 8), top: origin.y - token * 0.15, y: dark ? 0 : [0, -40, 0, -40, 0, -40, 0] }
+                        : { y: [0, -14, 0] }
+                  }
+                  transition={out ? { duration: 0.75, ease: 'easeOut' } : { duration: moving ? CUE.hush + WHEEL_LEAD_SECONDS - 0.5 : 0.5, ease: 'easeInOut' }}
+                >
+                  <TeamBadge team={team} size={token} />
+                </motion.div>
+              )
+            })}
+          </motion.div>
+        )}
+
+        {/* Tekst i mørket */}
+        <AnimatePresence>
+          {t >= CUE.boom && !out && (
+            <motion.div key="mørke" className="absolute inset-x-0 top-[200px] text-center font-retro font-black text-white" exit={{ opacity: 0, scale: 1.6, transition: { duration: 0.12 } }}>
+              <motion.div className="text-[170px] leading-none" style={{ textShadow: '0 0 40px #ef4444' }} initial={{ scale: 3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 16 }}>
+                VENT!
+              </motion.div>
+              {t >= CUE.hint && (
+                <motion.div className="mt-8 text-[64px] leading-tight text-neon-yellow" initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0.5, 1] }} transition={{ duration: 0.8 }}>
+                  Der er noget på vejen…
+                </motion.div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Gyldne stråler bag hjulet */}
+        {zoom && (
+          <motion.div
+            className="pointer-events-none absolute top-[-660px] left-[-240px] size-[2400px]"
+            style={{
+              background: `repeating-conic-gradient(${GOLD}55 0deg 9deg, transparent 9deg 24deg)`,
+              maskImage: 'radial-gradient(circle, #000 10%, transparent 62%)',
+            }}
+            initial={{ opacity: 0, rotate: 0 }}
+            animate={{ opacity: settle ? 0 : prizes ? 0.45 : 1, rotate: 200 }}
+            transition={{ opacity: { duration: 0.6 }, rotate: { duration: 14, ease: 'linear' } }}
+          />
+        )}
+
+        {out && <BigWheel begin={begin} origin={origin} kicks={kicks} zoom={zoom} prizes={prizes} settle={settle} />}
+
+        {/* "Et hjul af lykke, alt kan ske" */}
+        <AnimatePresence>
+          {zoom && !prizes && t < CUE.prizes[0] && (
+            <motion.div key="linje1" className="absolute inset-x-0 bottom-[50px] flex flex-col items-center text-center font-retro leading-[1.1] font-black" exit={{ opacity: 0, y: 160, transition: { duration: 0.2 } }}>
+              {[LINE1.slice(0, 2), LINE1.slice(2)].map((words, row) => (
+                <div key={row} className="flex h-[135px] items-center gap-10">
+                  {words.map((w, i) => {
+                    if (t < CUE.line1[row * 2 + i]) return null
+                    const big = w === 'SKE!'
+                    return (
+                      <motion.span
+                        key={w}
+                        className={big ? 'text-[150px]' : 'text-[110px]'}
+                        style={{ color: big ? GOLD : '#fff', textShadow: `0 0 26px ${big ? '#ff8a3d' : '#ff2bd6'}, 0 8px 0 #0b0614, 0 0 14px #000, 0 0 30px #000` }}
+                        initial={{ scale: 2.6, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        transition={{ type: 'spring', stiffness: 320, damping: 18 }}
+                      >
+                        {w}
+                      </motion.span>
+                    )
+                  })}
+                </div>
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* "En skål, et point eller måske en fordel": tre gevinstkort. Det sidste ryster, før det vendes. */}
+        <AnimatePresence>
+          {prizes && (
+            <motion.div key="gevinster" className="absolute inset-x-0 top-[70px] flex justify-center gap-[70px]" exit={{ opacity: 0, y: -500, transition: { duration: 0.3 } }}>
+              {PRIZES.map((p, i) => {
+                const open = t >= (i < 2 ? CUE.prizes[i] : CUE.prizes[3])
+                const teased = i === 2 && t >= CUE.prizes[2]
+                return (
+                  <motion.div
+                    key={p.text}
+                    initial={{ y: -560, rotate: (i - 1) * 14 }}
+                    animate={{ y: 0, rotate: open ? 0 : teased ? [-4, 4, -4] : (i - 1) * 3, scale: open ? [1.25, 1] : teased ? 1.08 : 0.94 }}
+                    transition={{ type: 'spring', stiffness: 170, damping: 15, delay: open || teased ? 0 : i * 0.06, rotate: teased && !open ? { type: 'tween', duration: PULSE * 2, repeat: Infinity } : undefined, scale: { type: 'tween', duration: 0.25 } }}
+                  >
+                    <div
+                      className="flex h-[400px] w-[460px] flex-col items-center justify-center gap-7 rounded-[44px] border-[10px]"
+                      style={{ borderColor: open ? p.color : '#6b21a8', background: open ? `linear-gradient(160deg, ${p.color}77, #0b0614 75%)` : '#1b0b33', boxShadow: open ? `0 0 90px ${p.color}` : '0 20px 50px #000a' }}
+                    >
+                      <span className={open ? 'text-[180px] leading-none' : 'font-retro text-[220px] leading-none font-black text-neon-purple'}>{open ? p.icon : '?'}</span>
+                      {open && <span className="font-retro text-[52px] leading-none font-black whitespace-nowrap text-white">{p.text}</span>}
+                    </div>
+                  </motion.div>
+                )
+              })}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* LYKKEHJULET tændes ét bogstav ad gangen */}
+        <AnimatePresence>
+          {t >= CUE.letters - 0.3 && !settle && (
+            <motion.div key="navn" className="absolute inset-x-0 bottom-[60px] flex flex-col items-center gap-7" exit={{ opacity: 0, y: 260, transition: { duration: 0.35 } }}>
+              <motion.div className="flex gap-3" animate={{ scale: finale ? [1.35, 1.06] : 1 }} transition={{ duration: 0.4 }}>
+                {[...map.surprise!.title.toUpperCase()].map((c, i) => {
+                  const lit = t >= CUE.letters + i * PULSE
+                  const color = i % 2 ? '#ff2bd6' : '#00f0ff'
+                  return (
+                    <motion.div
+                      key={i}
+                      className="flex h-[176px] w-[140px] items-center justify-center rounded-3xl border-[7px] font-retro text-[112px] leading-none font-black"
+                      style={{
+                        borderColor: finale ? GOLD : lit ? color : '#3b1667',
+                        background: finale ? GOLD : lit ? color : '#12061f',
+                        color: finale || lit ? '#0b0614' : '#3b1667',
+                        boxShadow: finale ? `0 0 70px ${GOLD}` : lit ? `0 0 46px ${color}` : '0 12px 30px #000a',
+                      }}
+                      initial={{ y: 320 }}
+                      animate={{ y: 0, scale: lit ? [1.4, 1] : 1 }}
+                      transition={{ duration: 0.25, y: { type: 'spring', stiffness: 240, damping: 20, delay: i * 0.015 } }}
+                    >
+                      {c}
+                    </motion.div>
+                  )
+                })}
+              </motion.div>
+              {finale && (
+                <motion.div
+                  className="rounded-full border-4 border-neon-yellow bg-black/90 px-14 py-4 font-retro text-[58px] leading-none font-black text-white"
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ type: 'spring', stiffness: 260, damping: 15 }}
+                >
+                  NU KAN I VINDE!
+                </motion.div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {HITS.slice(1).map((h) => t >= h && t < h + 1 && <Flash key={h} strong={h === CUE.finale} />)}
+        {t >= CUE.kicks[0] && t < CUE.kicks[0] + 3 && <Coins key="op" from={origin} />}
+        {t >= CUE.line1[3] && t < CUE.line1[3] + 3 && <Coins key="ske" from={{ x: 960, y: 480 }} />}
+        {finale && <Coins key="finale" from={{ x: 960, y: 420 }} />}
+        {finale && <Burst />}
+      </div>
+      {blocked && <div className="absolute top-6 right-6 rounded-xl bg-red-700/90 px-6 py-3 font-retro text-[28px] text-white">Lyd blokeret: klik på skærmen</div>}
+    </motion.div>
+  )
+}
+
+type WheelProps = { begin: number; origin: { x: number; y: number }; kicks: number; zoom: boolean; prizes: boolean; settle: boolean }
+
+/** Det rigtige hjul med de rigtige felter. Det hamres op af vejen, fylder skærmen og ender på sin plads i spillet. */
+function BigWheel({ begin, origin, kicks, zoom, prizes, settle }: WheelProps) {
+  const fields = wheelFields('chance', [], true) // på spillepladen er power-ups altid med, se openWheel
+  const disc = useRef<HTMLDivElement>(null)
+  const n = fields.length
+  useEffect(() => {
+    let raf = 0
+    const frame = () => {
+      // WheelScene begynder også midt i det første felt.
+      if (disc.current) disc.current.style.transform = `rotate(${(introTurn((Date.now() - begin) / 1000, 0.5 / n) % 1) * 360}deg)`
+      raf = requestAnimationFrame(frame)
+    }
+    raf = requestAnimationFrame(frame)
+    return () => cancelAnimationFrame(raf)
+  }, [begin, n])
+
+  const place = settle
+    ? HOME
+    : prizes
+      ? { x: 960, y: 1290, scale: 1.55 } // kun den øverste bue ses under gevinsterne
+      : zoom
+        ? { x: 960, y: 430, scale: 0.8 }
+        : { x: origin.x, y: origin.y - 60 - kicks * 50, scale: 0.12 + kicks * 0.1 }
+  return (
+    <motion.div
+      className="absolute top-0 left-0 size-[960px]"
+      style={{ marginLeft: -WHEEL / 2, marginTop: -WHEEL / 2 }}
+      initial={{ x: origin.x, y: origin.y + 40, scale: 0 }}
+      animate={place}
+      transition={settle ? { duration: 0.75, ease: 'easeInOut' } : { type: 'spring', stiffness: zoom ? 90 : 500, damping: zoom ? 14 : 16 }}
+    >
+      <Rim glow={false} />
+      <div ref={disc} className="absolute inset-0">
+        <Disc fields={fields} landed={null} />
+      </div>
+      <div className="absolute top-[-34px] left-1/2 origin-top">
+        <Pointer />
+      </div>
+    </motion.div>
+  )
+}
+
+function Flash({ strong }: { strong: boolean }) {
+  return (
+    <motion.div
+      className="pointer-events-none absolute inset-0"
+      style={{ background: strong ? '#fff' : GOLD }}
+      initial={{ opacity: strong ? 0.9 : 0.45 }}
+      animate={{ opacity: 0 }}
+      transition={{ duration: strong ? 0.6 : 0.35 }}
+    />
+  )
+}
+
+/** Guldmønter, der sprøjter op og falder ned igen. */
+function Coins({ from }: { from: { x: number; y: number } }) {
+  return (
+    <div className="pointer-events-none absolute" style={{ left: from.x, top: from.y }}>
+      {Array.from({ length: 34 }, (_, i) => {
+        const x = (((i * 61) % 34) / 33 - 0.5) * 2100
+        const up = 280 + ((i * 137) % 420)
+        const size = 54 + (i % 4) * 14
+        return (
+          <motion.div
+            key={i}
+            className="absolute flex items-center justify-center rounded-full border-[6px] border-[#b45309] font-black text-[#b45309]"
+            style={{ width: size, height: size, fontSize: size * 0.5, background: 'radial-gradient(circle at 35% 30%, #fff7c2, #ffd700 55%, #f59e0b)' }}
+            initial={{ x: 0, y: 0, scale: 0.3 }}
+            animate={{ x, y: [0, -up, 1100], scale: 1, scaleX: [1, -1, 1, -1, 1] }}
+            transition={{ duration: 1.9 + (i % 5) * 0.12, delay: (i % 6) * 0.03, x: { ease: 'linear', duration: 1.9 }, y: { duration: 1.9, times: [0, 0.35, 1], ease: ['easeOut', 'easeIn'] } }}
+          >
+            ★
+          </motion.div>
+        )
+      })}
+    </div>
+  )
+}

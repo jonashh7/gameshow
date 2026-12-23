@@ -3,6 +3,9 @@ import type { LiveState } from './types'
 /** Længden (sek.) på de ting, der selv har lyd. Baggrundsmusikken kommer ind, når de er færdige. */
 export const INTRO_SECONDS = 24
 export const WINNER_SECONDS = 17
+/** Lykkehjulets overraskelse på spillepladen: først et roligt øjeblik, så sangen. Derefter åbner hjulet. */
+export const WHEEL_LEAD_SECONDS = 1.6
+export const WHEEL_INTRO_SECONDS = WHEEL_LEAD_SECONDS + 18.4
 export const VIDEO_SECONDS: Record<string, number> = { finale: 42.5, mixtape: 15 }
 
 /**
@@ -28,6 +31,8 @@ export function musicLevel(live: LiveState, now: number): { level: number; reche
     // Spørgsmål med lyd eller video: helt stille, også mellem afspilningerne.
     if (c.kind === 'question' && c.task && c.turn) return level(0) // holdets egen lyd skal kunne høres
     if (c.kind === 'question' && c.media && c.media.kind !== 'image') return level(0)
+    // Sangen til Lykkehjulet spiller på selve spillepladen.
+    if (c.kind === 'map' && c.startedAt && c.surprise && c.at === c.surprise.place) return after(c.startedAt, WHEEL_INTRO_SECONDS)
     if (c.kind === 'timer') return level(0.4)
   }
   return level(1)
