@@ -37,7 +37,7 @@ Kontrolpanel → **Redigér indhold** → **Importér JSON** erstatter alt indho
 ```
 
 - `kind` for runder: `sequence` (spørgsmål med trin), `timer` (fysisk runde, `config.timerSeconds`), `board` (kategoriplade med op til 8 felter).
-- `config.introVideo`: `"finale"` spiller musikvideoen i `public/finale/` som rundeintro. `"mixtape"`, `"var-det"`, `"fri-kategori"`, `"kort-sagt"` og `"aftraekker"` er de tegnede introer med sang. Jinglerne ligger i `public/audio/runder/` og kan skiftes ud; ret så længden i `src/core/music.ts` og tiderne i `src/features/screen/roundIntros/`.
+- `config.introVideo`: `"finale"` spiller musikvideoen i `public/finale/` som rundeintro. `"mixtape"`, `"var-det"`, `"fri-kategori"`, `"kort-sagt"` og `"aftraekker"` er de tegnede introer med musik (`mixtape` også med sang). Jinglerne til de fire sidste ligger i `public/audio/runder/` og kan skiftes ud; ret så længden i `src/core/music.ts` og takten i `src/features/screen/roundIntros/stage.ts`.
 - `config.guessHint`: et hint, som holdene gætter rundens emne ud fra, før introen afslører det. Udelad det for at springe gættelynen over.
 - `media.kind`: `image`, `video`, `audio` eller `youtube`. Lyd, video og YouTube kan have `start`/`end` i sekunder.
 - `media.snippets` (musikquiz): op til 4 bidder, der spilles i loop fra `start`, f.eks. `[{ "seconds": 1, "points": 4 }, { "seconds": null, "points": 1 }]`. `null` = hele sangen. Bidens point gælder i stedet for spørgsmålets.
