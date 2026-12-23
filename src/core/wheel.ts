@@ -5,7 +5,7 @@ import type { LiveState, Scene, Team } from './types'
 export const WHEEL_FIELDS = {
   double: { icon: '🃏', name: 'Double Up', text: 'Dobbelt point på ét valgfrit spørgsmål', color: '#ffe14d', powerup: true, points: 0 },
   second: { icon: '🔄', name: 'Second Chance', text: 'Prøv igen efter et forkert svar', color: '#00f0ff', powerup: true, points: 0 },
-  time: { icon: '⏱️', name: 'Ekstra tid', text: '15 sekunder ekstra i Kort sagt', color: '#ff8a3d', powerup: true, points: 0 },
+  time: { icon: '⏱️', name: 'Ekstra tid', text: '10 sekunder ekstra i Kort sagt', color: '#ff8a3d', powerup: true, points: 0 },
   free: { icon: '🛟', name: 'Gratis gæt', text: 'Gæt, uden at et forkert svar koster point', color: '#39ff88', powerup: true, points: 0 },
   point: { icon: '⭐', name: 'Gratis point', text: 'Holdet får 1 point', color: '#39ff88', powerup: false, points: 1 },
   point2: { icon: '🌟', name: '2 point', text: 'Holdet får 2 point', color: '#ff8a3d', powerup: false, points: 2 },
@@ -20,8 +20,8 @@ export const ALL_FIELDS = (Object.keys(WHEEL_FIELDS) as WheelField[]).filter((f)
 export const POWERUP_KINDS = ['double', 'second', 'time', 'free'] as const
 export type PowerupKind = (typeof POWERUP_KINDS)[number]
 
-/** Hvor meget Ekstra tid lægger til uret. */
-export const EXTRA_TIME_MS = 15_000
+/** Hvor meget Ekstra tid lægger til uret. Bruges automatisk i holdets næste tur. */
+export const EXTRA_TIME_MS = 10_000
 
 /** Lykkehjulet har felter, hosten vælger. Chancehjulet er fast: ét minus, resten gevinst. */
 export type WheelMode = 'lucky' | 'chance'

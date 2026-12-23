@@ -245,9 +245,16 @@ export type LiveTimer = {
   remainingMs: number
   /** Host-tidspunkt (ms), hvor uret rammer nul. null = står stille. */
   endsAt: number | null
-  /** Hvilket forsøg er det? Hvert hold får ét. Mangler = det første. */
+  /** Turens nummer i runden, talt over alle hold. Mangler = den første. */
   turn?: number
+  /** Holdet, der har turen. */
+  teamId?: string | null
+  /** Turen har fået ekstra tid: 'ready' = holdets power-up bruges, når uret starter, 'used' = den er brugt. */
+  extra?: 'ready' | 'used'
 }
+
+/** Så mange ture får hvert hold med uret. */
+export const turnsPerTeam = (r: Round) => Math.max(1, Math.round(Number(r.config.turnsPerTeam) || 2))
 
 export const roundTimerMs = (r: Round) => Math.max(5, Math.round(Number(r.config.timerSeconds) || 60)) * 1000
 

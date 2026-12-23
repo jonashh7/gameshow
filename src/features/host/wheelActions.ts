@@ -1,11 +1,11 @@
 import { useContent } from '../../core/contentStore'
-import { adjustTimer, routeNow } from './liveContent'
+import { routeNow } from './liveContent'
 import { newId } from '../../core/ids'
 import { MIN_SPIN_MS } from '../../core/nextAction'
 import { useShow } from '../../core/store'
 import type { LiveState, Mutation, Team } from '../../core/types'
 import {
-  drawResult, EXTRA_TIME_MS, givePowerup, isDoubled, powerupsOf, spendPowerup, WHEEL_FIELDS, WHEEL_NAME, wheelFields, type PowerupKind, type Powerups, type WheelField, type WheelMode, type WheelState,
+  drawResult, givePowerup, isDoubled, powerupsOf, spendPowerup, WHEEL_FIELDS, WHEEL_NAME, wheelFields, type PowerupKind, type Powerups, type WheelField, type WheelMode, type WheelState,
 } from '../../core/wheel'
 import { scoreMutation } from './score'
 
@@ -104,7 +104,6 @@ const savePowerups = (team: Team, powerups: Powerups) => dispatch({ type: 'team.
 export const adjustPowerup = (team: Team, kind: PowerupKind, n: number) => savePowerups(team, givePowerup(powerupsOf(team), kind, n))
 
 export function activatePowerup(team: Team, kind: PowerupKind) {
-  if (kind === 'time') adjustTimer(EXTRA_TIME_MS)
   savePowerups(team, spendPowerup(powerupsOf(team), kind, state().live, newId()))
 }
 

@@ -1,4 +1,4 @@
-import { boardQuestions, introVideo, revealSteps, snippetLabel, snippetsOf, timerLeft, usedTiles, type Content, type LiveContent, type LiveQuestion, type LiveTimer, type Question, type Round } from './content'
+import { boardQuestions, introVideo, nextTeam, revealSteps, snippetLabel, snippetsOf, timerLeft, turnsPerTeam, usedTiles, type Content, type LiveContent, type LiveQuestion, type LiveTimer, type Question, type Round } from './content'
 import { route } from './map'
 import { INTRO_SECONDS, VIDEO_SECONDS } from './music'
 import type { LiveState, Snapshot, Team } from './types'
@@ -209,18 +209,22 @@ function onBoard(input: NextInput, round: Round): NextAction {
   return { label: 'Vælg et felt på pladen', hint: 'Tryk på det felt, holdet vælger', color: 'yellow', run: { do: 'pick-tile' } }
 }
 
-/** Fysisk runde: ét forsøg med uret til hvert hold, og så videre. */
+/** Fysisk runde: holdene skiftes med uret, til alle har haft deres ture. */
 function onTimer(input: NextInput, t: LiveTimer): NextAction {
   const round = roundOf(input, t)
   const left = input.timeLeft ?? timerLeft(t, input.now)
-  const turns = Math.max(1, input.snapshot.teams.length)
+  const teams = sortedTeams(input.snapshot.teams)
   const turn = t.turn ?? 1
-  const hint = turns > 1 && turn <= turns ? `Hold ${turn} af ${turns}` : undefined
   if (left > 0) {
+    const hint = teams.find((x) => x.id === t.teamId)?.name
     if (t.endsAt !== null) return { label: 'Sæt uret på pause', hint, color: 'orange', run: { do: 'timer' } }
     return { label: left < t.totalMs ? 'Fortsæt uret' : 'Start uret', hint, color: 'green', run: { do: 'timer' } }
   }
-  if (round && turn < turns) return { label: 'Gør klar til næste hold', hint: 'Husk at give point', color: 'cyan', run: { do: 'timer-ready', round, turn: turn + 1 } }
+  if (round && turn < Math.max(1, teams.length) * turnsPerTeam(round)) {
+    const next = nextTeam(teams.map((x) => x.id), t.teamId ?? null)
+    const name = teams.find((x) => x.id === next)?.name
+    return { label: name ? `Næste tur: ${name}` : 'Næste tur', hint: 'Husk at give point', color: 'cyan', run: { do: 'timer-ready', round, turn: turn + 1 } }
+  }
   return { ...afterRound(input, t.roundId), hint: 'Husk at give point' }
 }
 

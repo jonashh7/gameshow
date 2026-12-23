@@ -2,13 +2,16 @@ import { motion } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import type { LiveTimer } from '../../core/content'
 import { formatTimer, useTimerLeft } from '../../core/useTimerLeft'
+import type { Team } from '../../core/types'
+import { EXTRA_TIME_MS } from '../../core/wheel'
+import { TeamBadge } from './Scenes'
 import { horn, tick } from './sound'
 
 const R = 330
 const CIRCUMFERENCE = 2 * Math.PI * R
 
 /** Nedtælling på storskærmen. De sidste 5 sekunder tikker, og til sidst lyder et horn. */
-export function TimerView({ t }: { t: LiveTimer }) {
+export function TimerView({ t, team }: { t: LiveTimer; team: Team | null }) {
   const left = useTimerLeft(t)
   const running = t.endsAt !== null
   const done = left === 0
@@ -35,6 +38,23 @@ export function TimerView({ t }: { t: LiveTimer }) {
     >
       <h1 className="font-retro text-[76px] leading-none font-black neon-pink">{t.roundTitle}</h1>
       {t.subtitle && <p className="mt-5 font-retro text-[36px] text-white/80">{t.subtitle}</p>}
+
+      {team && (
+        <motion.div
+          key={`${team.id}-${t.turn}`}
+          className="absolute top-[330px] left-[70px] flex w-[480px] flex-col items-center gap-6 text-center font-retro font-black"
+          initial={{ opacity: 0, x: -160 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ type: 'spring', stiffness: 140, damping: 16 }}
+        >
+          <TeamBadge team={team} size={220} />
+          {/* Orbitron er ca. 0,85 em bred pr. tegn. */}
+          <div className="max-w-full truncate leading-tight" style={{ color: team.color, textShadow: `0 0 24px ${team.color}`, fontSize: Math.max(28, Math.min(60, Math.floor(480 / (team.name.length * 0.85)))) }}>
+            {team.name}
+          </div>
+          {t.extra && <div className="rounded-full border-4 border-neon-yellow px-7 py-2 text-[34px] text-neon-yellow">⏱️ +{EXTRA_TIME_MS / 1000} SEK.</div>}
+        </motion.div>
+      )}
 
       <div className="relative mt-8 flex size-[760px] items-center justify-center">
         <svg viewBox="0 0 760 760" className="absolute inset-0 -rotate-90">

@@ -24,12 +24,17 @@ export function PowerupRow({ team, doubled, editing }: { team: Team; doubled: bo
       )}
       {!editing && owned.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {owned.map((k) => (
+          {p.time > 0 && (
+            <span className="self-center text-sm font-semibold text-cyan-200">
+              {WHEEL_FIELDS.time.icon} Ekstra tid{p.time > 1 && ` (${p.time})`} bruges automatisk i Kort sagt
+            </span>
+          )}
+          {owned.filter((k) => k !== 'time').map((k) => (
             <button
               key={k}
               className={`btn tone min-h-10 text-sm ${k === 'double' ? 'c-yellow' : 'c-cyan'}`}
-              disabled={!allowed || (k === 'double' && doubled) || (k === 'time' && live.content?.kind !== 'timer')}
-              title={!allowed ? 'Power-ups er slået fra i denne runde' : k === 'time' && live.content?.kind !== 'timer' ? 'Kan kun bruges, mens uret er på skærmen' : undefined}
+              disabled={!allowed || (k === 'double' && doubled)}
+              title={!allowed ? 'Power-ups er slået fra i denne runde' : undefined}
               onClick={() => activatePowerup(team, k)}
             >
               {WHEEL_FIELDS[k].icon} Brug {WHEEL_FIELDS[k].name}

@@ -19,7 +19,7 @@ export function seedRounds(): Round[] {
     r(0, 'sequence', 'Var det 2026?', 'Skete det i 2026? Hold JA eller NEJ op!'),
     r(1, 'board', 'Kategorier', 'Vælg en kategori og et felt'),
     r(2, 'sequence', 'MIXTAPE 2026', 'Buzz ind, når I kender sangen', { config: { introVideo: 'mixtape' } }),
-    r(3, 'timer', 'Kort sagt', 'Forklar ordene, før tiden løber ud', { config: { timerSeconds: 60 } }),
+    r(3, 'timer', 'Kort sagt', 'Forklar ordene, før tiden løber ud', { config: { timerSeconds: 30 } }),
     r(4, 'sequence', 'Buzzer-runden', 'Hurtigste hold får chancen'),
     r(5, 'sequence', 'Alle hader TV 2', 'Finalen', { powerupsAllowed: false }),
   ]

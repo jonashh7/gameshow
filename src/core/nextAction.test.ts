@@ -59,13 +59,15 @@ describe('Næste-knappen', () => {
     expect(at({ spin, spun: ['Blå'] }).run).toEqual({ do: 'wheel-team', teamId: 'Rød' })
     expect(at({ spin, spun: ['Blå', 'Rød'] }).label).toBe('Næste runde: ur')
   })
-  it('giver hvert hold én tur med uret', () => {
-    const t = (patch: Partial<LiveTimer>) => next({ content: { kind: 'timer', roundId: 'ur', roundTitle: '', subtitle: '', totalMs: 60_000, remainingMs: 60_000, endsAt: null, turn: 1, ...patch } })
+  it('giver hvert hold to ture med uret på skift', () => {
+    const t = (patch: Partial<LiveTimer>) => next({ content: { kind: 'timer', roundId: 'ur', roundTitle: '', subtitle: '', totalMs: 60_000, remainingMs: 60_000, endsAt: null, turn: 1, teamId: 'Rød', ...patch } })
     expect(t({}).label).toBe('Start uret')
     expect(t({ endsAt: 130_000 }).label).toBe('Sæt uret på pause')
     expect(t({ remainingMs: 5000 }).label).toBe('Fortsæt uret')
-    expect(t({ endsAt: 90_000 }).run).toMatchObject({ do: 'timer-ready', turn: 2 })
-    expect(t({ endsAt: 90_000, turn: 2 }).label).toBe('Næste runde: musik')
+    expect(t({ endsAt: 90_000 })).toMatchObject({ label: 'Næste tur: Blå', run: { do: 'timer-ready', turn: 2 } })
+    expect(t({ endsAt: 90_000, turn: 2, teamId: 'Blå' }).label).toBe('Næste tur: Rød')
+    expect(t({ endsAt: 90_000, turn: 3 }).label).toBe('Næste tur: Blå')
+    expect(t({ endsAt: 90_000, turn: 4, teamId: 'Blå' }).label).toBe('Næste runde: musik')
   })
   it('finder tilbage fra pause og pointtavle', () => {
     expect(next({ scene: 'pause' }).run).toEqual({ do: 'resume' })

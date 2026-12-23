@@ -6,8 +6,9 @@ import { TRAVEL_MS } from '../../core/nextAction'
 import { useShow } from '../../core/store'
 import { supabase } from '../../core/supabase'
 import type { Team } from '../../core/types'
+import { EXTRA_TIME_MS, powerupsOf } from '../../core/wheel'
 import { usePrepared } from './prepared'
-import { bindDoubleUp, openWheel } from './wheelActions'
+import { activatePowerup, bindDoubleUp, openWheel } from './wheelActions'
 
 /** Handlinger der sender rundeindhold til skærmen. Al publicering går gennem publishQuestion. */
 
@@ -267,34 +268,62 @@ const liveTimer = (): LiveTimer | null => {
   return c?.kind === 'timer' ? c : null
 }
 
-/** Viser timeren på skærmen, klar til start. Uden `turn` nulstilles uret for det samme hold. */
-export function showTimer(round: Round, turn?: number) {
-  const t = liveTimer()
-  const ms = roundTimerMs(round)
+const hasExtraTime = (round: Round, teamId: string | null) => {
+  const team = useShow.getState().snapshot.teams.find((t) => t.id === teamId)
+  return round.powerupsAllowed && !!team && powerupsOf(team).time > 0
+}
+
+/**
+ * Viser timeren på skærmen, klar til start. Uden `turn` nulstilles uret for det samme hold.
+ * Et nyt turnummer giver turen videre til næste hold. `teamId` vælger holdet manuelt.
+ */
+export function showTimer(round: Round, turn?: number, teamId?: string) {
+  const live = liveTimer()
+  const t = live?.roundId === round.id ? live : null
+  const ids = teamIds()
+  const current = t?.teamId && ids.includes(t.teamId) ? t.teamId : null
+  const same = !!t && (turn === undefined || turn === (t.turn ?? 1))
+  const who = teamId ?? (same ? (current ?? ids[0] ?? null) : nextTeam(ids, t ? current : null))
+  // En power-up, der allerede er brugt i turen, gælder stadig, hvis uret nulstilles.
+  const extra = same && who === current && t.extra === 'used' ? 'used' : hasExtraTime(round, who) ? 'ready' : undefined
+  const ms = roundTimerMs(round) + (extra ? EXTRA_TIME_MS : 0)
   dispatch({
     type: 'live.set',
     patch: {
       scene: 'content',
       resumeScene: null,
       defaultPoints: round.defaultPoints,
-      content: { kind: 'timer', roundId: round.id, roundTitle: round.title, subtitle: round.subtitle, totalMs: ms, remainingMs: ms, endsAt: null, turn: turn ?? (t?.roundId === round.id ? t.turn : undefined) ?? 1 },
+      content: {
+        kind: 'timer', roundId: round.id, roundTitle: round.title, subtitle: round.subtitle, totalMs: ms, remainingMs: ms, endsAt: null,
+        turn: turn ?? t?.turn ?? 1, teamId: who, ...(extra && { extra }),
+      },
     },
   })
 }
 
-/** Start eller pause. Er tiden gået, begynder en ny omgang forfra. */
+/** Start eller pause. Er tiden gået, er det næste holds tur. */
 export function toggleTimer() {
-  const t = liveTimer()
+  let t = liveTimer()
   if (!t) return
-  const now = Date.now()
-  const left = timerLeft(t, now)
+  const left = timerLeft(t, Date.now())
   if (t.endsAt !== null && left > 0) {
     dispatch({ type: 'live.set', patch: { content: { ...t, remainingMs: left, endsAt: null } } })
     return
   }
-  const remainingMs = left > 0 ? left : t.totalMs
-  const turn = (t.turn ?? 1) + (left > 0 ? 0 : 1)
-  dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null, content: { ...t, turn, remainingMs, endsAt: now + remainingMs } } })
+  const { roundId } = t
+  const round = useContent.getState().content.rounds.find((r) => r.id === roundId)
+  if (left === 0 && round) showTimer(round, (t.turn ?? 1) + 1)
+  // Vandt holdet Ekstra tid, mens uret stod klar, skal den også med.
+  else if (round && !t.extra && t.remainingMs === roundTimerMs(round) && hasExtraTime(round, t.teamId ?? null)) showTimer(round)
+  t = liveTimer() ?? t
+  const remainingMs = t.remainingMs || t.totalMs
+  const { teamId } = t
+  const team = useShow.getState().snapshot.teams.find((x) => x.id === teamId)
+  if (t.extra === 'ready' && team) {
+    activatePowerup(team, 'time')
+    t = { ...t, extra: 'used' }
+  }
+  dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null, content: { ...t, remainingMs, endsAt: Date.now() + remainingMs } } })
 }
 
 /** Læg tid til eller træk fra, også mens uret kører. */

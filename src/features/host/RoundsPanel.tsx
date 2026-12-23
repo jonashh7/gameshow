@@ -1,7 +1,7 @@
 import { X, Lightbulb, Check, ChevronLeft, ChevronRight, Clapperboard, Eye, EyeOff, LayoutGrid, Pause, Play, RotateCcw, Send, Timer } from 'lucide-react'
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { Link } from 'react-router'
-import { boardQuestions, boardTurn, configUsed, guessHint, introVideo, nextTeam, pointsFor, revealSteps, snippetLabel, snippetsOf, roundTimerMs, usedTiles, type Question, type Round } from '../../core/content'
+import { boardQuestions, boardTurn, configUsed, guessHint, introVideo, nextTeam, pointsFor, revealSteps, snippetLabel, snippetsOf, roundTimerMs, turnsPerTeam, usedTiles, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { useShow } from '../../core/store'
 import { formatTimer, useTimerLeft } from '../../core/useTimerLeft'
@@ -224,7 +224,7 @@ function BoardControls({ round, questions, prepared }: { round: Round; questions
 
 /** Nedtælling til fysiske runder som Kort sagt. */
 function TimerControls({ round }: { round: Round }) {
-  const live = useShow((s) => s.snapshot.live)
+  const { live, teams } = useShow((s) => s.snapshot)
   const t = live.content?.kind === 'timer' && live.content.roundId === round.id ? live.content : null
   const left = useTimerLeft(t)
 
@@ -236,10 +236,15 @@ function TimerControls({ round }: { round: Round }) {
     )
 
   const running = t.endsAt !== null && left > 0
-  const label = running ? 'Pause' : left === 0 ? 'Ny omgang' : left < t.totalMs ? 'Fortsæt' : 'Start'
+  const label = running ? 'Pause' : left === 0 ? 'Næste tur' : left < t.totalMs ? 'Fortsæt' : 'Start'
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-red-500/60 bg-red-500/10 p-3">
       <ShowAgain />
+      <div className="text-sm font-semibold text-white/70">
+        Tur {t.turn ?? 1} af {Math.max(1, teams.length) * turnsPerTeam(round)}
+        {t.extra && ' · ⏱️ med Ekstra tid'}
+      </div>
+      {!running && left > 0 && <TurnPicker label="Hvis tur er det?" active={t.teamId ?? null} onPick={(id) => showTimer(round, undefined, id)} />}
       <div role="timer" className={`text-center text-7xl font-black tabular-nums ${left <= 10_000 ? 'text-red-400' : ''}`}>
         {formatTimer(left)}
       </div>
