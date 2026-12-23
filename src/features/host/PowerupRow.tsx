@@ -45,7 +45,8 @@ export function PowerupRow({ team, doubled, editing }: { team: Team; doubled: bo
         </div>
       )}
       {editing &&
-        KINDS.map((k) => (
+        // Double Up er taget af hjulene og vises kun, hvis holdet allerede har én.
+        KINDS.filter((k) => k !== 'double' || p.double > 0).map((k) => (
           <div key={k} className="flex items-center justify-between gap-2 text-sm">
             <span>
               {WHEEL_FIELDS[k].icon} {WHEEL_FIELDS[k].name}
