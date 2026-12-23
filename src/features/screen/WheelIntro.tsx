@@ -296,12 +296,13 @@ function Show({ map, startedAt, teams }: Props) {
           )}
         </AnimatePresence>
 
-        {HITS.slice(1).map((h) => t >= h && t < h + 1 && <Flash key={h} strong={h === CUE.finale} />)}
         {t >= CUE.kicks[0] && t < CUE.kicks[0] + 3 && <Coins key="op" from={origin} />}
         {t >= CUE.line1[3] && t < CUE.line1[3] + 3 && <Coins key="ske" from={{ x: 960, y: 480 }} />}
         {finale && <Coins key="finale" from={{ x: 960, y: 420 }} />}
         {finale && <Burst />}
       </div>
+      {/* Uden for rystelsen, så kanten af glimtet ikke ses */}
+      {HITS.slice(1).map((h) => t >= h && t < h + 1 && <Flash key={h} strong={h === CUE.finale} />)}
       {blocked && <div className="absolute top-6 right-6 rounded-xl bg-red-700/90 px-6 py-3 font-retro text-[28px] text-white">Lyd blokeret: klik på skærmen</div>}
     </motion.div>
   )
