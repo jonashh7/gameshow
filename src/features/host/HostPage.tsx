@@ -1,4 +1,4 @@
-import { AudioLines, LogOut, Settings, Tv } from 'lucide-react'
+import { LogOut, Settings, Tv } from 'lucide-react'
 import { introPatch } from './liveContent'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
@@ -103,9 +103,6 @@ function HostPanel({ showId }: { showId: string }) {
               <div className="flex min-w-0 flex-col gap-4">
                 <section className="card flex flex-col gap-3">
                   {live.isLive && <AddTeam />}
-                  <Link to={`/host/${showId}/intro`} className="btn tone c-purple">
-                    <AudioLines size={18} /> Intro-timing
-                  </Link>
                   <LuckyFields />
                 </section>
                 <HistoryPanel />

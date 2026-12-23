@@ -27,7 +27,6 @@ export type ScoreEvent = {
 }
 
 import type { LiveContent } from './content'
-import type { IntroCues } from './introCues'
 import { initialWheel, type Powerups, type WheelState } from './wheel'
 
 export type Scene = 'waiting' | 'intro' | 'scoreboard' | 'pause' | 'black' | 'content' | 'wheel' | 'winner'
@@ -64,8 +63,6 @@ export type Snapshot = {
   /** Showets titel, vises på venteskærmen. */
   title: string
   subtitle: string
-  /** Tappede tider for introsangens stikord. null = standardgæt. */
-  introCues: Partial<IntroCues> | null
   teams: Team[]
   events: ScoreEvent[]
   live: LiveState
@@ -80,7 +77,6 @@ export type Mutation =
   /** Genstart quizzen: alle point og skærmstatus nulstilles. Holdene beholdes, hvis keepTeams. */
   | { type: 'show.restart'; keepTeams: boolean }
   | { type: 'show.rename'; title: string; subtitle: string }
-  | { type: 'show.introCues'; cues: Partial<IntroCues> | null }
   | { type: 'live.set'; patch: Partial<Omit<LiveState, 'version'>> }
 
 export const initialLive = (): LiveState => ({
@@ -111,7 +107,6 @@ export const emptySnapshot = (showId: string): Snapshot => ({
   showId,
   title: DEFAULT_TITLE,
   subtitle: DEFAULT_SUBTITLE,
-  introCues: null,
   teams: [],
   events: [],
   live: initialLive(),

@@ -1,13 +1,13 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
-import type { IntroCues } from '../../core/introCues'
+import { INTRO_CUES as cues } from '../../core/introCues'
 import type { Team } from '../../core/types'
 import { FaceOff } from './FaceOff'
 import { usePreview } from './preview'
 
 export const INTRO_SRC = `${import.meta.env.BASE_URL}audio/intro.mp3`
 
-type Props = { startedAt: number; title: string; teams: Team[]; cues: IntroCues }
+type Props = { startedAt: number; title: string; teams: Team[] }
 
 /** 0 = sangen kører, 1 = holdene kommer ind, 2 = titlen lander, 3 = "Lad showet begynde!" */
 type Phase = 0 | 1 | 2 | 3
@@ -16,7 +16,7 @@ type Phase = 0 | 1 | 2 | 3
  * Showets intro. Sang og animation ligger i public/intro/index.html, som selv holder takten og melder,
  * hvornår slutskærmen med de rigtige hold skal ind. Stikordene ligger i core/introCues.ts.
  */
-export function IntroScene({ startedAt, title, teams, cues }: Props) {
+export function IntroScene({ startedAt, title, teams }: Props) {
   const preview = usePreview()
   const frame = useRef<HTMLIFrameElement>(null)
   const [phase, setPhase] = useState<Phase>(0)
@@ -40,7 +40,7 @@ export function IntroScene({ startedAt, title, teams, cues }: Props) {
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [preview, startedAt, cues.teams, cues.end])
+  }, [preview, startedAt])
 
   return (
     <div className="absolute inset-0 overflow-hidden bg-black">

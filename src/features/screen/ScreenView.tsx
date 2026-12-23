@@ -5,7 +5,6 @@ import { useShow } from '../../core/store'
 import { ContentScene } from './ContentScene'
 import { Feedback } from './Feedback'
 import { IntroScene } from './IntroScene'
-import { resolveCues } from '../../core/introCues'
 import { showsScoreBar } from '../../core/feedback'
 import { canSignUp } from '../../core/types'
 import { PauseScene } from './Scenes'
@@ -30,7 +29,7 @@ function useIntroOver(startedAt: number | null) {
 
 /** Alt, deltagerskærmen viser lige nu. Bruges både på storskærmen og i kontrolpanelets preview. */
 export function ScreenView({ showId }: { showId: string }) {
-  const { teams, events, live, title, introCues } = useShow((s) => s.snapshot)
+  const { teams, events, live, title } = useShow((s) => s.snapshot)
   const introOver = useIntroOver(live.scene === 'intro' ? live.introStartedAt : null)
   const chosen = !live.isLive || (live.scene === 'intro' && live.introStartedAt === null) ? 'waiting' : live.scene
   // Efter introen kommer spillepladen af sig selv, så hosten kan forklare reglerne.
@@ -49,7 +48,7 @@ export function ScreenView({ showId }: { showId: string }) {
           transition={{ duration: 0.6 }}
         >
           {scene === 'intro' && (
-            <IntroScene startedAt={live.introStartedAt!} title={title} teams={teams} cues={resolveCues(introCues)} />
+            <IntroScene startedAt={live.introStartedAt!} title={title} teams={teams} />
           )}
           {scene === 'waiting' && <WaitingScene showId={showId} teams={teams} signup={canSignUp(live)} />}
           {scene === 'pause' && <PauseScene />}
