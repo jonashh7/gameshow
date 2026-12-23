@@ -54,7 +54,7 @@ function HostPanel({ showId }: { showId: string }) {
   useShortcuts()
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-3 p-3 pb-32 sm:px-6">
+    <div className="mx-auto flex max-w-4xl flex-col gap-3 p-3 pb-10 sm:px-6">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="flex items-center gap-3 font-black sm:text-lg">
           Kontrolpanel {live.isLive && <span className="rounded bg-red-600 px-2 py-0.5 text-xs tracking-wider">● LIVE</span>}
@@ -87,7 +87,8 @@ function HostPanel({ showId }: { showId: string }) {
         <CreateShow showId={showId} />
       ) : (
         <>
-          {/* Midten: det, der skal bruges lige nu, og Næste-knappen nederst. Resten er reserve. */}
+          {/* Midten: det, der skal bruges lige nu, og Næste-knappen øverst. Resten er reserve. */}
+          <NextButton />
           <StagePanel showId={showId} />
           <TeamsPanel />
 
@@ -119,7 +120,6 @@ function HostPanel({ showId }: { showId: string }) {
               Forside
             </Link>
           </p>
-          <NextButton />
         </>
       )}
     </div>

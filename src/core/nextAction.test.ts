@@ -61,7 +61,7 @@ describe('Næste-knappen', () => {
   })
   it('giver alle hold en tur på Lykkehjulet, også når det sidste hold begynder', () => {
     const at = (patch: Partial<LiveState['wheel']>) => next({ scene: 'wheel', progress: 2, wheel: wheel(patch) })
-    expect(at({})).toMatchObject({ label: 'Tryk SPIN ovenfor', run: null })
+    expect(at({})).toMatchObject({ label: 'Tryk SPIN nedenfor', run: null })
     expect(at({ spin: { ...spin, stoppedAt: null, applied: false, result: null } }).run).toBeNull()
     expect(at({ spin: { ...spin, applied: false } }).run).toBeNull()
     expect(at({ spin, spun: ['Blå'] }).run).toEqual({ do: 'wheel-team', teamId: 'Rød' })

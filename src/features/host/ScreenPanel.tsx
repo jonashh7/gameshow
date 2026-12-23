@@ -95,7 +95,7 @@ export function ScreenPanel({ showId }: { showId: string }) {
   )
 }
 
-/** Spring resten af runden over. Den store Næste-knap nederst tager alle skridt med. */
+/** Spring resten af runden over. Den store Næste-knap øverst tager alle skridt med. */
 function SkipRoundButton() {
   const live = useShow((s) => s.snapshot.live)
   useContent((s) => s.content) // tegnes igen, når runderne ændres

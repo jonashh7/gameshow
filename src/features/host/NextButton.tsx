@@ -32,7 +32,7 @@ function iconOf({ run, color }: NextAction): LucideIcon {
   }
 }
 
-/** Den store knap nederst: den fører videre til næste svar, spørgsmål og runde. Mellemrum og → gør det samme. */
+/** Den store knap øverst, som bliver stående, når man ruller: den fører videre til næste svar, spørgsmål og runde. Mellemrum og → gør det samme. */
 export function NextButton() {
   const snapshot = useShow((s) => s.snapshot)
   const content = useContent((s) => s.content)
@@ -90,10 +90,10 @@ export function NextButton() {
 
   return (
     <>
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-night px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-6">
+      <div className="sticky top-0 z-40 -mx-3 bg-night px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 sm:-mx-6 sm:px-6">
         <button
           data-next
-          className={`btn tone c-${action.color} ${run ? 'solid' : ''} mx-auto flex min-h-18 w-full max-w-4xl gap-4 disabled:opacity-60`}
+          className={`btn tone c-${action.color} ${run ? 'solid' : ''} flex min-h-18 w-full gap-4 disabled:opacity-60`}
           disabled={!run || blocked}
           onClick={press}
           title="Genvej: mellemrum / →"
