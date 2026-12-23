@@ -1,6 +1,6 @@
-import { boardQuestions, introVideo, isTask, nextTeam, revealSteps, snippetsOf, timerLeft, turnsPerTeam, usedTiles, type Content, type LiveContent, type LiveQuestion, type LiveTimer, type Question, type Round } from './content'
+import { boardQuestions, introVideo, isTask, nextTeam, revealSteps, snippetsOf, timerLeft, turnsPerTeam, usedTiles, type Content, type LiveContent, type LiveQuestion, type LiveTimer, type MapStop, type Question, type Round } from './content'
 import { route } from './map'
-import { INTRO_SECONDS, VIDEO_SECONDS } from './music'
+import { INTRO_SECONDS, VIDEO_SECONDS, WHEEL_INTRO_SECONDS } from './music'
 import type { LiveState, Snapshot, Team } from './types'
 import { WHEEL_NAME } from './wheel'
 
@@ -12,6 +12,8 @@ import { WHEEL_NAME } from './wheel'
 
 /** Så længe vises rejsen på spillepladen, før rundens intro starter. */
 export const TRAVEL_MS = 5200
+/** Rejsen til et felt. På vej til Lykkehjulet spiller overraskelsen med sang. */
+export const travelMs = (art?: MapStop['art']) => (art === 'chance' ? WHEEL_INTRO_SECONDS * 1000 : TRAVEL_MS)
 /** STOP kan først bruges, når hjulet er oppe i fart. */
 export const MIN_SPIN_MS = 1000
 
@@ -155,7 +157,9 @@ function onMap(input: NextInput, map: Extract<LiveContent, { kind: 'map' }>): Ne
   if (!stop) return toStop(input, progress + 1)
   const name = stop.round?.title || stop.title
   // Runden åbner selv. Lykkes det ikke (siden blev f.eks. genindlæst), kan knappen gøre det.
-  if (input.now < map.startedAt + TRAVEL_MS + 800) return wait(`På vej til ${name}…`, 'Starter af sig selv')
+  if (stop.art === 'chance' && input.now < map.startedAt + travelMs(stop.art))
+    return { label: 'Spring introen over', hint: `${name} er på vej`, color: 'slate', run: { do: 'open', stop: progress } }
+  if (input.now < map.startedAt + travelMs(stop.art) + 800) return wait(`På vej til ${name}…`, 'Starter af sig selv')
   return { label: `Start ${name}`, color: 'pink', run: { do: 'open', stop: progress } }
 }
 

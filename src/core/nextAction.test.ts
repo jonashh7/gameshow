@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { publishBoard, publishQuestion, questionSchema, roundSchema, type LiveTimer, type Round } from './content'
 import { publishMap } from './map'
-import { nextAction, TRAVEL_MS } from './nextAction'
+import { nextAction, TRAVEL_MS, travelMs } from './nextAction'
 import { emptySnapshot, type LiveState, type Snapshot } from './types'
 
 const round = (id: string, sort: number, kind: Round['kind'], config = {}) => roundSchema.parse({ id, sort, kind, title: id, config })
@@ -87,6 +87,12 @@ describe('Næste-knappen', () => {
     const map = (startedAt: number) => next({ progress: 0, content: publishMap(content.rounds, { at: 0, from: -1, startedAt }) })
     expect(map(100_000).run).toBeNull()
     expect(map(99_000 - TRAVEL_MS).run).toEqual({ do: 'open', stop: 0 })
+  })
+  it('lader hosten springe Lykkehjulets intro over og åbner ellers hjulet selv', () => {
+    const map = (startedAt: number) => next({ progress: 2, content: publishMap(content.rounds, { at: 2, from: 1, startedAt }) })
+    expect(map(100_000 - TRAVEL_MS)).toMatchObject({ label: 'Spring introen over', run: { do: 'open', stop: 2 } })
+    expect(map(99_900 - travelMs('chance')).run).toBeNull()
+    expect(map(99_000 - travelMs('chance'))).toMatchObject({ label: 'Start Lykkehjulet', run: { do: 'open', stop: 2 } })
   })
   it('ender med kåringen', () => {
     expect(next({ content: ask('sang', 1, true) }).run).toEqual({ do: 'winner', stop: 5 })

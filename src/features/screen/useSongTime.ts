@@ -1,7 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
 
-/** En sangs position i sekunder, fra `startedAt` (ms). Uden lyd (preview eller blokeret) følger den uret. */
-export function useSongTime(src: string, startedAt: number, end: number, silent: boolean) {
+const FADE_MS = 350
+
+/** Toner sangen ud i stedet for at klippe den, når hosten springer videre. */
+function fadeOut(a: HTMLAudioElement) {
+  const from = performance.now()
+  const id = setInterval(() => {
+    const left = 1 - (performance.now() - from) / FADE_MS
+    a.volume = Math.max(0, left)
+    if (left <= 0) {
+      a.pause()
+      clearInterval(id)
+    }
+  }, 30)
+}
+
+/**
+ * En sangs position i sekunder, fra `startedAt` (ms). Uden lyd (preview eller blokeret) følger den uret.
+ * Med `cued` må `startedAt` ligge lidt ude i fremtiden: tiden er negativ, til sangen begynder, og den tones ud til sidst.
+ */
+export function useSongTime(src: string, startedAt: number, end: number, silent: boolean, cued = false) {
   const [t, setT] = useState(() => (Date.now() - startedAt) / 1000)
   const [blocked, setBlocked] = useState(false)
   const audio = useRef<HTMLAudioElement | null>(null)
@@ -9,12 +27,16 @@ export function useSongTime(src: string, startedAt: number, end: number, silent:
     const offset = (Date.now() - startedAt) / 1000
     if (offset >= end) return
     let a: HTMLAudioElement | null = null
+    let cue: ReturnType<typeof setTimeout> | undefined
     if (!silent) {
       a = audio.current = new Audio(src)
       a.currentTime = Math.max(0, offset)
-      a.play().catch((e: DOMException) => {
-        if (e.name === 'NotAllowedError') setBlocked(true)
-      })
+      const play = () =>
+        void a!.play().catch((e: DOMException) => {
+          if (e.name === 'NotAllowedError') setBlocked(true)
+        })
+      if (cued && offset < 0) cue = setTimeout(play, -offset * 1000)
+      else play()
     }
     let raf = 0
     const frame = () => {
@@ -25,8 +47,10 @@ export function useSongTime(src: string, startedAt: number, end: number, silent:
     raf = requestAnimationFrame(frame)
     return () => {
       cancelAnimationFrame(raf)
-      a?.pause()
+      clearTimeout(cue)
+      if (cued && a && !a.paused) fadeOut(a)
+      else a?.pause()
     }
-  }, [src, startedAt, end, silent])
+  }, [src, startedAt, end, silent, cued])
   return { t, blocked }
 }
