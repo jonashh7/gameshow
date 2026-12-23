@@ -8,7 +8,7 @@ import { supabase } from '../../core/supabase'
 import type { Team } from '../../core/types'
 import { EXTRA_TIME_MS, powerupsOf } from '../../core/wheel'
 import { usePrepared } from './prepared'
-import { activatePowerup, bindDoubleUp, openWheel } from './wheelActions'
+import { bindDoubleUp, openWheel } from './wheelActions'
 
 /** Handlinger der sender rundeindhold til skærmen. Al publicering går gennem publishQuestion. */
 
@@ -284,8 +284,7 @@ export function showTimer(round: Round, turn?: number, teamId?: string) {
   const current = t?.teamId && ids.includes(t.teamId) ? t.teamId : null
   const same = !!t && (turn === undefined || turn === (t.turn ?? 1))
   const who = teamId ?? (same ? (current ?? ids[0] ?? null) : nextTeam(ids, t ? current : null))
-  // En power-up, der allerede er brugt i turen, gælder stadig, hvis uret nulstilles.
-  const extra = same && who === current && t.extra === 'used' ? 'used' : hasExtraTime(round, who) ? 'ready' : undefined
+  const extra = hasExtraTime(round, who)
   const ms = roundTimerMs(round) + (extra ? EXTRA_TIME_MS : 0)
   dispatch({
     type: 'live.set',
@@ -295,7 +294,7 @@ export function showTimer(round: Round, turn?: number, teamId?: string) {
       defaultPoints: round.defaultPoints,
       content: {
         kind: 'timer', roundId: round.id, roundTitle: round.title, subtitle: round.subtitle, totalMs: ms, remainingMs: ms, endsAt: null,
-        turn: turn ?? t?.turn ?? 1, teamId: who, ...(extra && { extra }),
+        turn: turn ?? t?.turn ?? 1, teamId: who, extra,
       },
     },
   })
@@ -317,12 +316,6 @@ export function toggleTimer() {
   else if (round && !t.extra && t.remainingMs === roundTimerMs(round) && hasExtraTime(round, t.teamId ?? null)) showTimer(round)
   t = liveTimer() ?? t
   const remainingMs = t.remainingMs || t.totalMs
-  const { teamId } = t
-  const team = useShow.getState().snapshot.teams.find((x) => x.id === teamId)
-  if (t.extra === 'ready' && team) {
-    activatePowerup(team, 'time')
-    t = { ...t, extra: 'used' }
-  }
   dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null, content: { ...t, remainingMs, endsAt: Date.now() + remainingMs } } })
 }
 

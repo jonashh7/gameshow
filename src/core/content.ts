@@ -249,8 +249,8 @@ export type LiveTimer = {
   turn?: number
   /** Holdet, der har turen. */
   teamId?: string | null
-  /** Turen har fået ekstra tid: 'ready' = holdets power-up bruges, når uret starter, 'used' = den er brugt. */
-  extra?: 'ready' | 'used'
+  /** Holdet har vundet Ekstra tid, som er lagt til turen. */
+  extra?: boolean
 }
 
 /** Så mange ture får hvert hold med uret. */
