@@ -1,0 +1,253 @@
+import { boardQuestions, introVideo, revealSteps, snippetLabel, snippetsOf, timerLeft, usedTiles, type Content, type LiveContent, type LiveQuestion, type LiveTimer, type Question, type Round } from './content'
+import { route } from './map'
+import { INTRO_SECONDS, VIDEO_SECONDS } from './music'
+import type { LiveState, Snapshot, Team } from './types'
+import { WHEEL_NAME } from './wheel'
+
+/**
+ * Showets røde tråd: hvad gør den store Næste-knap lige nu?
+ * Ren funktion, så hele aftenen kan testes. Handlingerne udføres i features/host/runNext.ts.
+ */
+
+/** Så længe vises rejsen på spillepladen, før rundens intro starter. */
+export const TRAVEL_MS = 5200
+/** STOP kan først bruges, når hjulet er oppe i fart. */
+export const MIN_SPIN_MS = 1000
+
+export type NextRun =
+  | { do: 'live' | 'intro' | 'map' | 'resume' | 'content' | 'timer' | 'answer' | 'play' | 'spin' | 'stop' | 'closeWheel' | 'pick-tile' }
+  /** Rejs til et felt på spillepladen, eller åbn det, holdene allerede står på. */
+  | { do: 'goto' | 'open'; stop: number }
+  | { do: 'winner'; stop: number }
+  | { do: 'round-intro' | 'board' | 'timer-ready'; round: Round; turn?: number }
+  | { do: 'question'; round: Round; question: Question }
+  | { do: 'step'; step: number }
+  | { do: 'wheel-team'; teamId: string }
+
+export type NextColor = 'red' | 'pink' | 'purple' | 'cyan' | 'blue' | 'green' | 'yellow' | 'orange' | 'slate'
+
+export type NextAction = {
+  label: string
+  /** Lille linje under teksten, f.eks. en huskeseddel til hosten. */
+  hint?: string
+  color: NextColor
+  /** null = der er ikke noget at trykke på lige nu. */
+  run: NextRun | null
+}
+
+export type NextInput = {
+  snapshot: Snapshot
+  content: Content
+  now: number
+  /** Feltet, hosten har valgt på kategoripladen. */
+  tileId?: string | null
+  /** Tid tilbage på uret, målt på denne enhed. */
+  timeLeft?: number
+}
+
+const sortedTeams = (teams: Team[]) => [...teams].sort((a, b) => a.sort - b.sort)
+const wait = (label: string, hint?: string): NextAction => ({ label, hint, color: 'slate', run: null })
+
+export function nextAction(input: NextInput): NextAction {
+  const { live } = input.snapshot
+  if (!live.isLive) return { label: 'Gå live', hint: 'Starter showet med introen', color: 'red', run: { do: 'live' } }
+  if (input.content.rounds.length === 0) return wait('Henter runderne…')
+
+  switch (live.scene) {
+    case 'pause':
+    case 'black':
+      return { label: 'Fortsæt showet', hint: live.scene === 'pause' ? 'Pauseskærmen er fremme' : 'Skærmen er sort', color: 'green', run: { do: 'resume' } }
+    case 'waiting':
+      return live.progress < 0
+        ? { label: 'Start introen', color: 'purple', run: { do: 'intro' } }
+        : onScoreboard(input)
+    case 'intro':
+      if (live.introStartedAt === null) return { label: 'Start introen', color: 'purple', run: { do: 'intro' } }
+      if (input.now < live.introStartedAt + INTRO_SECONDS * 1000)
+        return { label: 'Spring introen over', hint: 'Introen spiller', color: 'slate', run: { do: 'map' } }
+      return toStop(input, live.progress + 1)
+    case 'winner':
+      return wait('Showet er slut', 'Godt nytår!')
+    case 'wheel':
+      return onWheel(input)
+    case 'scoreboard':
+      return onScoreboard(input)
+    case 'content':
+      return onContent(input)
+  }
+}
+
+/** Videre til et felt på spillepladen. */
+function toStop({ content }: NextInput, index: number): NextAction {
+  const stop = route(content.rounds)[index]
+  if (!stop) return wait('Showet er slut', 'Godt nytår!')
+  if (stop.art === 'winner') return { label: 'Kår vinderen', hint: 'Tjek pointene først', color: 'orange', run: { do: 'winner', stop: index } }
+  return { label: `Næste runde: ${stop.round?.title || stop.title}`, hint: 'Holdene rykker frem på spillepladen', color: 'pink', run: { do: 'goto', stop: index } }
+}
+
+/** Runden er slut: hvad kommer efter den på spillepladen? */
+function afterRound(input: NextInput, roundId: string): NextAction {
+  const { progress } = input.snapshot.live
+  const stops = route(input.content.rounds)
+  const at = stops.findIndex((s) => s.round?.id === roundId)
+  if (at < 0) return toStop(input, progress + 1)
+  // Er Chancehjulet allerede kørt, springes det over.
+  const wheelDone = stops[at + 1]?.art === 'chance' && progress === at + 1
+  return toStop(input, at + (wheelDone ? 2 : 1))
+}
+
+/** Pointtavlen vises tit mellem to spørgsmål. Er der noget i gang, skal det først frem igen. */
+function onScoreboard(input: NextInput): NextAction {
+  const c = input.snapshot.live.content
+  const busy = c?.kind === 'board' || c?.kind === 'timer' || c?.kind === 'guess' || (c?.kind === 'question' && c.answer === null)
+  if (!busy) return onContent(input)
+  const next = onContent(input)
+  // Er runden reelt færdig, går vi bare videre.
+  if (next.run?.do === 'goto' || next.run?.do === 'winner') return next
+  return { label: 'Tilbage til runden', hint: 'Viser runden på skærmen igen', color: 'cyan', run: { do: 'content' } }
+}
+
+function onContent(input: NextInput): NextAction {
+  const { live } = input.snapshot
+  const c = live.content
+  switch (c?.kind) {
+    case undefined:
+      return toStop(input, live.progress + 1)
+    case 'map':
+      return onMap(input, c)
+    case 'guess': {
+      const round = roundOf(input, c)
+      return round ? { label: 'Afslør emnet', hint: 'Når alle hold har gættet', color: 'purple', run: { do: 'round-intro', round } } : toStop(input, live.progress + 1)
+    }
+    case 'round-intro': {
+      const round = roundOf(input, c)
+      if (!round) return toStop(input, live.progress + 1)
+      const playing = !!c.video && input.now < (c.startedAt ?? 0) + (VIDEO_SECONDS[c.video] ?? 0) * 1000
+      const start = startRound(input, round)
+      if (playing) return { ...start, label: 'Spring introen over', hint: start.label, color: 'slate' }
+      return introVideo(round) === 'finale' ? { ...start, hint: 'Giv først point for rigtige gæt' } : start
+    }
+    case 'question':
+      return onQuestion(input, c)
+    case 'board': {
+      const round = roundOf(input, c)
+      return round ? onBoard(input, round) : toStop(input, live.progress + 1)
+    }
+    case 'timer':
+      return onTimer(input, c)
+  }
+}
+
+const roundOf = (input: NextInput, c: LiveContent) => input.content.rounds.find((r) => r.id === c.roundId)
+const questionsIn = (input: NextInput, round: Round) => input.content.questions.filter((q) => q.roundId === round.id).sort((a, b) => a.sort - b.sort)
+
+function onMap(input: NextInput, map: Extract<LiveContent, { kind: 'map' }>): NextAction {
+  const { progress } = input.snapshot.live
+  if (map.startedAt === undefined || map.at === undefined) return toStop(input, progress + 1)
+  const stop = route(input.content.rounds)[map.at]
+  if (!stop) return toStop(input, progress + 1)
+  const name = stop.round?.title || stop.title
+  // Runden åbner selv. Lykkes det ikke (siden blev f.eks. genindlæst), kan knappen gøre det.
+  if (input.now < map.startedAt + TRAVEL_MS + 800) return wait(`På vej til ${name}…`, 'Starter af sig selv')
+  return { label: `Start ${name}`, color: 'pink', run: { do: 'open', stop: map.at } }
+}
+
+/** Fra rundens intro til selve runden. */
+function startRound(input: NextInput, round: Round): NextAction {
+  if (round.kind === 'board') return { label: 'Vis kategoripladen', color: 'cyan', run: { do: 'board', round } }
+  if (round.kind === 'timer') return { label: 'Vis uret', color: 'cyan', run: { do: 'timer-ready', round, turn: 1 } }
+  const first = questionsIn(input, round)[0]
+  return first ? { label: 'Første spørgsmål', color: 'pink', run: { do: 'question', round, question: first } } : afterRound(input, round.id)
+}
+
+function onQuestion(input: NextInput, lq: LiveQuestion): NextAction {
+  const round = roundOf(input, lq)
+  const qs = round ? questionsIn(input, round) : []
+  const i = qs.findIndex((q) => q.id === lq.questionId)
+  if (!round || i < 0) return afterRound(input, lq.roundId)
+  const q = qs[i]
+
+  if (lq.answer !== null) {
+    const done = { hint: 'Husk at give point' }
+    if (round.kind === 'board') {
+      const left = freeTiles(input, round).length
+      return left > 0 ? { label: 'Tilbage til pladen', hint: `Husk at give point · ${left} ${left === 1 ? 'felt' : 'felter'} tilbage`, color: 'cyan', run: { do: 'board', round } } : { ...afterRound(input, round.id), ...done }
+    }
+    const next = qs[i + 1]
+    return next ? { label: 'Næste spørgsmål', ...done, color: 'pink', run: { do: 'question', round, question: next } } : { ...afterRound(input, round.id), ...done }
+  }
+
+  // Lyd og video, der ikke er spillet endnu, skal først i gang.
+  const snippets = snippetsOf(q)
+  const unplayed = !lq.mediaPlaying && lq.mediaNonce === 0
+  if (unplayed && snippets.length > 0) return { label: playLabel(snippets[lq.snippet ?? 0]), hint: pointsHint(snippets[lq.snippet ?? 0].points), color: 'blue', run: { do: 'step', step: lq.step } }
+  if (unplayed && q.media && q.media.kind !== 'image') return { label: q.media.kind === 'audio' ? 'Afspil lyden' : 'Afspil videoen', color: 'blue', run: { do: 'play' } }
+
+  if (lq.step < revealSteps(q)) {
+    const step = lq.step + 1
+    const run: NextRun = { do: 'step', step }
+    if (snippets[step]) return { label: playLabel(snippets[step]), hint: pointsHint(snippets[step].points), color: 'blue', run }
+    if (q.clues.length > 0) return { label: `Vis ledetråd ${step}`, hint: `${step} af ${q.clues.length}`, color: 'yellow', run }
+    return { label: 'Zoom ud', hint: `Trin ${step} af ${revealSteps(q)}`, color: 'yellow', run }
+  }
+  return { label: 'Vis svar', hint: q.answer ? `Svar: ${q.answer}` : undefined, color: 'green', run: { do: 'answer' } }
+}
+
+const playLabel = (s: Parameters<typeof snippetLabel>[0]) => `Spil ${snippetLabel(s).toLowerCase()}`
+const pointsHint = (n: number) => `${n} point for at gætte den nu`
+
+function freeTiles(input: NextInput, round: Round): Question[] {
+  const used = usedTiles(round, input.snapshot.live.content)
+  return boardQuestions(questionsIn(input, round)).filter((q) => !used.includes(q.id))
+}
+
+function onBoard(input: NextInput, round: Round): NextAction {
+  const free = freeTiles(input, round)
+  if (free.length === 0) return afterRound(input, round.id)
+  const tile = free.find((q) => q.id === input.tileId)
+  if (tile) return { label: `Vis spørgsmålet: ${tile.category || 'valgt felt'}`, color: 'pink', run: { do: 'question', round, question: tile } }
+  return { label: 'Vælg et felt på pladen', hint: 'Tryk på det felt, holdet vælger', color: 'yellow', run: { do: 'pick-tile' } }
+}
+
+/** Fysisk runde: ét forsøg med uret til hvert hold, og så videre. */
+function onTimer(input: NextInput, t: LiveTimer): NextAction {
+  const round = roundOf(input, t)
+  const left = input.timeLeft ?? timerLeft(t, input.now)
+  const turns = Math.max(1, input.snapshot.teams.length)
+  const turn = t.turn ?? 1
+  const hint = turns > 1 && turn <= turns ? `Hold ${turn} af ${turns}` : undefined
+  if (left > 0) {
+    if (t.endsAt !== null) return { label: 'Sæt uret på pause', hint, color: 'orange', run: { do: 'timer' } }
+    return { label: left < t.totalMs ? 'Fortsæt uret' : 'Start uret', hint, color: 'green', run: { do: 'timer' } }
+  }
+  if (round && turn < turns) return { label: 'Gør klar til næste hold', hint: 'Husk at give point', color: 'cyan', run: { do: 'timer-ready', round, turn: turn + 1 } }
+  return { ...afterRound(input, t.roundId), hint: 'Husk at give point' }
+}
+
+function onWheel(input: NextInput): NextAction {
+  const { live } = input.snapshot
+  const teams = sortedTeams(input.snapshot.teams)
+  const { spin, mode, fields, spun = [] } = live.wheel
+  const team = teams.find((t) => t.id === live.wheel.teamId)
+  const waiting = teams.filter((t) => !spun.includes(t.id))
+  const leave = (): NextAction => leaveWheel(input, live)
+
+  if (spin && !spin.applied) {
+    if (spin.stoppedAt !== null) return wait('Hjulet bremser…')
+    return { label: 'STOP', color: 'red', run: input.now - spin.startedAt < MIN_SPIN_MS + 50 ? null : { do: 'stop' } }
+  }
+  if (teams.length === 0 || fields.length === 0) return leave()
+  if (spin) {
+    // Alle hold får en tur på Chancehjulet. Lykkehjulet er til ét hold ad gangen.
+    const next = mode === 'chance' ? waiting[0] : undefined
+    return next ? { label: `Næste hold: ${next.name}`, color: 'cyan', run: { do: 'wheel-team', teamId: next.id } } : leave()
+  }
+  if (!team) return { label: `Vælg hold: ${(waiting[0] ?? teams[0]).name}`, color: 'cyan', run: { do: 'wheel-team', teamId: (waiting[0] ?? teams[0]).id } }
+  return { label: 'SPIN', hint: team.name, color: 'green', run: { do: 'spin' } }
+}
+
+function leaveWheel(input: NextInput, live: LiveState): NextAction {
+  const onRoute = live.wheel.mode === 'chance' && route(input.content.rounds)[live.progress]?.art === 'chance'
+  if (onRoute) return toStop(input, live.progress + 1)
+  return { label: `Luk ${WHEEL_NAME[live.wheel.mode]}et`, hint: 'Tilbage til showet', color: 'cyan', run: { do: 'closeWheel' } }
+}

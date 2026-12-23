@@ -56,6 +56,8 @@ export type WheelState = {
   /** Scenen, der vises igen, når hjulet lukkes. */
   returnTo: Scene
   spin: WheelSpin | null
+  /** Holdene, der har fået deres tur, siden hjulet blev åbnet. */
+  spun?: string[]
 }
 
 export const initialWheel = (): WheelState => ({ mode: 'lucky', enabled: ALL_FIELDS, fields: ALL_FIELDS, teamId: null, returnTo: 'scoreboard', spin: null })

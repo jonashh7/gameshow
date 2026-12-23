@@ -243,6 +243,8 @@ export type LiveTimer = {
   remainingMs: number
   /** Host-tidspunkt (ms), hvor uret rammer nul. null = står stille. */
   endsAt: number | null
+  /** Hvilket forsøg er det? Hvert hold får ét. Mangler = det første. */
+  turn?: number
 }
 
 export const roundTimerMs = (r: Round) => Math.max(5, Math.round(Number(r.config.timerSeconds) || 60)) * 1000

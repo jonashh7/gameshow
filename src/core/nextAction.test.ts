@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest'
+import { publishBoard, publishQuestion, questionSchema, roundSchema, type LiveTimer, type Round } from './content'
+import { publishMap } from './map'
+import { nextAction, TRAVEL_MS } from './nextAction'
+import { emptySnapshot, type LiveState, type Snapshot } from './types'
+
+const round = (id: string, sort: number, kind: Round['kind'], config = {}) => roundSchema.parse({ id, sort, kind, title: id, config })
+const question = (id: string, roundId: string, sort: number, extra = {}) => questionSchema.parse({ id, roundId, sort, prompt: id, category: id, answer: 'svar', ...extra })
+const content = {
+  rounds: [round('quiz', 0, 'sequence'), round('plade', 1, 'board'), round('ur', 2, 'timer'), round('musik', 3, 'sequence')],
+  questions: [
+    question('a', 'quiz', 0, { clues: ['x'] }),
+    question('b', 'quiz', 1),
+    question('felt1', 'plade', 0),
+    question('felt2', 'plade', 1),
+    question('sang', 'musik', 0, { media: { kind: 'audio', url: 'x.mp3', snippets: [{ seconds: 1, points: 4 }, { seconds: null, points: 1 }] } }),
+  ],
+}
+const team = (id: string, sort: number) => ({ id, name: id, color: '#fff', photoUrl: null, sort })
+const snap = (live: Partial<LiveState>): Snapshot => {
+  const s = emptySnapshot('t')
+  return { ...s, teams: [team('Rød', 0), team('Blå', 1)], live: { ...s.live, isLive: true, scene: 'content', ...live } }
+}
+const next = (live: Partial<LiveState>, extra = {}) => nextAction({ snapshot: snap(live), content, now: 100_000, ...extra })
+const ask = (id: string, step: number, answered: boolean, extra = {}) => {
+  const q = content.questions.find((x) => x.id === id)!
+  return publishQuestion(q, content.rounds.find((r) => r.id === q.roundId)!, { number: 1, total: 2, step, answered, ...extra })
+}
+const wheel = (patch: Partial<LiveState['wheel']>) => ({ ...emptySnapshot('t').live.wheel, mode: 'chance' as const, teamId: 'Blå', ...patch })
+const spin = { id: 's', startedAt: 0, stoppedAt: 1, result: 'point' as const, slot: 0, frac: 0.5, applied: true }
+
+describe('Næste-knappen', () => {
+  it('viser ledetråde, så svaret, så næste spørgsmål og næste runde', () => {
+    expect(next({ content: ask('a', 0, false) }).label).toBe('Vis ledetråd 1')
+    expect(next({ content: ask('a', 1, false) }).run).toEqual({ do: 'answer' })
+    expect(next({ content: ask('a', 1, true) }).run).toMatchObject({ do: 'question', question: { id: 'b' } })
+    expect(next({ content: ask('b', 0, true) }).label).toBe('Næste runde: plade')
+  })
+  it('spiller sangens udsnit ét ad gangen', () => {
+    expect(next({ content: ask('sang', 0, false) }).run).toEqual({ do: 'step', step: 0 })
+    expect(next({ content: ask('sang', 0, false, { mediaPlaying: true, mediaNonce: 1 }) }).run).toEqual({ do: 'step', step: 1 })
+    expect(next({ content: ask('sang', 1, false, { mediaPlaying: true, mediaNonce: 2 }) }).run).toEqual({ do: 'answer' })
+  })
+  it('venter på et valgt felt og går videre, når pladen er tom', () => {
+    const [, plade] = content.rounds
+    const board = (used: string[]) => publishBoard(plade, content.questions.filter((q) => q.roundId === 'plade'), used, null)
+    expect(next({ content: board([]) }).run).toEqual({ do: 'pick-tile' })
+    expect(next({ content: board(['felt1']) }, { tileId: 'felt1' }).run).toEqual({ do: 'pick-tile' })
+    expect(next({ content: board(['felt1']) }, { tileId: 'felt2' }).run).toMatchObject({ do: 'question' })
+    expect(next({ content: board(['felt1', 'felt2']) }).label).toBe('Næste runde: Chancehjulet')
+    // Er hjulet allerede kørt, kommer det ikke igen.
+    expect(next({ content: board(['felt1', 'felt2']), progress: 2 }).label).toBe('Næste runde: ur')
+  })
+  it('giver alle hold en tur på Chancehjulet, også når det sidste hold begynder', () => {
+    const at = (patch: Partial<LiveState['wheel']>) => next({ scene: 'wheel', progress: 2, wheel: wheel(patch) })
+    expect(at({}).run).toEqual({ do: 'spin' })
+    expect(at({ spin: { ...spin, stoppedAt: null, applied: false, result: null } }).run).toEqual({ do: 'stop' })
+    expect(at({ spin: { ...spin, applied: false } }).run).toBeNull()
+    expect(at({ spin, spun: ['Blå'] }).run).toEqual({ do: 'wheel-team', teamId: 'Rød' })
+    expect(at({ spin, spun: ['Blå', 'Rød'] }).label).toBe('Næste runde: ur')
+  })
+  it('giver hvert hold én tur med uret', () => {
+    const t = (patch: Partial<LiveTimer>) => next({ content: { kind: 'timer', roundId: 'ur', roundTitle: '', subtitle: '', totalMs: 60_000, remainingMs: 60_000, endsAt: null, turn: 1, ...patch } })
+    expect(t({}).label).toBe('Start uret')
+    expect(t({ endsAt: 130_000 }).label).toBe('Sæt uret på pause')
+    expect(t({ remainingMs: 5000 }).label).toBe('Fortsæt uret')
+    expect(t({ endsAt: 90_000 }).run).toMatchObject({ do: 'timer-ready', turn: 2 })
+    expect(t({ endsAt: 90_000, turn: 2 }).label).toBe('Næste runde: musik')
+  })
+  it('finder tilbage fra pause og pointtavle', () => {
+    expect(next({ scene: 'pause' }).run).toEqual({ do: 'resume' })
+    expect(next({ scene: 'scoreboard', content: ask('a', 0, false) }).run).toEqual({ do: 'content' })
+    expect(next({ scene: 'scoreboard', content: ask('a', 0, true) }).run).toMatchObject({ do: 'question' })
+  })
+  it('kan åbne runden, hvis rejsen på pladen blev afbrudt', () => {
+    const map = (startedAt: number) => next({ progress: 0, content: publishMap(content.rounds, { at: 0, from: -1, startedAt }) })
+    expect(map(100_000).run).toBeNull()
+    expect(map(99_000 - TRAVEL_MS).run).toEqual({ do: 'open', stop: 0 })
+  })
+  it('ender med kåringen', () => {
+    expect(next({ content: ask('sang', 1, true) }).run).toEqual({ do: 'winner', stop: 5 })
+    expect(next({ scene: 'winner' }).run).toBeNull()
+  })
+})

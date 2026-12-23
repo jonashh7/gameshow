@@ -1,9 +1,10 @@
 import { FerrisWheel, Hand, RotateCw, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { MIN_SPIN_MS } from '../../core/nextAction'
 import { useShow } from '../../core/store'
 import { ALL_FIELDS, STOP_MS, WHEEL_FIELDS, WHEEL_NAME, wheelFields } from '../../core/wheel'
 import {
-  applyWheel, closeWheel, isTurning, MIN_SPIN_MS, pickWheelTeam, powerupsAllowed, spinWheel, stoppedHere, stopWheel, toggleField,
+  applyWheel, closeWheel, isTurning, pickWheelTeam, powerupsAllowed, spinWheel, stoppedHere, stopWheel, toggleField,
 } from './wheelActions'
 
 /**

@@ -10,15 +10,12 @@ import {
   currentLiveQuestion,
   goToStep,
   mediaControl,
-  nextStep,
   prevStep,
   revealAnswer,
   setTurn,
   showBoard,
   showQuestion,
   markWrong,
-  goToStop,
-  routeNow,
   showGuess,
   showRoundIntro,
   showTimer,
@@ -27,6 +24,7 @@ import {
   toggleUsed,
 } from './liveContent'
 import { usePrepared } from './prepared'
+import { TILES_ID } from './runNext'
 import { QuickPoints } from './QuickPoints'
 
 export function RoundsPanel({ showId }: { showId: string }) {
@@ -195,7 +193,7 @@ function BoardControls({ round, questions, prepared }: { round: Round; questions
         <LayoutGrid size={18} /> {boardOnAir ? 'Pladen er på skærmen' : 'Vis pladen på skærmen'}
       </button>
       {!liveQ && <TurnPicker label="Hvem vælger felt?" active={turn} onPick={(id) => setTurn(round, id)} />}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div id={TILES_ID} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {tiles.map((q, i) => {
           const isUsed = used.includes(q.id)
           return (
@@ -325,7 +323,7 @@ function ShowAgain() {
 }
 
 function LiveQuestionCard() {
-  const content = useContent((s) => s.content)
+  useContent((s) => s.content) // tegnes igen, når indholdet er hentet
   const scene = useShow((s) => s.snapshot.live.scene)
   const cur = currentLiveQuestion()
   if (!cur) return null
@@ -333,15 +331,7 @@ function LiveQuestionCard() {
   const steps = revealSteps(q)
   const isBoard = r.kind === 'board'
   const answered = lq.answer !== null
-  // Når svaret er vist, fører den store knap videre: næste spørgsmål eller næste runde.
-  const qs = questionsOf(content, r.id)
-  const nextQ = answered && !isBoard ? qs[qs.findIndex((x) => x.id === q.id) + 1] : undefined
-  const rounds = roundsSorted(content).filter((x) => x.enabled)
-  const nextRound = answered && !isBoard && !nextQ ? rounds[rounds.findIndex((x) => x.id === r.id) + 1] : undefined
   const snippets = snippetsOf(q)
-  const nextSnippet = snippets[lq.step + 1]
-  const nextLabel =
-    answered ? (isBoard ? 'Tilbage til pladen' : 'Sidste spørgsmål er slut') : lq.step < steps ? (nextSnippet ? `Spil ${snippetLabel(nextSnippet).toLowerCase()}` : q.clues.length ? `Vis ledetråd ${lq.step + 1}` : 'Zoom ud') : 'Afslør svar'
 
   return (
     <div className="rounded-xl border border-red-500/60 bg-red-500/10 p-3">
@@ -371,34 +361,13 @@ function LiveQuestionCard() {
           </div>
         </div>
       )}
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        <button className="btn tone c-slate" onClick={prevStep} disabled={lq.step === 0 && !answered} title="Genvej: ←">
-          {answered ? <EyeOff size={18} /> : <ChevronLeft size={22} />} {answered ? 'Skjul svar' : 'Tilbage'}
-        </button>
-        {nextQ ? (
-          <button className="btn tone c-pink solid col-span-2 min-h-16 text-lg" onClick={() => showQuestion(r, nextQ)}>
-            <Send size={20} /> Næste spørgsmål
-          </button>
-        ) : nextRound ? (
-          <button
-            className="btn tone c-purple solid col-span-2 min-h-16 text-lg"
-            onClick={() => goToStop(routeNow().findIndex((s) => s.round?.id === r.id) + 1)}
-          >
-            <Clapperboard size={20} /> Videre: {routeNow()[routeNow().findIndex((s) => s.round?.id === r.id) + 1]?.title}
-          </button>
-        ) : (
-          <button
-            className={`btn tone ${lq.step >= steps ? 'c-green' : 'c-cyan'} solid col-span-2 min-h-16 text-lg`}
-            onClick={nextStep}
-            disabled={answered && !isBoard}
-            title="Genvej: mellemrum / →"
-          >
-            {nextLabel} <ChevronRight size={22} />
-          </button>
-        )}
-      </div>
       {!answered && (
-        <div className="mt-2 flex gap-2">
+        <div className="mt-3 flex flex-wrap gap-2">
+          {lq.step > 0 && (
+            <button className="btn tone c-slate flex-1" onClick={prevStep} title="Genvej: ←">
+              <ChevronLeft size={18} /> Tilbage
+            </button>
+          )}
           <button className="btn tone c-red flex-1" onClick={markWrong} disabled={scene !== 'content'} title="Genvej: F">
             <X size={18} /> Forkert svar
           </button>
@@ -408,6 +377,11 @@ function LiveQuestionCard() {
             </button>
           )}
         </div>
+      )}
+      {answered && (
+        <button className="btn tone c-slate mt-3 w-full" onClick={prevStep} title="Genvej: ←">
+          <EyeOff size={18} /> Skjul svar
+        </button>
       )}
       {q.media && q.media.kind !== 'image' && (
         <div className="mt-2 grid grid-cols-3 gap-2">
