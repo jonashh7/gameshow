@@ -2,7 +2,7 @@ import type { LiveState } from './types'
 
 /** Længden (sek.) på de ting, der selv har lyd. Baggrundsmusikken kommer ind, når de er færdige. */
 export const INTRO_SECONDS = 24
-export const WINNER_SECONDS = 17
+export const WINNER_SECONDS = 36.5
 /** Lykkehjulets overraskelse på spillepladen: først et roligt øjeblik, så sangen. Derefter åbner hjulet. */
 export const WHEEL_LEAD_SECONDS = 1.6
 export const WHEEL_INTRO_SECONDS = WHEEL_LEAD_SECONDS + 18.4

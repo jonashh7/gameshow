@@ -1,5 +1,6 @@
 import { AnimatePresence, motion, useAnimate } from 'motion/react'
 import { useEffect, useState } from 'react'
+import { WINNER_SECONDS } from '../../core/music'
 import { standings } from '../../core/scores'
 import type { ScoreEvent, Team } from '../../core/types'
 import { Burst } from './Burst'
@@ -8,19 +9,23 @@ import { usePreview } from './preview'
 import { TeamBadge } from './Scenes'
 import { useSongTime } from './useSongTime'
 
-export const WINNER_SRC = `${import.meta.env.BASE_URL}audio/vinder.mp3`
+export const WINNER_SRC = `${import.meta.env.BASE_URL}audio/vinder-lang.mp3`
 
-/** Tider i sekunder i vindersangen, aflæst af lydbilledet. Ret dem her, hvis billede og lyd ikke følges. */
+/** Tider i sekunder i den forlængede vindersang (scripts/extend-winner-song.py). Ret dem her, hvis billede og lyd ikke følges. */
 const CUE = {
-  intro: [1.0, 1.95, 2.75, 3.5], // "Og vinderen" · "af Jonas'" · "store nytårsquiz" · "er…"
-  dark: 3.9,
-  reveal: 4.2, // musikken slår til
-  remembered: [5.9, 6.6, 8.2], // "I huskede" · "2026" · "bedst"
-  newYear: 9.6, // "Godt nytår!"
-  drop: 10.45,
-  end: 17,
+  lead: [0.1, 3.7], // optakten: "Alle spørgsmål er stillet" · "Alle point er talt"
+  intro: [8.5, 9.45, 10.25, 11.0], // "Og vinderen" · "af Jonas'" · "store nytårsquiz" · "er…"
+  dark: 11.4,
+  reveal: 11.7, // musikken slår til
+  remembered: [13.4, 14.1, 15.7], // "I huskede" · "2026" · "bedst"
+  newYear: 17.1, // "Godt nytår!"
+  drop: 17.95,
+  party: 21.62, // festen gentages
+  newYear2: 29.05, // "Godt nytår!" igen
+  drop2: 29.95,
+  end: WINNER_SECONDS,
 }
-const HITS = [CUE.reveal, CUE.remembered[0], CUE.newYear, CUE.drop]
+const HITS = [CUE.reveal, CUE.remembered[0], CUE.newYear, CUE.drop, CUE.party, CUE.newYear2, CUE.drop2]
 
 /** Showets afslutning i takt med vindersangen. Bliver stående, til hosten skifter. */
 export function WinnerScene({ startedAt, teams, events }: { startedAt: number; teams: Team[]; events: ScoreEvent[] }) {
@@ -41,7 +46,11 @@ export function WinnerScene({ startedAt, teams, events }: { startedAt: number; t
   const winners = rows.filter((r) => r.rank === 1)
   const others = rows.filter((r) => r.rank > 1)
   const headline =
-    late || t >= CUE.newYear ? 'Godt nytår!' : t >= CUE.remembered[0] ? 'remembered' : winners.length > 1 ? 'Uafgjort!' : 'Vinder!'
+    late || t >= CUE.newYear2 ? 'Godt nytår!'
+    : t >= CUE.party ? 'Skål for vinderne!'
+    : t >= CUE.newYear ? 'Godt nytår!'
+    : t >= CUE.remembered[0] ? 'remembered'
+    : winners.length > 1 ? 'Uafgjort!' : 'Vinder!'
 
   return (
     <div className="absolute inset-0 bg-black">
@@ -77,7 +86,7 @@ export function WinnerScene({ startedAt, teams, events }: { startedAt: number; t
                     ))}
                   </motion.div>
                 )}
-                {!late && !preview && t >= CUE.drop && <Burst />}
+                {!late && !preview && t >= CUE.drop && <Burst key={t >= CUE.drop2 ? 2 : 1} />}
                 <motion.div className="pointer-events-none absolute inset-0 bg-white" initial={{ opacity: late ? 0 : 1 }} animate={{ opacity: 0 }} transition={{ duration: 0.7 }} />
               </motion.div>
             )}
@@ -93,6 +102,7 @@ export function WinnerScene({ startedAt, teams, events }: { startedAt: number; t
 
 /** Spotlyset hopper mellem holdene i vilkårlig rækkefølge, hurtigere og hurtigere. */
 function Suspense({ teams, t: time }: { teams: Team[]; t: number }) {
+  const lead = time < CUE.intro[0] ? CUE.lead.filter((c) => time >= c).length : 0
   const said = CUE.intro.filter((c) => time >= c).length
   const [lit, setLit] = useState(0)
   const n = teams.length
@@ -101,7 +111,7 @@ function Suspense({ teams, t: time }: { teams: Team[]; t: number }) {
     let wait = 520
     let timer = setTimeout(function hop() {
       setLit((i) => (i + 1 + Math.floor(Math.random() * (n - 1))) % n)
-      wait = Math.max(90, wait * 0.88)
+      wait = Math.max(90, wait * 0.945) // topfart lige før navnet bliver sagt
       timer = setTimeout(hop, wait)
     }, wait)
     return () => clearTimeout(timer)
@@ -116,6 +126,11 @@ function Suspense({ teams, t: time }: { teams: Team[]; t: number }) {
         animate={{ scale: 1.1 }}
         transition={{ duration: CUE.dark, ease: 'easeIn' }}
       >
+        {lead > 0 && (
+          <motion.span key={`lead-${lead}`} className="neon-pink" initial={{ opacity: 0, scale: 1.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.35 }}>
+            {['ALLE SPØRGSMÅL ER STILLET', 'ALLE POINT ER TALT'][lead - 1]}
+          </motion.span>
+        )}
         {['OG VINDEREN', 'AF JONAS’', 'STORE NYTÅRSQUIZ', 'ER…'].slice(0, said).map((w) => (
           <motion.span key={w} initial={{ opacity: 0, scale: 1.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.2 }}>
             {w}
