@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LiveMap } from './content'
-import { musicLevel, WHEEL_INTRO_SECONDS } from './music'
+import { musicLevel, VIDEO_SECONDS, WHEEL_INTRO_SECONDS } from './music'
 import { initialLive, type LiveState } from './types'
 
 const live = (patch: Partial<LiveState>): LiveState => ({ ...initialLive(), isLive: true, scene: 'scoreboard', ...patch })
@@ -21,6 +21,12 @@ describe('musicLevel', () => {
     expect(musicLevel(live({ scene: 'content', content: map }), 2000)).toEqual({ level: 0, recheckAt: end })
     expect(musicLevel(live({ scene: 'content', content: map }), end).level).toBe(1)
     expect(musicLevel(live({ scene: 'content', content: { ...map, from: 1.5, at: 2 } }), 2000).level).toBe(1)
+  })
+  it('is silent while a round jingle plays', () => {
+    const intro = { kind: 'round-intro' as const, roundId: 'r', number: 1, title: 'x', subtitle: '', video: 'kort-sagt', startedAt: 1000 }
+    const end = 1000 + VIDEO_SECONDS['kort-sagt'] * 1000
+    expect(musicLevel(live({ scene: 'content', content: intro }), 2000)).toEqual({ level: 0, recheckAt: end })
+    expect(musicLevel(live({ scene: 'content', content: intro }), end).level).toBe(1)
   })
   it('waits for the intro and winner song to finish', () => {
     expect(musicLevel(live({ scene: 'intro', introStartedAt: 1000 }), 2000)).toEqual({ level: 0, recheckAt: 25000 })

@@ -2,8 +2,10 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import type { LiveBoard, LiveContent, LiveGuess, LiveQuestion, LiveRoundIntro } from '../../core/content'
 import { loadSealed, unseal } from '../../core/sealedVideo'
+import { isJingleIntro } from '../../core/music'
 import type { Team } from '../../core/types'
 import { MediaView, SnippetLadder } from './MediaView'
+import { JingleIntroView } from './JingleIntroView'
 import { MapScene } from './MapScene'
 import { MixtapeIntro } from './MixtapeIntro'
 import { WheelIntro } from './WheelIntro'
@@ -25,6 +27,8 @@ export function ContentScene({ content, teams }: { content: LiveContent | null; 
         {content?.kind === 'round-intro' &&
           (content.video === 'mixtape' && !preview ? (
             <MixtapeIntro key={`mixtape-${content.startedAt}`} startedAt={content.startedAt ?? 0} number={content.number} subtitle={content.subtitle} />
+          ) : isJingleIntro(content.video) && !preview ? (
+            <JingleIntroView key={`jingle-${content.startedAt}`} name={content.video} startedAt={content.startedAt ?? 0} title={content.title} />
           ) : content.video && !preview ? (
             <IntroVideo key={`video-${content.startedAt}`} video={content.video} sealKey={content.videoKey} startedAt={content.startedAt ?? 0} />
           ) : (

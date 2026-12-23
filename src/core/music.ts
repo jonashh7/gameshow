@@ -6,7 +6,11 @@ export const WINNER_SECONDS = 36.5
 /** Lykkehjulets overraskelse på spillepladen: først et roligt øjeblik, så sangen. Derefter åbner hjulet. */
 export const WHEEL_LEAD_SECONDS = 1.6
 export const WHEEL_INTRO_SECONDS = WHEEL_LEAD_SECONDS + 18.4
-export const VIDEO_SECONDS: Record<string, number> = { finale: 42.5, mixtape: 15 }
+/** Runder med jingle og tegnet intro. Navnet er både nøglen i config.introVideo og lydfilen i public/audio/runder/. */
+export const JINGLE_INTROS = ['var-det', 'fri-kategori', 'kort-sagt', 'aftraekker'] as const
+export type JingleIntro = (typeof JINGLE_INTROS)[number]
+export const isJingleIntro = (video?: string): video is JingleIntro => JINGLE_INTROS.some((j) => j === video)
+export const VIDEO_SECONDS: Record<string, number> & Record<JingleIntro, number> = { finale: 42.5, mixtape: 15, 'var-det': 11, 'fri-kategori': 12.6, 'kort-sagt': 12.2, aftraekker: 14.2 }
 
 /**
  * Hvor højt baggrundsmusikken skal spille lige nu (0 = stille, 1 = normal; hostens skyder ganges på bagefter), og hvornår det skal vurderes igen (ms),

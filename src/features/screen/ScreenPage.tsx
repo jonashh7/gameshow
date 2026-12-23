@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import { loadSealed } from '../../core/sealedVideo'
+import { JINGLE_INTROS } from '../../core/music'
 import { useShow } from '../../core/store'
 import { INTRO_SRC } from './IntroScene'
 import { WINNER_SRC } from './WinnerScene'
 import { ScreenView } from './ScreenView'
 import { BackgroundMusic } from './BackgroundMusic'
 import { MIXTAPE_SRC } from './MixtapeIntro'
+import { jingleSrc } from './roundIntros'
 import { WHEEL_SRC } from './WheelIntro'
 import { loadFx, unlockSound } from './sound'
 import { Stage } from './Stage'
@@ -18,7 +20,7 @@ export function ScreenPage() {
 
   // Hent intro- og vindersangen med det samme, så de er klar, når hosten skal bruge dem.
   useEffect(() => {
-    for (const src of [INTRO_SRC, WINNER_SRC, MIXTAPE_SRC, WHEEL_SRC]) {
+    for (const src of [INTRO_SRC, WINNER_SRC, MIXTAPE_SRC, WHEEL_SRC, ...JINGLE_INTROS.map(jingleSrc)]) {
       const a = new Audio(src)
       a.preload = 'auto'
     }
