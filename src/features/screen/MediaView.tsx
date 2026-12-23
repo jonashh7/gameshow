@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { snippetLabel, youtubeId, type LiveQuestion, type Media, type Snippet } from '../../core/content'
 import { Cassette } from './Cassette'
 import { usePreview } from './preview'
+import { LOOP_GAP_MS, startSnippetLoop, type YouTubeInfo } from './youtubeLoop'
 
 type Props = { q: LiveQuestion; width: number; height: number }
 
@@ -74,11 +75,10 @@ type PlayerProps = {
   loop?: number | null
 }
 
-/** Pusterum mellem gentagelserne, så man kan høre, hvor udsnittet begynder. */
-const LOOP_GAP_MS = 450
-
 export function MediaPlayer(props: PlayerProps) {
-  if (props.media.kind === 'youtube') return <YouTubePlayer {...props} />
+  const { kind, url, start, end } = props.media
+  // Ny sang, ny afspiller: ellers sendes kommandoerne til en, der er ved at indlæse.
+  if (kind === 'youtube') return <YouTubePlayer key={`${url}/${start}/${end}`} {...props} />
   return <FilePlayer {...props} />
 }
 
@@ -124,17 +124,19 @@ function FilePlayer({ media, playing, nonce, loop }: PlayerProps) {
   return <video ref={ref} src={media.url} className="h-full w-full object-contain" playsInline preload="auto" />
 }
 
-const YT_PLAYING = 1
 const YT_ENDED = 0
-/** Melder YouTube ikke, at sangen spiller, tælles udsnittet fra her. */
-const YT_START_TIMEOUT_MS = 2500
+/** Så ofte kaldes der på afspilleren, til den svarer. */
+const YT_HELLO_MS = 250
+/** Svarer den aldrig, prøver vi alligevel. */
+const YT_HELLO_TIMEOUT_MS = 5000
 
 /** YouTube styres via iframe-API'ets postMessage. Uploadede filer rammer udsnittene mest præcist. */
 function YouTubePlayer({ media, playing, nonce, loop }: PlayerProps) {
   const ref = useRef<HTMLIFrameElement>(null)
+  const [loaded, setLoaded] = useState(false)
   const [ready, setReady] = useState(false)
-  const last = useRef(`${nonce}/${loop}`)
-  const onState = useRef<(state: number) => void>(() => {})
+  const last = useRef<string | null>(null)
+  const onInfo = useRef<(info: YouTubeInfo) => void>(() => {})
   const id = youtubeId(media.url)
   const start = media.start ?? 0
 
@@ -143,8 +145,13 @@ function YouTubePlayer({ media, playing, nonce, loop }: PlayerProps) {
       if (e.source !== ref.current?.contentWindow || typeof e.data !== 'string') return
       try {
         const m = JSON.parse(e.data) as { event?: string; info?: unknown }
-        const state = m.event === 'onStateChange' ? m.info : (m.info as { playerState?: unknown } | null)?.playerState
-        if (typeof state === 'number') onState.current(state)
+        if (!m.event) return
+        setReady(true)
+        if (m.event === 'onStateChange' && typeof m.info === 'number') return onInfo.current({ state: m.info })
+        const info = m.info as { playerState?: unknown; currentTime?: unknown } | null
+        const state = typeof info?.playerState === 'number' ? info.playerState : undefined
+        const time = typeof info?.currentTime === 'number' ? info.currentTime : undefined
+        if (state !== undefined || time !== undefined) onInfo.current({ state, time })
       } catch {
         // ikke en besked til os
       }
@@ -153,52 +160,49 @@ function YouTubePlayer({ media, playing, nonce, loop }: PlayerProps) {
     return () => window.removeEventListener('message', listen)
   }, [])
 
+  // Kald på afspilleren, til den svarer. Beskeder, der når frem før den er vågen, går tabt.
+  useEffect(() => {
+    if (!loaded || ready) return
+    const hello = () => ref.current?.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*')
+    hello()
+    const again = setInterval(hello, YT_HELLO_MS)
+    const giveUp = setTimeout(() => setReady(true), YT_HELLO_TIMEOUT_MS)
+    return () => {
+      clearInterval(again)
+      clearTimeout(giveUp)
+    }
+  }, [loaded, ready])
+
   useEffect(() => {
     if (!ready) return
-    const post = (msg: object) => ref.current?.contentWindow?.postMessage(JSON.stringify(msg), '*')
-    const cmd = (func: string, args: unknown[] = []) => post({ event: 'command', func, args })
-    post({ event: 'listening', id: 1, channel: 'widget' })
-    const run = `${nonce}/${loop}`
-    const fresh = run !== last.current
-    last.current = run
+    const cmd = (func: string, args: unknown[] = []) =>
+      ref.current?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args, id: 1, channel: 'widget' }), '*')
+    cmd('addEventListener', ['onStateChange'])
     if (!playing) {
       cmd('pauseVideo')
       return
     }
-    let timer: ReturnType<typeof setTimeout> | undefined
+    const run = `${nonce}/${loop}/${start}`
+    const fresh = run !== last.current
+    last.current = run
     if (typeof loop === 'number') {
-      const cycle = () => {
-        let counting = false
-        const count = () => {
-          if (counting) return
-          counting = true
-          clearTimeout(timer)
-          timer = setTimeout(() => {
-            cmd('pauseVideo')
-            timer = setTimeout(cycle, LOOP_GAP_MS)
-          }, loop * 1000)
-        }
-        onState.current = (s) => s === YT_PLAYING && count()
+      const snippet = startSnippetLoop(cmd, start, loop)
+      onInfo.current = snippet.info
+      return () => {
+        snippet.stop()
+        onInfo.current = () => {}
+      }
+    }
+    if (fresh) cmd('seekTo', [start, true])
+    cmd('playVideo')
+    if (loop === null)
+      onInfo.current = ({ state }) => {
+        if (state !== YT_ENDED) return
         cmd('seekTo', [start, true])
         cmd('playVideo')
-        timer = setTimeout(count, YT_START_TIMEOUT_MS)
       }
-      // Sæt på pause først, så en gammel "spiller"-besked ikke starter uret for tidligt.
-      cmd('pauseVideo')
-      timer = setTimeout(cycle, 150)
-    } else {
-      if (fresh) cmd('seekTo', [start, true])
-      cmd('playVideo')
-      if (loop === null)
-        onState.current = (s) => {
-          if (s !== YT_ENDED) return
-          cmd('seekTo', [start, true])
-          cmd('playVideo')
-        }
-    }
     return () => {
-      clearTimeout(timer)
-      onState.current = () => {}
+      onInfo.current = () => {}
     }
   }, [ready, playing, nonce, loop, start])
 
@@ -219,8 +223,7 @@ function YouTubePlayer({ media, playing, nonce, loop }: PlayerProps) {
       className="h-full w-full"
       src={`https://www.youtube-nocookie.com/embed/${id}?${params}`}
       allow="autoplay; encrypted-media"
-      // Afspilleren skal lige vågne, før den tager imod kommandoer.
-      onLoad={() => setTimeout(() => setReady(true), 300)}
+      onLoad={() => setLoaded(true)}
       title="YouTube"
     />
   )

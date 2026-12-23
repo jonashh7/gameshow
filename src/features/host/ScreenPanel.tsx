@@ -1,14 +1,13 @@
-import { Clapperboard, Crown, Dices, FerrisWheel, Hourglass, MonitorOff, Music, Pause, Play, Radio, Route, Sparkles, Square, Trophy, VolumeX, type LucideIcon } from 'lucide-react'
+import { Clapperboard, Crown, Dices, FerrisWheel, Hourglass, MonitorOff, Music, Pause, Play, Route, SkipForward, Sparkles, Square, Trophy, VolumeX, type LucideIcon } from 'lucide-react'
 import { useShow } from '../../core/store'
 import type { Scene } from '../../core/types'
 import { useState } from 'react'
-import { standings } from '../../core/scores'
 import { WHEEL_NAME } from '../../core/wheel'
-import { ConfirmDialog } from './ConfirmDialog'
 import { ScreenPreview } from './ScreenPreview'
 import { useContent } from '../../core/contentStore'
-import { goToStop, introPatch, nextStop, routeNow, showMap } from './liveContent'
+import { introPatch, nextStop, routeNow, showMap } from './liveContent'
 import { openWheel } from './wheelActions'
+import { WinnerDialog } from './WinnerDialog'
 
 const SCENE_LABEL: Record<Scene, string> = {
   waiting: 'Venteskærm',
@@ -36,8 +35,6 @@ export function ScreenPanel({ showId }: { showId: string }) {
         resumeScene: live.scene === 'pause' || live.scene === 'black' ? live.resumeScene : live.scene,
       },
     })
-  const goLive = () =>
-    dispatch({ type: 'live.set', patch: { isLive: true, ...introPatch() } })
   const playIntro = () => dispatch({ type: 'live.set', patch: introPatch() })
   const resume = () => show(live.resumeScene ?? 'scoreboard')
 
@@ -82,15 +79,11 @@ export function ScreenPanel({ showId }: { showId: string }) {
         </div>
       </div>
 
-      <NextStopButton />
+      <SkipRoundButton />
 
       <MusicControl />
 
-      {off ? (
-        <button className="btn tone c-red solid min-h-14 text-lg" onClick={goLive} title="Genvej: L">
-          <Radio size={22} /> Gå live
-        </button>
-      ) : (
+      {!off && (
         <div className="grid grid-cols-2 gap-1.5">
           <ExtraButton icon={Route} label="Spilleplade" color="c-green" on={onMap} onClick={showMap} />
           <ExtraButton icon={FerrisWheel} label="Lykkehjul" color="c-yellow" on={onAir === 'wheel' && live.wheel.mode === 'lucky'} disabled={onAir === 'wheel'} onClick={() => openWheel('lucky')} hint="H" />
@@ -102,16 +95,15 @@ export function ScreenPanel({ showId }: { showId: string }) {
   )
 }
 
-/** Showets røde tråd: ét tryk rykker holdene til næste felt og starter det. */
-function NextStopButton() {
+/** Spring resten af runden over. Den store Næste-knap nederst tager alle skridt med. */
+function SkipRoundButton() {
   const live = useShow((s) => s.snapshot.live)
   useContent((s) => s.content) // tegnes igen, når runderne ændres
   const next = routeNow()[live.progress + 1]
-  if (!live.isLive || !next) return null
-  if (next.art === 'winner') return <FinalStep index={live.progress + 1} />
+  if (!live.isLive || !next || next.art === 'winner') return null
   return (
-    <button className="btn tone c-pink solid min-h-14 text-base" onClick={nextStop} title="Genvej: mellemrum på spillepladen">
-      <Play size={20} /> Næste: {next.round?.title ?? next.title}
+    <button className="btn tone c-slate min-h-9 text-xs" onClick={nextStop}>
+      <SkipForward size={16} className="shrink-0" /> <span className="truncate">Spring til: {next.round?.title || next.title}</span>
     </button>
   )
 }
@@ -173,52 +165,6 @@ function WinnerButton() {
         />
       )}
     </>
-  )
-}
-
-/** Sidste "Næste"-knap: pladen rykker til Vinderen, og derefter starter kåringen. */
-function FinalStep({ index }: { index: number }) {
-  const teams = useShow((s) => s.snapshot.teams)
-  const [open, setOpen] = useState(false)
-  return (
-    <>
-      <button className="btn tone c-orange solid min-h-14 text-base" disabled={teams.length === 0} onClick={() => setOpen(true)}>
-        <Crown size={20} /> Næste: Kår vinderen
-      </button>
-      {open && (
-        <WinnerDialog
-          onCancel={() => setOpen(false)}
-          onConfirm={() => {
-            goToStop(index)
-            setOpen(false)
-          }}
-        />
-      )}
-    </>
-  )
-}
-
-/** Pop-uppen viser stillingen, så hosten kan tjekke point, før vinderen afsløres. */
-function WinnerDialog({ onCancel, onConfirm }: { onCancel: () => void; onConfirm: () => void }) {
-  const { teams, events } = useShow((s) => s.snapshot)
-  const rows = standings(teams, events)
-  const winners = rows.filter((r) => r.rank === 1)
-  return (
-    <ConfirmDialog title="Klar til at kåre vinderen?" confirmLabel="Ja, kør!" onCancel={onCancel} onConfirm={onConfirm}>
-      <ul className="flex flex-col gap-1">
-        {rows.map((r) => (
-          <li key={r.team.id} className="flex justify-between gap-3">
-            <span className="min-w-0 truncate">
-              {r.rank}. {r.team.name}
-            </span>
-            <b className="shrink-0">{r.score} point</b>
-          </li>
-        ))}
-      </ul>
-      <p className="text-sm text-white/60">
-        {winners.length > 1 ? 'Det står lige. Skærmen viser uafgjort, så stil et ekstra spørgsmål først, hvis I vil have én vinder.' : 'Tjek, at alle point er givet. Vinderen bliver afsløret på skærmen.'}
-      </p>
-    </ConfirmDialog>
   )
 }
 

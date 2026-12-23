@@ -1,6 +1,5 @@
 import { AudioLines, LogOut, Settings, Tv } from 'lucide-react'
-import { INTRO_SECONDS } from '../../core/music'
-import { introPatch, nextStop } from './liveContent'
+import { introPatch } from './liveContent'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useShow, type SyncStatus } from '../../core/store'
@@ -11,15 +10,16 @@ import { useHostAuth } from '../../core/useHostAuth'
 import { HistoryPanel } from './HistoryPanel'
 import { ScreenPanel } from './ScreenPanel'
 import { LoginForm } from './LoginForm'
+import { NextButton } from './NextButton'
 import { RoundsPanel } from './RoundsPanel'
-import { currentLiveQuestion, toggleTimer, mediaControl, nextStep, prevStep, markWrong, revealAnswer, showQuestion } from './liveContent'
+import { currentLiveQuestion, mediaControl, prevStep, markWrong, revealAnswer, showQuestion } from './liveContent'
 import { usePrepared } from './prepared'
 import { useContent } from '../../core/contentStore'
 import { undoMutation } from './score'
 import { SettingsPanel } from './SettingsPanel'
 import { AddTeam, TeamsPanel } from './TeamsPanel'
 import { LuckyFields, WheelPanel } from './WheelPanel'
-import { closeWheel, openWheel, spinWheel, stopWheel } from './wheelActions'
+import { closeWheel, openWheel } from './wheelActions'
 
 export function HostPage() {
   const { showId = '' } = useParams()
@@ -52,7 +52,7 @@ function HostPanel({ showId }: { showId: string }) {
   useShortcuts()
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-3 p-3 pb-16 sm:px-6">
+    <div className="mx-auto flex max-w-7xl flex-col gap-3 p-3 pb-32 sm:px-6">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="flex items-center gap-3 font-black sm:text-lg">
           Kontrolpanel <StatusPill status={status} pending={pending} />
@@ -113,8 +113,7 @@ function HostPanel({ showId }: { showId: string }) {
             </div>
             <p className="mt-4 text-center text-xs text-white/40">
               Genveje: L gå live (med intro) · I spil intro · R vis runde · S pointtavle · P pause/fortsæt · B sort skærm · Ctrl+Z fortryd · N send
-              forberedt spørgsmål · Mellemrum/→ næste trin (start/pause på timeren) · ← tilbage · A afslør svar · F forkert svar · H lykkehjul · C chancehjul
-              (mellemrum = SPIN/STOP) · M afspil/pause
+              forberedt spørgsmål · Mellemrum/→ den store Næste-knap · ← tilbage · A afslør svar · F forkert svar · H lykkehjul · C chancehjul · M afspil/pause
             </p>
           </details>
           <p className="flex justify-center gap-4 text-center text-xs text-white/40">
@@ -122,6 +121,7 @@ function HostPanel({ showId }: { showId: string }) {
               Forside
             </Link>
           </p>
+          <NextButton />
         </>
       )}
     </div>
@@ -170,7 +170,7 @@ function CreateShow({ showId }: { showId: string }) {
   )
 }
 
-/** Tastaturgenveje til laptoppen. Ignoreres, mens man skriver i et felt. */
+/** Tastaturgenveje til laptoppen. Ignoreres, mens man skriver i et felt. Mellemrum og → hører til NextButton. */
 function useShortcuts() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -197,29 +197,10 @@ function useShortcuts() {
       if (key === 'h' || key === 'c') return live.scene === 'wheel' ? closeWheel() : openWheel(key === 'h' ? 'lucky' : 'chance')
       if (live.scene === 'wheel') {
         // Spørgsmålet ligger skjult bag hjulet, så dets genveje er slået fra.
-        if (key === ' ' && !e.repeat) {
-          e.preventDefault()
-          const spin = live.wheel.spin
-          if (spin && spin.stoppedAt === null) stopWheel()
-          else spinWheel()
-        }
-        if ([' ', 'arrowright', 'arrowleft', 'a', 'm', 'n', 'f'].includes(key)) return
+        if (['arrowleft', 'a', 'm', 'n', 'f'].includes(key)) return
       }
-      if (live.scene === 'winner' && [' ', 'arrowright', 'arrowleft', 'a', 'm', 'n', 'f'].includes(key)) return // afslutningen afbrydes ikke ved et uheld
+      if (live.scene === 'winner' && ['arrowleft', 'a', 'm', 'n', 'f'].includes(key)) return // afslutningen afbrydes ikke ved et uheld
       if (key === 'r' && live.content) dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null } })
-      if (key === ' ' || key === 'arrowright') {
-        e.preventDefault()
-        // Fra spillepladen (også den efter introen) går mellemrum videre til næste felt.
-        const onMap = live.scene === 'content' && live.content?.kind === 'map'
-        const introDone = live.scene === 'intro' && Date.now() - (live.introStartedAt ?? 0) > INTRO_SECONDS * 1000
-        if (onMap || introDone) {
-          if (!e.repeat) nextStop()
-          return
-        }
-        if (live.content?.kind === 'timer') {
-          if (key === ' ' && !e.repeat) toggleTimer()
-        } else nextStep()
-      }
       if (key === 'arrowleft') prevStep()
       if (key === 'a') revealAnswer()
       if (key === 'f' && !e.repeat) markWrong()

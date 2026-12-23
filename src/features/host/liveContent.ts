@@ -1,7 +1,8 @@
-import { boardTurn, roundTimerMs, timerLeft, configUsed, introVideo, guessHint, publishGuess, nextTeam, publishBoard, publishQuestion, revealSteps, snippetsOf, usedTiles, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
+import { boardTurn, roundTimerMs, timerLeft, configUsed, introVideo, guessHint, publishGuess, nextTeam, publishBoard, publishQuestion, snippetsOf, usedTiles, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { publishMap, route } from '../../core/map'
 import { privateVideoLink } from '../../core/privateVideo'
+import { TRAVEL_MS } from '../../core/nextAction'
 import { useShow } from '../../core/store'
 import { supabase } from '../../core/supabase'
 import type { Team } from '../../core/types'
@@ -81,9 +82,6 @@ export function showMap() {
 /** Starter introen. Spillepladen lægges klar, så skærmen viser den, når introen er færdig. */
 export const introPatch = () => ({ scene: 'intro' as const, introStartedAt: Date.now(), resumeScene: null, content: publishMap(roundsNow()) })
 
-/** Så længe vises rejsen på spillepladen, før rundens intro starter. */
-export const TRAVEL_MS = 5200
-
 /** Holdene rykker frem til feltet på spillepladen, det bliver valgt, og derefter starter det. */
 export function goToStop(index: number) {
   const { live } = useShow.getState().snapshot
@@ -101,13 +99,19 @@ export function goToStop(index: number) {
     const now = useShow.getState().snapshot.live
     // Har hosten skiftet skærm imens, gør vi ikke noget.
     if (!now.isLive || now.scene !== 'content' || now.content?.kind !== 'map' || now.content.startedAt !== startedAt) return
-    if (stop.round) openRound(stop.round)
-    else if (stop.art === 'chance') openWheel('chance')
-    else if (stop.art === 'winner') dispatch({ type: 'live.set', patch: { scene: 'winner', winnerAt: Date.now(), resumeScene: null } })
+    openStop(index)
   }, TRAVEL_MS)
 }
 
-/** Videre til næste felt fra tastaturet. Kåringen kræver knappen, så den ikke sker ved et uheld. */
+/** Starter det, der ligger på feltet: runden, Chancehjulet eller kåringen. */
+export function openStop(index: number) {
+  const stop = routeNow()[index]
+  if (stop?.round) openRound(stop.round)
+  else if (stop?.art === 'chance') openWheel('chance')
+  else if (stop?.art === 'winner') dispatch({ type: 'live.set', patch: { scene: 'winner', winnerAt: Date.now(), resumeScene: null } })
+}
+
+/** Spring direkte til næste felt. Kåringen kræver bekræftelse på Næste-knappen, så den ikke sker ved et uheld. */
 export function nextStop() {
   const i = progressNow() + 1
   if (routeNow()[i]?.art !== 'winner') goToStop(i)
@@ -227,18 +231,6 @@ export function goToStep(step: number) {
   republish({ step, answered: false, ...(snippetsOf(cur.q).length > 0 && { mediaPlaying: true, mediaNonce: cur.live.mediaNonce + 1 }) })
 }
 
-/** Næste trin: næste ledetråd/zoom, så svaret, og i kategorirunden tilbage til pladen. */
-export function nextStep() {
-  const cur = currentLiveQuestion()
-  if (!cur) return
-  if (cur.live.answer !== null) {
-    if (cur.r.kind === 'board') showBoard(cur.r)
-    return
-  }
-  if (cur.live.step < revealSteps(cur.q)) goToStep(cur.live.step + 1)
-  else revealAnswer()
-}
-
 export function prevStep() {
   const cur = currentLiveQuestion()
   if (!cur) return
@@ -275,8 +267,9 @@ const liveTimer = (): LiveTimer | null => {
   return c?.kind === 'timer' ? c : null
 }
 
-/** Viser timeren på skærmen, klar til start. Bruges også til at nulstille. */
-export function showTimer(round: Round) {
+/** Viser timeren på skærmen, klar til start. Uden `turn` nulstilles uret for det samme hold. */
+export function showTimer(round: Round, turn?: number) {
+  const t = liveTimer()
   const ms = roundTimerMs(round)
   dispatch({
     type: 'live.set',
@@ -284,7 +277,7 @@ export function showTimer(round: Round) {
       scene: 'content',
       resumeScene: null,
       defaultPoints: round.defaultPoints,
-      content: { kind: 'timer', roundId: round.id, roundTitle: round.title, subtitle: round.subtitle, totalMs: ms, remainingMs: ms, endsAt: null },
+      content: { kind: 'timer', roundId: round.id, roundTitle: round.title, subtitle: round.subtitle, totalMs: ms, remainingMs: ms, endsAt: null, turn: turn ?? (t?.roundId === round.id ? t.turn : undefined) ?? 1 },
     },
   })
 }
@@ -300,7 +293,8 @@ export function toggleTimer() {
     return
   }
   const remainingMs = left > 0 ? left : t.totalMs
-  dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null, content: { ...t, remainingMs, endsAt: now + remainingMs } } })
+  const turn = (t.turn ?? 1) + (left > 0 ? 0 : 1)
+  dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null, content: { ...t, turn, remainingMs, endsAt: now + remainingMs } } })
 }
 
 /** Læg tid til eller træk fra, også mens uret kører. */

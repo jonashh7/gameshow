@@ -1,6 +1,7 @@
 import { useContent } from '../../core/contentStore'
 import { adjustTimer, routeNow } from './liveContent'
 import { newId } from '../../core/ids'
+import { MIN_SPIN_MS } from '../../core/nextAction'
 import { useShow } from '../../core/store'
 import type { LiveState, Mutation, Team } from '../../core/types'
 import {
@@ -15,9 +16,6 @@ const dispatch = (m: Mutation) => useShow.getState().dispatch(m)
 const setWheel = (patch: Partial<WheelState>, live: Partial<LiveState> = {}) =>
   dispatch({ type: 'live.set', patch: { ...live, wheel: { ...state().live.wheel, ...patch } } })
 
-/** STOP kan først bruges, når hjulet er oppe i fart. */
-export const MIN_SPIN_MS = 1000
-
 /** Må power-ups bruges i den runde, der er live? */
 export function powerupsAllowed(live: LiveState = state().live): boolean {
   const roundId = live.content?.roundId
@@ -31,7 +29,8 @@ export function openWheel(mode: WheelMode) {
   if (!live.isLive || live.scene === 'wheel') return
   const c = live.content
   // Er musikken i gang, så sæt den på pause: skærmen skifter væk fra spørgsmålet.
-  const content = c?.kind === 'question' && c.mediaPlaying ? { ...c, mediaPlaying: false } : c
+  // Kom vi fra spillepladen, er rejsen slut, så den ikke spiller igen, når hjulet lukkes.
+  const content = c?.kind === 'question' && c.mediaPlaying ? { ...c, mediaPlaying: false } : c?.kind === 'map' ? { ...c, from: undefined, startedAt: undefined } : c
   const turn = c?.kind === 'board' || c?.kind === 'question' ? c.turn : null
   const teamId = turn ?? (teams.some((t) => t.id === live.wheel.teamId) ? live.wheel.teamId : null)
   const interrupted = live.scene === 'pause' || live.scene === 'black'
@@ -41,7 +40,7 @@ export function openWheel(mode: WheelMode) {
   setWheel(
     {
       returnTo: interrupted ? (live.resumeScene ?? 'scoreboard') : live.scene === 'intro' || live.scene === 'waiting' ? 'scoreboard' : live.scene,
-      ...(unfinished ? {} : { mode, fields: wheelFields(mode, live.wheel.enabled, powerupsAllowed(live)), teamId, spin: null }),
+      ...(unfinished ? {} : { mode, fields: wheelFields(mode, live.wheel.enabled, powerupsAllowed(live)), teamId, spin: null, spun: [] }),
     },
     { scene: 'wheel', resumeScene: null, content, ...onRoute },
   )
@@ -88,7 +87,7 @@ export function applyWheel(spinId: string) {
   if (!spin || spin.id !== spinId || spin.applied || !spin.result) return
   const field = WHEEL_FIELDS[spin.result]
   const team = teams.find((t) => t.id === teamId)
-  setWheel({ spin: { ...spin, applied: true } })
+  setWheel({ spin: { ...spin, applied: true }, spun: [...(live.wheel.spun ?? []), ...(teamId ? [teamId] : [])] })
   if (!team) return
   if (field.points !== 0)
     dispatch({

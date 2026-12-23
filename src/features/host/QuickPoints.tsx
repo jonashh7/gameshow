@@ -6,13 +6,13 @@ import { isDoubled, powerupsOf } from '../../core/wheel'
 import { undoMutation } from './score'
 import { givePoints } from './wheelActions'
 
-/** Point lige under spørgsmålet på telefonen. På computeren står holdene ved siden af. */
+/** Point lige under spørgsmålet, så de er ved hånden uden at rulle, både på telefon og computer. */
 export function QuickPoints() {
   const { teams, events, live } = useShow((s) => s.snapshot)
   const dispatch = useShow((s) => s.dispatch)
   if (teams.length === 0) return null
   return (
-    <div className="mt-3 border-t border-white/10 pt-3 lg:hidden">
+    <div className="mt-3 border-t border-white/10 pt-3">
       <div className="mb-2 flex items-center justify-between text-xs font-semibold tracking-widest text-white/50 uppercase">
         Giv point
         <button
