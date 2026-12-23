@@ -25,6 +25,6 @@ describe('musicLevel', () => {
   it('waits for the intro and winner song to finish', () => {
     expect(musicLevel(live({ scene: 'intro', introStartedAt: 1000 }), 2000)).toEqual({ level: 0, recheckAt: 25000 })
     expect(musicLevel(live({ scene: 'intro', introStartedAt: 1000 }), 25000).level).toBe(1)
-    expect(musicLevel(live({ scene: 'winner', winnerAt: 0 }), 5000)).toEqual({ level: 0, recheckAt: 17000 })
+    expect(musicLevel(live({ scene: 'winner', winnerAt: 0 }), 5000)).toEqual({ level: 0, recheckAt: 36500 })
   })
 })
