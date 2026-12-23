@@ -21,23 +21,24 @@ export function route(rounds: Round[]): Stop[] {
 
 /**
  * Spillepladen, som skærmen får den: kun grafik og navne. `at` og `from` er pladser i route().
- * Lykkehjulet er en overraskelse og er kun med, når holdene rammer det eller forlader det igen.
- * Det ligger midt mellem to felter, så dets plads er et halvt tal.
+ * Lykkehjulet er en overraskelse. Det mangler på pladen, indtil holdene rammer det midt mellem to felter
+ * (så dets plads er et halvt tal). Når det har været der, er det et almindeligt felt.
  */
 export function publishMap(rounds: Round[], travel: Pick<LiveMap, 'at' | 'from' | 'startedAt'> = {}): LiveMap {
   const stops = route(rounds)
-  const isWheel = (i?: number) => i !== undefined && stops[i]?.art === 'chance'
-  const place = (i: number) => i - stops.slice(0, i).filter((s) => s.art === 'chance').length - (isWheel(i) ? 0.5 : 0)
   const { at, from, startedAt } = travel
-  const wheel = isWheel(at) ? at : isWheel(from) ? from : undefined
+  const isWheel = (i: number) => stops[i]?.art === 'chance'
+  const ambush = at !== undefined && startedAt !== undefined && isWheel(at)
+  const hidden = (i: number) => isWheel(i) && (at === undefined || i > at || (ambush && i === at))
+  const place = (i: number) => i - stops.slice(0, i).filter((_, k) => hidden(k)).length - (hidden(i) ? 0.5 : 0)
   return {
     kind: 'map',
     roundId: '',
-    stops: stops.filter((s) => s.art !== 'chance').map(({ art, title }) => ({ art, title })),
+    stops: stops.filter((_, i) => !hidden(i)).map(({ art, title }) => ({ art, title })),
     ...(at !== undefined && { at: place(at) }),
     ...(from !== undefined && { from: place(from) }),
     ...(startedAt !== undefined && { startedAt }),
-    ...(wheel !== undefined && { surprise: { place: place(wheel), title: stops[wheel].title } }),
+    ...(ambush && { surprise: { place: place(at), title: stops[at].title } }),
   }
 }
 

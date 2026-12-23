@@ -91,6 +91,19 @@ export const tokenSize = (teams: number) => (teams <= 2 ? 92 : teams <= 4 ? 70 :
 const MOVE_MS = 900
 const PICK_MS = 2200
 
+type Phase = 'wait' | 'move' | 'picked'
+
+/**
+ * En rejse på pladen. Genindlæses skærmen, efter rejsen er slut, vises den bare, hvor den endte.
+ * `origin` er feltet, holdene stod på i det rolige loop, da rejsen begyndte.
+ */
+const newTrip = ({ at, startedAt }: LiveMap, origin?: number) => ({
+  startedAt,
+  looping: at === undefined,
+  travel: startedAt !== undefined && Date.now() - startedAt < TRAVEL_MS,
+  origin,
+})
+
 /**
  * Vejen gennem showet. Uden `at` rejser holdene rundt i et roligt loop, mens reglerne forklares.
  * Med `from` og `startedAt` rykker de ét felt frem, og feltet bliver valgt med lys, lyd og konfetti.
@@ -100,11 +113,17 @@ export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
   const n = stops.length
   const preview = usePreview()
   const [loop, setLoop] = useState(0)
-  // Genindlæses skærmen, efter rejsen er slut, vises den bare, hvor den endte.
-  const [travel] = useState(() => map.startedAt !== undefined && Date.now() - map.startedAt < TRAVEL_MS)
-  const [phase, setPhase] = useState<'wait' | 'move' | 'picked'>(travel ? 'wait' : 'picked')
-
   const looping = map.at === undefined
+  const [trip, setTrip] = useState(() => newTrip(map))
+  const { travel, origin } = trip
+  const [phase, setPhase] = useState<Phase>(travel ? 'wait' : 'picked')
+  // Er pladen allerede på skærmen, bliver den stående, og holdene rykker videre derfra, hvor de er.
+  if (trip.startedAt !== map.startedAt) {
+    const next = newTrip(map, trip.looping ? loop : undefined)
+    setTrip(next)
+    setPhase(next.travel ? 'wait' : 'picked')
+  }
+
   useEffect(() => {
     if (!looping) return
     const timer = setTimeout(() => setLoop((a) => (a + 1) % n), loop === n - 1 ? HOLD_MS : STEP_MS)
@@ -112,11 +131,11 @@ export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
   }, [looping, loop, n])
 
   useEffect(() => {
-    if (!travel) return
+    if (!trip.travel) return
     const move = setTimeout(() => {
       setPhase('move')
       tick()
-    }, MOVE_MS)
+    }, trip.origin === undefined ? MOVE_MS : 200)
     const pick = setTimeout(() => {
       setPhase('picked')
       powerUp()
@@ -125,14 +144,14 @@ export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
       clearTimeout(move)
       clearTimeout(pick)
     }
-  }, [travel])
+  }, [trip])
 
   const target = Math.min(n - 1, map.at ?? loop)
   const { surprise } = map
   /** Lykkehjulet er det, holdene rammer lige nu. */
   const ambush = surprise !== undefined && target === surprise.place
   const goal: MapStop = ambush ? { art: 'chance', title: surprise.title } : stops[Math.floor(target)]
-  const at = phase === 'wait' ? (map.from ?? target) : target
+  const at = phase === 'wait' ? (origin ?? map.from ?? target) : target
   const picked = !looping && phase === 'picked'
 
   const { pos, road, spot } = boardLayout(n)
@@ -171,29 +190,30 @@ export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
           <Stop
             key={i}
             stop={stop}
-            number={i + 1}
+            number={stops.slice(0, i + 1).filter((s) => s.art !== 'chance').length}
             p={p}
             active={i === at && !preview}
             still={preview}
             picked={picked && i === target}
             done={!looping && i < target}
             dimmed={picked && i !== target}
+            pop={travel && stop.art === 'chance' && i === map.from}
           />
         ))}
 
-      {/* Hjulet springer frem midt på vejen, når holdene rammer det, og forsvinder igen, når de går videre. */}
+      {/* Hjulet springer frem midt på vejen, når holdene rammer det. Bagefter er det et almindeligt felt. */}
       <AnimatePresence>
-        {surprise && wheelSpot && (ambush ? picked : phase === 'wait') && (
+        {surprise && wheelSpot && ambush && picked && (
           <motion.div
             key="hjul"
             className="absolute z-10"
             style={{ left: wheelSpot.x, top: wheelSpot.y }}
-            initial={travel && ambush ? { scale: 0, rotate: -540, y: -500 } : false}
+            initial={travel ? { scale: 0, rotate: -540, y: -500 } : false}
             animate={{ scale: 1, rotate: 0, y: 0 }}
             exit={{ scale: 0, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 120, damping: 11 }}
           >
-            <Stop stop={{ art: 'chance', title: surprise.title }} number={0} p={{ x: 0, y: 0, s: wheelSpot.s }} active={ambush && !preview} still={preview} picked={ambush} done={false} dimmed={false} />
+            <Stop stop={{ art: 'chance', title: surprise.title }} number={0} p={{ x: 0, y: 0, s: wheelSpot.s }} active={!preview} still={preview} picked done={false} dimmed={false} />
           </motion.div>
         )}
       </AnimatePresence>
@@ -239,14 +259,14 @@ export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
   )
 }
 
-type StopProps = { stop: MapStop; number: number; p: { x: number; y: number; s: number }; active: boolean; picked: boolean; done: boolean; dimmed: boolean; still: boolean }
+type StopProps = { stop: MapStop; number: number; p: { x: number; y: number; s: number }; active: boolean; picked: boolean; done: boolean; dimmed: boolean; still: boolean; /** Feltet dukker op på pladen for første gang. */ pop?: boolean }
 
-export function Stop({ stop, number, p, active, picked, done, dimmed, still }: StopProps) {
+export function Stop({ stop, number, p, active, picked, done, dimmed, still, pop = false }: StopProps) {
   const color = COLORS[stop.art]
   const big = stop.art === 'chance' // hjulet skal kunne ses
   return (
     <div className="absolute" style={{ left: p.x, top: p.y, transform: `scale(${p.s})`, opacity: dimmed ? 0.4 : 1, transition: 'opacity 0.5s' }}>
-      <motion.div animate={{ scale: picked ? 1.35 : active ? 1.14 : 1 }} transition={{ type: 'spring', stiffness: 160, damping: 12 }}>
+      <motion.div initial={pop ? { scale: 0 } : false} animate={{ scale: picked ? 1.35 : active ? 1.14 : 1 }} transition={{ type: 'spring', stiffness: 160, damping: 12 }}>
         {/* Skiven, brikken står på */}
         <svg className="absolute top-[-75px] left-[-180px]" width={360} height={180} viewBox="-180 -75 360 180" style={{ overflow: 'visible' }}>
           <ellipse rx={176} ry={66} fill="none" stroke={color} strokeWidth={20} strokeOpacity={active || picked || big ? 0.3 : 0.1} />

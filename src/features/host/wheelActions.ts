@@ -1,5 +1,5 @@
 import { useContent } from '../../core/contentStore'
-import { routeNow } from './liveContent'
+import { mapAt, routeNow } from './liveContent'
 import { newId } from '../../core/ids'
 import { MIN_SPIN_MS } from '../../core/nextAction'
 import { useShow } from '../../core/store'
@@ -29,9 +29,6 @@ export function openWheel(mode: WheelMode) {
   const { live, teams } = state()
   if (!live.isLive || live.scene === 'wheel') return
   const c = live.content
-  // Er musikken i gang, så sæt den på pause: skærmen skifter væk fra spørgsmålet.
-  // Kom vi fra spillepladen, er rejsen slut, så den ikke spiller igen, når hjulet lukkes.
-  const content = c?.kind === 'question' && c.mediaPlaying ? { ...c, mediaPlaying: false } : c?.kind === 'map' ? { ...c, from: undefined, startedAt: undefined } : c
   const turn = c?.kind === 'board' || c?.kind === 'question' ? c.turn : null
   // Taberhjulet er til holdet, der er bagud. Lykkehjulet begynder med holdet, der har turen.
   const last = standings(teams, state().events).at(-1)
@@ -39,7 +36,10 @@ export function openWheel(mode: WheelMode) {
   const interrupted = live.scene === 'pause' || live.scene === 'black'
   const unfinished = isTurning(live.wheel) // blev skjult midt i et spin: vis det igen
   // Lykkehjulet har sit eget felt på spillepladen.
-  const onRoute = mode === 'chance' && routeNow()[live.progress + 1]?.art === 'chance' ? { progress: live.progress + 1 } : {}
+  const onRoute: Partial<LiveState> = mode === 'chance' && routeNow()[live.progress + 1]?.art === 'chance' ? { progress: live.progress + 1 } : {}
+  // Er musikken i gang, så sæt den på pause: skærmen skifter væk fra spørgsmålet.
+  // Kom vi fra spillepladen, er rejsen slut, så den ikke spiller igen, når hjulet lukkes.
+  const content = c?.kind === 'question' && c.mediaPlaying ? { ...c, mediaPlaying: false } : c?.kind === 'map' ? mapAt(onRoute.progress ?? live.progress) : c
   setWheel(
     {
       returnTo: interrupted ? (live.resumeScene ?? 'scoreboard') : live.scene === 'intro' || live.scene === 'waiting' ? 'scoreboard' : live.scene,

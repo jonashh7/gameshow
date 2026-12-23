@@ -277,7 +277,7 @@ export type LiveMap = {
   kind: 'map'
   roundId: ''
   stops: MapStop[]
-  /** Lykkehjulet, der dukker op midt mellem to felter. Sendes først, når det bliver afsløret. */
+  /** Lykkehjulet, der dukker op midt mellem to felter. Sendes kun, mens det bliver afsløret; bagefter er det et felt i `stops`. */
   surprise?: { place: number; title: string }
   /** Feltet, holdene står på. Uden kører rejsen i loop, så reglerne kan forklares. */
   at?: number
