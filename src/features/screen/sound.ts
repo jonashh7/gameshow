@@ -158,3 +158,36 @@ export function startMusic() {
 
 /** Browseren kræver et klik, før der må komme lyd. */
 export const unlockSound = () => void ctx?.resume()
+
+// Neonbjælkerne lytter med på sangen.
+
+/** Et lydelement kan kun kobles til én gang, så koblingen huskes. */
+const analysers = new WeakMap<HTMLMediaElement, AnalyserNode>()
+
+/**
+ * Lader neonbjælkerne følge lyden fra elementet. Kun til filer fra siden selv eller computeren.
+ * Er lyden ikke låst op endnu, giver den null og rører ikke elementet, så sangen under alle omstændigheder kan høres.
+ */
+export function listenTo(el: HTMLMediaElement): AnalyserNode | null {
+  const known = analysers.get(el)
+  if (known) return known
+  try {
+    ctx ??= new AudioContext()
+    if (ctx.state !== 'running') {
+      void ctx.resume()
+      return null
+    }
+    const analyser = ctx.createAnalyser()
+    analyser.fftSize = 4096
+    analyser.smoothingTimeConstant = 0.5
+    analyser.minDecibels = -80
+    analyser.maxDecibels = -15
+    const src = ctx.createMediaElementSource(el)
+    src.connect(ctx.destination)
+    src.connect(analyser)
+    analysers.set(el, analyser)
+    return analyser
+  } catch {
+    return null
+  }
+}

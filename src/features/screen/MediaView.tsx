@@ -1,8 +1,12 @@
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { snippetLabel, youtubeId, type LiveQuestion, type Media, type Snippet } from '../../core/content'
+import { canUseSongFile } from '../../core/songMatch'
+import { useSongUrl } from '../../core/songFiles'
 import { Cassette } from './Cassette'
 import { usePreview } from './preview'
+import { listenTo } from './sound'
+import { createBars } from './spectrum'
 import { LOOP_GAP_MS, startSnippetLoop, startSong, type YouTubeInfo } from './youtubeLoop'
 
 type Props = { q: LiveQuestion; width: number; height: number }
@@ -10,7 +14,11 @@ type Props = { q: LiveQuestion; width: number; height: number }
 /** Viser spørgsmålets medie. Afspilning styres helt fra kontrolpanelet. */
 export function MediaView({ q, width, height }: Props) {
   const preview = usePreview()
-  const m = q.media
+  // Ligger sangen som fil på computeren, spilles den i stedet for YouTube.
+  const file = useSongUrl(!preview && canUseSongFile(q.media) ? q.questionId : null)
+  const [badFile, setBadFile] = useState<string | null>(null)
+  const [analyser, setAnalyser] = useState<AnalyserNode | null>(null)
+  const m: Media | null = q.media && file && file !== badFile ? { ...q.media, kind: 'audio', url: file } : q.media
   // Billedets eget format, så rammen slutter tæt om det uden sorte kanter.
   const [ratio, setRatio] = useState<number | null>(null)
   if (!m) return null
@@ -20,7 +28,9 @@ export function MediaView({ q, width, height }: Props) {
   const box = { width, height }
   // Med svaret spilles hele sangen.
   const loop = q.snippet === undefined ? undefined : q.answer !== null ? null : m.snippets?.[q.snippet]?.seconds
-  const player = <MediaPlayer media={m} playing={q.mediaPlaying} nonce={q.mediaNonce} loop={loop} />
+  const player = file === undefined ? null : (
+    <MediaPlayer media={m} playing={q.mediaPlaying} nonce={q.mediaNonce} loop={loop} onAnalyser={setAnalyser} onError={() => file && setBadFile(file)} />
+  )
 
   if (m.kind === 'image') {
     return (
@@ -49,7 +59,7 @@ export function MediaView({ q, width, height }: Props) {
     return (
       <div className="relative" style={box}>
         {player}
-        <Equalizer playing={q.mediaPlaying} tape={tape} />
+        <Equalizer playing={q.mediaPlaying} tape={tape} analyser={analyser} />
       </div>
     )
   }
@@ -73,6 +83,10 @@ type PlayerProps = {
   nonce: number
   /** Musikquiz: spil så mange sekunder i loop. null = hele sangen i loop. undefined = spil én gang. */
   loop?: number | null
+  /** Lydfiler: her kan neonbjælkerne lytte med. null = kan ikke lade sig gøre. */
+  onAnalyser?: (a: AnalyserNode | null) => void
+  /** Lydfiler: filen kan ikke spilles. */
+  onError?: () => void
 }
 
 export function MediaPlayer(props: PlayerProps) {
@@ -83,7 +97,7 @@ export function MediaPlayer(props: PlayerProps) {
 }
 
 /** Uploadet lyd eller video. */
-function FilePlayer({ media, playing, nonce, loop }: PlayerProps) {
+function FilePlayer({ media, playing, nonce, loop, onAnalyser, onError }: PlayerProps) {
   const ref = useRef<HTMLVideoElement & HTMLAudioElement>(null)
   const last = useRef<string | null>(null)
   const start = media.start ?? 0
@@ -100,6 +114,8 @@ function FilePlayer({ media, playing, nonce, loop }: PlayerProps) {
       el.pause()
       return
     }
+    // Lyd fra andre sider må browseren ikke lytte med på; så ville den blive tavs.
+    if (onAnalyser && media.kind === 'audio' && new URL(media.url, location.href).origin === location.origin) onAnalyser(listenTo(el))
     void el.play().catch(() => {})
     let restart: ReturnType<typeof setTimeout> | undefined
     // Et interval i stedet for animationFrame, så det også holder takten, når vinduet er dækket.
@@ -118,9 +134,9 @@ function FilePlayer({ media, playing, nonce, loop }: PlayerProps) {
       clearTimeout(restart)
       el.pause()
     }
-  }, [playing, nonce, loop, start, stopAt])
+  }, [playing, nonce, loop, start, stopAt, media.kind, media.url, onAnalyser])
 
-  if (media.kind === 'audio') return <audio ref={ref} src={media.url} preload="auto" />
+  if (media.kind === 'audio') return <audio ref={ref} src={media.url} preload="auto" onError={onError} />
   return <video ref={ref} src={media.url} className="h-full w-full object-contain" playsInline preload="auto" />
 }
 
@@ -239,26 +255,59 @@ export function SnippetLadder({ snippets, active }: { snippets: Snippet[]; activ
   )
 }
 
-/** Neon-equalizer til lyd uden billede, i musikrunden med kassetten over. */
-export function Equalizer({ playing, tape }: { playing: boolean; tape: boolean }) {
-  const bars = 24
+const BARS = 24
+const barColor = (i: number) => (i % 3 === 0 ? '#00f0ff' : i % 3 === 1 ? '#ff2bd6' : '#a855f7')
+
+/** Neon-equalizer til lyd uden billede, i musikrunden med kassetten over. Med `analyser` følger bjælkerne selve lyden. */
+export function Equalizer({ playing, tape, analyser }: { playing: boolean; tape: boolean; analyser?: AnalyserNode | null }) {
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-[4%] pb-[6%]">
       {tape && <Cassette className="h-[56%] w-full shrink-0" spin={playing} />}
-      <div className="flex h-[30%] w-full items-center justify-center gap-[1.2%] px-[3%]">
-        {Array.from({ length: bars }, (_, i) => {
-          const color = i % 3 === 0 ? '#00f0ff' : i % 3 === 1 ? '#ff2bd6' : '#a855f7'
-          return (
-            <motion.div
-              key={i}
-              className="max-w-6 flex-1 rounded-full"
-              style={{ background: color, boxShadow: `0 0 18px ${color}` }}
-              animate={playing ? { height: ['20%', `${40 + ((i * 53) % 55)}%`, '28%', `${60 + ((i * 31) % 40)}%`, '20%'] } : { height: '10%' }}
-              transition={playing ? { duration: 1.1 + (i % 5) * 0.17, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.4 }}
-            />
-          )
-        })}
-      </div>
+      <div className={`flex w-full items-center justify-center gap-[1.2%] px-[3%] ${tape ? 'h-[30%]' : 'h-[65%]'}`}>{analyser ? <SongBars analyser={analyser} /> : <PlainBars playing={playing} />}</div>
     </div>
   )
+}
+
+/** Bjælker, der følger bas og beat i sangen. */
+function SongBars({ analyser }: { analyser: AnalyserNode }) {
+  const refs = useRef<(HTMLDivElement | null)[]>([])
+  useEffect(() => {
+    const data = new Uint8Array(analyser.frequencyBinCount)
+    const next = createBars(BARS, data.length, analyser.context.sampleRate)
+    let frame = 0
+    const draw = () => {
+      analyser.getByteFrequencyData(data)
+      next(data).forEach((h, i) => {
+        const el = refs.current[i]
+        if (el) el.style.height = `${10 + h * 90}%`
+      })
+      frame = requestAnimationFrame(draw)
+    }
+    draw()
+    return () => cancelAnimationFrame(frame)
+  }, [analyser])
+  return Array.from({ length: BARS }, (_, i) => (
+    <div
+      key={i}
+      data-song-bar
+      ref={(el) => {
+        refs.current[i] = el
+      }}
+      className="max-w-8 flex-1 rounded-full"
+      style={{ height: '10%', background: barColor(i), boxShadow: `0 0 18px ${barColor(i)}` }}
+    />
+  ))
+}
+
+/** Almindelig animation, når browseren ikke kan høre lyden, f.eks. fra YouTube. */
+function PlainBars({ playing }: { playing: boolean }) {
+  return Array.from({ length: BARS }, (_, i) => (
+    <motion.div
+      key={i}
+      className="max-w-8 flex-1 rounded-full"
+      style={{ background: barColor(i), boxShadow: `0 0 18px ${barColor(i)}` }}
+      animate={playing ? { height: ['20%', `${40 + ((i * 53) % 55)}%`, '28%', `${60 + ((i * 31) % 40)}%`, '20%'] } : { height: '10%' }}
+      transition={playing ? { duration: 1.1 + (i % 5) * 0.17, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.4 }}
+    />
+  ))
 }

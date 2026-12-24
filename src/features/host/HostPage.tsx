@@ -18,6 +18,7 @@ import { timerLeft } from '../../core/content'
 import { useContent } from '../../core/contentStore'
 import { undoMutation } from './score'
 import { SettingsPanel } from './SettingsPanel'
+import { SongFiles } from './SongFiles'
 import { AddTeam, TeamsPanel } from './TeamsPanel'
 import { StagePanel } from './StagePanel'
 import { LuckyFields } from './WheelPanel'
@@ -103,6 +104,7 @@ function HostPanel({ showId }: { showId: string }) {
             <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
               <SettingsPanel />
               <div className="flex min-w-0 flex-col gap-4">
+                <SongFiles />
                 <section className="card flex flex-col gap-3">
                   {live.isLive && <AddTeam />}
                   <LuckyFields />

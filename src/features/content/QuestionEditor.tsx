@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { DEFAULT_SNIPPETS, guessMediaKind, MEDIA_KINDS, snippetLabel, snippetsOf, type Media, type MediaKind, type Question, type Snippet } from '../../core/content'
 import { useContent } from '../../core/contentStore'
+import { canUseSongFile } from '../../core/songMatch'
+import { useSongUrl } from '../../core/songFiles'
 import { supabase } from '../../core/supabase'
 import { uploadMedia } from '../../core/sync/contentRemote'
 import { MediaPlayer } from '../screen/MediaView'
@@ -176,7 +178,7 @@ export function QuestionEditor({ q, index, prev, next, isBoard }: { q: Question;
                   />
                 )}
 
-                {q.media.kind !== 'image' && <SnippetEditor media={q.media} onChange={(snippets) => saveMedia({ snippets })} />}
+                {q.media.kind !== 'image' && <SnippetEditor questionId={q.id} media={q.media} onChange={(snippets) => saveMedia({ snippets })} />}
 
                 {q.media.kind === 'image' && (
                   <>
@@ -220,9 +222,12 @@ export function QuestionEditor({ q, index, prev, next, isBoard }: { q: Question;
 const seconds = (v: string) => (v.trim() === '' || !Number.isFinite(Number(v)) ? undefined : Math.max(0, Math.round(Number(v) * 10) / 10))
 
 /** Musikquiz: hvor lange bidder af sangen spilles i loop, og hvad er hver bid værd? */
-function SnippetEditor({ media, onChange }: { media: Media; onChange: (s: Snippet[] | undefined) => void }) {
+function SnippetEditor({ questionId, media, onChange }: { questionId: string; media: Media; onChange: (s: Snippet[] | undefined) => void }) {
   const [test, setTest] = useState<number | null>(null)
   const list = media.snippets ?? []
+  // Lyt til det samme, som skærmen spiller: filen på computeren, hvis den er der.
+  const file = useSongUrl(canUseSongFile(media) ? questionId : null)
+  const played: Media = file ? { ...media, kind: 'audio', url: file } : media
   const set = (i: number, patch: Partial<Snippet>) => onChange(list.map((s, k) => (k === i ? { ...s, ...patch } : s)))
   return (
     <div className="flex flex-col gap-2">
@@ -278,9 +283,9 @@ function SnippetEditor({ media, onChange }: { media: Media; onChange: (s: Snippe
               + Tilføj bid
             </button>
           )}
-          {test !== null && list[test] && (
-            <div className={media.kind === 'audio' ? 'hidden' : 'aspect-video w-full max-w-80 overflow-hidden rounded-lg'}>
-              <MediaPlayer media={media} playing nonce={test} loop={list[test].seconds} />
+          {test !== null && list[test] && file !== undefined && (
+            <div className={played.kind === 'audio' ? 'hidden' : 'aspect-video w-full max-w-80 overflow-hidden rounded-lg'}>
+              <MediaPlayer media={played} playing nonce={test} loop={list[test].seconds} />
             </div>
           )}
         </>
