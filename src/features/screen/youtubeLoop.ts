@@ -2,11 +2,17 @@
 export const LOOP_GAP_MS = 450
 /** Tid til at en gammel afspilning når at stoppe, før et nyt udsnit begynder. */
 const SETTLE_MS = 150
-/** Går afspilningen ikke i gang, bedes YouTube om det igen. */
+/** Står sangen stille så længe, bedes YouTube om at spille igen. */
 const RETRY_MS = 3000
+/** Er sangen sat på pause midt i udsnittet, uden at vi bad om det, skal den hurtigt i gang igen. */
+const RESUME_MS = 300
+/** Hjælper det ikke så mange gange i træk, spoles der også tilbage. */
+const RETRIES_BEFORE_REWIND = 3
 /** Hører vi slet intet fra YouTube, tælles udsnittet fra her. */
 const SILENT_MS = 2500
-/** Så meget må sangens tid være foran uret, før meldingen regnes for gammel. */
+/** YouTube melder sangens tid cirka hvert kvarte sekund. Mangler der mere end det her, har sangen hakket undervejs. */
+const REPORT_S = 0.6
+/** Så meget må sangens tid afvige fra det mulige, før meldingen regnes for gammel. */
 const SLACK_S = 0.6
 
 const ENDED = 0
@@ -18,15 +24,19 @@ export type YouTubeInfo = { state?: number; time?: number }
 type Command = (func: string, args?: unknown[]) => void
 
 /**
- * Spiller et kort udsnit i loop. YouTube kan melde "spiller" og derefter hente data uden lyd,
- * så udsnittet måles på sangens egen tid og ikke kun på, hvornår den første melding kom.
+ * Spiller et kort udsnit i loop. Udsnittet måles på sangens egen tid: YouTube kan melde "spiller"
+ * og alligevel stå stille et øjeblik, med eller uden at melde, at der hentes data.
  */
 export function startSnippetLoop(cmd: Command, start: number, seconds: number) {
   const end = start + seconds
   let phase: 'gap' | 'starting' | 'playing' = 'gap'
   let heard = false
-  let began = 0
+  let playedAt = 0
+  let retries = 0
+  /** Sangens tid ved seneste melding i denne gentagelse. */
   let lastTime: number | undefined
+  /** Seneste tid, der ikke kan passe med gentagelsen. */
+  let strayTime: number | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
 
   const wait = (ms: number, then: () => void) => {
@@ -34,11 +44,21 @@ export function startSnippetLoop(cmd: Command, start: number, seconds: number) {
     timer = setTimeout(then, Math.max(0, ms))
   }
 
-  const waitForSound = () => {
-    phase = 'starting'
+  const play = () => {
+    playedAt = Date.now()
+    retries = 0
     lastTime = undefined
-    wait(heard ? RETRY_MS : SILENT_MS, () => {
-      if (!heard) return begin()
+    strayTime = undefined
+    cmd('playVideo')
+    waitForSound()
+  }
+
+  const waitForSound = (ms = RETRY_MS) => {
+    phase = 'starting'
+    // Uden et eneste svar fra YouTube må uret klare det.
+    if (!heard) return wait(SILENT_MS, begin)
+    wait(ms, () => {
+      if (++retries >= RETRIES_BEFORE_REWIND) return rewind()
       cmd('playVideo')
       waitForSound()
     })
@@ -46,47 +66,96 @@ export function startSnippetLoop(cmd: Command, start: number, seconds: number) {
 
   const begin = () => {
     phase = 'playing'
-    began = Date.now()
-    wait(seconds * 1000, finish)
+    wait(seconds * 1000, reachedEnd)
   }
 
-  const finish = () => {
+  /** Uret siger, at udsnittet er slut. Er sangen selv bagud, får den lov at spille færdig. */
+  const reachedEnd = () => {
+    if (lastTime !== undefined && end - lastTime > REPORT_S) waitForSound()
+    else rewind()
+  }
+
+  const rewind = () => {
     phase = 'gap'
     cmd('pauseVideo')
     // Spol tilbage med det samme, så starten er hentet, når næste gentagelse begynder.
     cmd('seekTo', [start, true])
-    wait(LOOP_GAP_MS, () => {
-      cmd('playVideo')
-      waitForSound()
-    })
+    wait(LOOP_GAP_MS, play)
   }
 
   cmd('pauseVideo')
   wait(SETTLE_MS, () => {
     cmd('seekTo', [start, true])
-    cmd('playVideo')
-    waitForSound()
+    play()
   })
 
   return {
     info({ state, time }: YouTubeInfo) {
-      heard = true
+      if (!heard) {
+        heard = true
+        // Nu ved vi, at YouTube svarer, så uret skal ikke længere gætte.
+        if (phase === 'starting') waitForSound()
+      }
       if (phase === 'gap') return
-      if (state === ENDED) return finish()
+      if (state === ENDED) return rewind()
+
+      if (time !== undefined && (time < start - SLACK_S || time > start + (Date.now() - playedAt) / 1000 + SLACK_S)) {
+        // Én enkelt er en gammel melding. Bliver sangen ved derude, gik spolingen tabt.
+        if (strayTime !== undefined && time > strayTime) return rewind()
+        strayTime = time
+        time = undefined
+      }
+      const moving = time !== undefined && lastTime !== undefined && time > lastTime
+      if (time !== undefined) lastTime = time
+      if (moving && time! >= end) return rewind()
+
       if (state === BUFFERING || state === PAUSED) {
-        if (phase === 'playing') waitForSound()
+        if (phase === 'playing') waitForSound(state === PAUSED ? RESUME_MS : RETRY_MS)
         return
       }
-      if (phase === 'starting') {
-        const moving = time !== undefined && lastTime !== undefined && time > lastTime && time > start && time < end
-        if (time !== undefined) lastTime = time
-        if (state === PLAYING || moving) begin()
+      if (phase === 'starting' && (state === PLAYING || (moving && time! > start))) begin()
+      if (phase === 'playing' && time !== undefined && time < end) {
+        if (moving) retries = 0
+        wait((end - time) * 1000, reachedEnd)
       }
-      if (phase !== 'playing' || time === undefined) return
-      const played = (Date.now() - began) / 1000
-      if (time < start - 0.1 || time > start + played + SLACK_S) return
-      wait((end - time) * 1000, finish)
     },
     stop: () => clearTimeout(timer),
+  }
+}
+
+/**
+ * Spiller sangen lige igennem, fra `start` når `fresh` er sat, ellers videre fra pausen.
+ * Går den i stå, bedes YouTube om at spille videre uden at spole. Kun med `repeat` begynder den forfra.
+ */
+export function startSong(cmd: Command, { start, fresh, repeat }: { start: number; fresh: boolean; repeat: boolean }) {
+  let lastTime: number | undefined
+  let movedAt = Date.now()
+  let ended = false
+
+  const fromStart = () => {
+    cmd('seekTo', [start, true])
+    cmd('playVideo')
+  }
+  if (fresh) fromStart()
+  else cmd('playVideo')
+
+  const watch = setInterval(() => {
+    if (ended || Date.now() - movedAt < RETRY_MS) return
+    movedAt = Date.now()
+    cmd('playVideo')
+  }, 500)
+
+  return {
+    info({ state, time }: YouTubeInfo) {
+      if (time !== undefined && time !== lastTime) {
+        lastTime = time
+        movedAt = Date.now()
+      }
+      if (state === PLAYING) ended = false
+      if (state !== ENDED || ended) return
+      if (repeat) return fromStart()
+      ended = true
+    },
+    stop: () => clearInterval(watch),
   }
 }

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { snippetLabel, youtubeId, type LiveQuestion, type Media, type Snippet } from '../../core/content'
 import { Cassette } from './Cassette'
 import { usePreview } from './preview'
-import { LOOP_GAP_MS, startSnippetLoop, type YouTubeInfo } from './youtubeLoop'
+import { LOOP_GAP_MS, startSnippetLoop, startSong, type YouTubeInfo } from './youtubeLoop'
 
 type Props = { q: LiveQuestion; width: number; height: number }
 
@@ -124,7 +124,6 @@ function FilePlayer({ media, playing, nonce, loop }: PlayerProps) {
   return <video ref={ref} src={media.url} className="h-full w-full object-contain" playsInline preload="auto" />
 }
 
-const YT_ENDED = 0
 /** Så ofte kaldes der på afspilleren, til den svarer. */
 const YT_HELLO_MS = 250
 /** Svarer den aldrig, prøver vi alligevel. */
@@ -185,23 +184,10 @@ function YouTubePlayer({ media, playing, nonce, loop }: PlayerProps) {
     const run = `${nonce}/${loop}/${start}`
     const fresh = run !== last.current
     last.current = run
-    if (typeof loop === 'number') {
-      const snippet = startSnippetLoop(cmd, start, loop)
-      onInfo.current = snippet.info
-      return () => {
-        snippet.stop()
-        onInfo.current = () => {}
-      }
-    }
-    if (fresh) cmd('seekTo', [start, true])
-    cmd('playVideo')
-    if (loop === null)
-      onInfo.current = ({ state }) => {
-        if (state !== YT_ENDED) return
-        cmd('seekTo', [start, true])
-        cmd('playVideo')
-      }
+    const song = typeof loop === 'number' ? startSnippetLoop(cmd, start, loop) : startSong(cmd, { start, fresh, repeat: loop === null })
+    onInfo.current = song.info
     return () => {
+      song.stop()
       onInfo.current = () => {}
     }
   }, [ready, playing, nonce, loop, start])

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { startSnippetLoop } from './youtubeLoop'
+import { startSnippetLoop, startSong } from './youtubeLoop'
 
 describe('startSnippetLoop', () => {
   let log: string[]
@@ -39,7 +39,9 @@ describe('startSnippetLoop', () => {
     vi.advanceTimersByTime(2000)
     expect(count('pauseVideo')).toBe(0)
     loop.info({ state: 1, time: 40 })
-    vi.advanceTimersByTime(990)
+    vi.advanceTimersByTime(500)
+    loop.info({ time: 40.5 })
+    vi.advanceTimersByTime(490)
     expect(count('pauseVideo')).toBe(0)
     vi.advanceTimersByTime(10)
     expect(count('pauseVideo')).toBe(1)
@@ -50,7 +52,9 @@ describe('startSnippetLoop', () => {
     loop.info({ state: 1 })
     vi.advanceTimersByTime(1000)
     loop.info({ time: 40.4 })
-    vi.advanceTimersByTime(2590)
+    vi.advanceTimersByTime(2100)
+    loop.info({ time: 42.5 })
+    vi.advanceTimersByTime(490)
     expect(count('pauseVideo')).toBe(0)
     vi.advanceTimersByTime(20)
     expect(count('pauseVideo')).toBe(1)
@@ -78,5 +82,93 @@ describe('startSnippetLoop', () => {
     loop.stop()
     vi.advanceTimersByTime(10000)
     expect(count('playVideo')).toBe(0)
+  })
+
+  it('klipper ikke udsnittet, når sangen hakker uden at sige det', () => {
+    const loop = begin(3)
+    loop.info({ state: 1, time: 40 })
+    vi.advanceTimersByTime(300)
+    loop.info({ time: 40.3 })
+    vi.advanceTimersByTime(2900) // sangen står stille imens
+    expect(count('pauseVideo')).toBe(0)
+    loop.info({ time: 40.5 })
+    loop.info({ time: 40.8 })
+    vi.advanceTimersByTime(2190)
+    expect(count('pauseVideo')).toBe(0)
+  })
+
+  it('kommer hurtigt i gang igen efter en pause, ingen bad om', () => {
+    const loop = begin(3)
+    loop.info({ state: 1, time: 40 })
+    loop.info({ state: 2, time: 40.5 })
+    vi.advanceTimersByTime(300)
+    expect(log).toEqual(['playVideo'])
+  })
+
+  it('henter sangen tilbage, hvis den er løbet forbi udsnittet', () => {
+    const loop = begin(1)
+    loop.info({ state: 3 })
+    for (let t = 90; t < 91; t += 0.25) {
+      vi.advanceTimersByTime(250)
+      loop.info({ time: t })
+    }
+    expect(count('seekTo')).toBeGreaterThan(0)
+  })
+
+  it('spoler tilbage, hvis YouTube bliver ved med at stå stille', () => {
+    const loop = begin(1)
+    loop.info({ state: 2, time: 40 })
+    vi.advanceTimersByTime(9100)
+    expect(count('seekTo')).toBe(1)
+  })
+})
+
+describe('startSong', () => {
+  let log: string[]
+  const cmd = (f: string) => void log.push(f)
+  beforeEach(() => {
+    vi.useFakeTimers()
+    log = []
+  })
+  afterEach(() => vi.useRealTimers())
+
+  /** Spiller `seconds` sekunder med en melding hvert kvarte sekund. */
+  const run = (song: ReturnType<typeof startSong>, from: number, seconds: number) => {
+    for (let t = 0; t < seconds; t += 0.25) {
+      vi.advanceTimersByTime(250)
+      song.info({ time: from + t })
+    }
+  }
+
+  it('spiller lige igennem og stopper, når sangen er slut', () => {
+    const song = startSong(cmd, { start: 0, fresh: true, repeat: false })
+    song.info({ state: 1 })
+    run(song, 0, 60)
+    song.info({ state: 0 })
+    vi.advanceTimersByTime(20000)
+    expect(log).toEqual(['seekTo', 'playVideo'])
+    song.stop()
+  })
+
+  it('fortsætter efter en pause uden at spole', () => {
+    startSong(cmd, { start: 0, fresh: false, repeat: false }).stop()
+    expect(log).toEqual(['playVideo'])
+  })
+
+  it('beder YouTube spille videre, hvis sangen går i stå, men spoler ikke', () => {
+    const song = startSong(cmd, { start: 0, fresh: true, repeat: false })
+    run(song, 0, 5)
+    log = []
+    vi.advanceTimersByTime(3500)
+    expect(log).toEqual(['playVideo'])
+    song.stop()
+  })
+
+  it('begynder kun forfra, når sangen skal gentages', () => {
+    const song = startSong(cmd, { start: 12, fresh: true, repeat: true })
+    log = []
+    song.info({ state: 0 })
+    expect(log).toEqual(['seekTo', 'playVideo'])
+    song.stop()
   })
 })
