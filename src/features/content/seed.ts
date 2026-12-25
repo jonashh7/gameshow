@@ -20,7 +20,7 @@ export function seedRounds(): Round[] {
     r(1, 'board', 'Kategorier', 'Vælg en kategori og et felt', { config: { introVideo: 'fri-kategori' } }),
     r(2, 'sequence', 'MIXTAPE 2026', 'Buzz ind, når I kender sangen', { config: { introVideo: 'mixtape' } }),
     r(3, 'timer', 'Kort sagt', 'Forklar ordene, før tiden løber ud', { config: { timerSeconds: 30, introVideo: 'kort-sagt' } }),
-    r(4, 'sequence', 'Hurtig på aftrækkeren', 'Hurtigste hold får chancen', { config: { introVideo: 'aftraekker' } }),
+    r(4, 'sequence', 'Hurtig på aftrækkeren', 'Hurtigste hold får chancen', { config: { introVideo: 'aftraekker', breakingNews: true } }),
     r(5, 'sequence', 'Alle hader TV 2', 'Finalen', { powerupsAllowed: false }),
   ]
 }

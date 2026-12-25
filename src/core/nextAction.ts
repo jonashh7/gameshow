@@ -1,6 +1,6 @@
 import { boardQuestions, introVideo, isTask, nextTeam, revealSteps, snippetsOf, timerLeft, turnsPerTeam, usedTiles, type Content, type LiveContent, type LiveQuestion, type LiveTimer, type MapStop, type Question, type Round } from './content'
 import { route } from './map'
-import { INTRO_SECONDS, VIDEO_SECONDS, WHEEL_INTRO_SECONDS } from './music'
+import { INTRO_SECONDS, introSeconds, NEWS_AT, WHEEL_INTRO_SECONDS } from './music'
 import type { LiveState, Snapshot, Team } from './types'
 import { nextSpinner, WHEEL_NAME } from './wheel'
 
@@ -22,7 +22,7 @@ export type NextRun =
   /** Rejs til et felt på spillepladen, eller åbn det, holdene allerede står på. */
   | { do: 'goto' | 'open'; stop: number }
   | { do: 'winner'; stop: number }
-  | { do: 'round-intro' | 'board' | 'timer-ready'; round: Round; turn?: number }
+  | { do: 'round-intro' | 'news' | 'board' | 'timer-ready'; round: Round; turn?: number }
   | { do: 'question'; round: Round; question: Question }
   | { do: 'step'; step: number }
   | { do: 'wheel-team'; teamId: string }
@@ -130,9 +130,11 @@ function onContent(input: NextInput): NextAction {
     case 'round-intro': {
       const round = roundOf(input, c)
       if (!round) return toStop(input, live.progress + 1)
-      const playing = !!c.video && input.now < (c.startedAt ?? 0) + (VIDEO_SECONDS[c.video] ?? 0) * 1000
+      const played = input.now - (c.startedAt ?? 0)
+      const playing = !!c.video && played < introSeconds(c) * 1000
       const start = startRound(input, round)
-      if (playing) return { ...start, label: 'Spring introen over', hint: start.label, color: 'slate' }
+      if (c.news && played < NEWS_AT * 1000) return { label: 'Spring til breaking news', hint: 'Kommer af sig selv om lidt', color: 'slate', run: { do: 'news', round } }
+      if (playing) return { ...start, label: c.news ? 'Spring nyheden over' : 'Spring introen over', hint: start.label, color: 'slate' }
       return introVideo(round) === 'finale' ? { ...start, hint: 'Giv først point for rigtige gæt' } : start
     }
     case 'question':

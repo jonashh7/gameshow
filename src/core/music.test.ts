@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LiveMap } from './content'
-import { musicLevel, VIDEO_SECONDS, WHEEL_INTRO_SECONDS } from './music'
+import { musicLevel, NEWS, NEWS_AT, VIDEO_SECONDS, WHEEL_INTRO_SECONDS } from './music'
 import { initialLive, type LiveState } from './types'
 
 const live = (patch: Partial<LiveState>): LiveState => ({ ...initialLive(), isLive: true, scene: 'scoreboard', ...patch })
@@ -27,6 +27,16 @@ describe('musicLevel', () => {
     const end = 1000 + VIDEO_SECONDS['kort-sagt'] * 1000
     expect(musicLevel(live({ scene: 'content', content: intro }), 2000)).toEqual({ level: 0, recheckAt: end })
     expect(musicLevel(live({ scene: 'content', content: intro }), end).level).toBe(1)
+  })
+  it('stays silent through breaking news, however long the voice is', () => {
+    const intro = { kind: 'round-intro' as const, roundId: 'r', number: 1, title: 'x', subtitle: '', video: 'aftraekker', startedAt: 1000, news: true as const }
+    const end = 1000 + (NEWS_AT + NEWS.seconds) * 1000
+    expect(musicLevel(live({ scene: 'content', content: intro }), 1000 + NEWS_AT * 1000)).toEqual({ level: 0, recheckAt: end })
+    expect(musicLevel(live({ scene: 'content', content: intro }), end).level).toBe(1)
+  })
+  it('has the news lines in order inside the sound', () => {
+    const at = [0, ...NEWS.lines.map((l) => l.at), NEWS.seconds]
+    expect(at).toEqual([...at].sort((a, b) => a - b))
   })
   it('waits for the intro and winner song to finish', () => {
     expect(musicLevel(live({ scene: 'intro', introStartedAt: 1000 }), 2000)).toEqual({ level: 0, recheckAt: 25000 })

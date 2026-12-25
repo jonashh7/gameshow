@@ -2,8 +2,9 @@ import { Pause, Play, RotateCcw, X } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import {
-  boardQuestions, boardTurn, configUsed, guessHint, nextTeam, snippetLabel, snippetsOf, turnsPerTeam, usedTiles, type LiveTimer, type Question, type Round,
+  boardQuestions, boardTurn, configUsed, guessHint, hasNews, nextTeam, snippetLabel, snippetsOf, turnsPerTeam, usedTiles, type LiveTimer, type Question, type Round,
 } from '../../core/content'
+import { NEWS } from '../../core/music'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { useShow } from '../../core/store'
 import { useIntroOver } from '../../core/useIntroOver'
@@ -87,7 +88,17 @@ function Now({ round }: { round?: Round }) {
         </Stage>
       )
     case 'round-intro':
-      return <Stage title={title} note="Rundeintro">{round!.subtitle && <Text>{round!.subtitle}</Text>}</Stage>
+      return (
+        <Stage title={title} note="Rundeintro">
+          {round!.subtitle && <Text>{round!.subtitle}</Text>}
+          {hasNews(round!) && (
+            <>
+              <Text>Breaking news bryder ind af sig selv.{!NEWS.voice && ' Oplæserens stemme mangler endnu, så læs den selv højt:'}</Text>
+              {!NEWS.voice && <p className="text-lg font-bold">”{NEWS.lines.map((l) => l.text).join(' ')}”</p>}
+            </>
+          )}
+        </Stage>
+      )
     case 'question':
       return <LiveQuestion title={title} />
     case 'board':
