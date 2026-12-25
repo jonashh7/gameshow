@@ -25,6 +25,8 @@ export function runNext(run: NextRun) {
       return showMap()
     case 'perks':
       return showPerks()
+    case 'scoreboard':
+      return dispatch({ type: 'live.set', patch: { scene: 'scoreboard', resumeScene: null } })
     case 'resume':
       return dispatch({ type: 'live.set', patch: { scene: live.resumeScene ?? 'scoreboard', resumeScene: null } })
     case 'content':

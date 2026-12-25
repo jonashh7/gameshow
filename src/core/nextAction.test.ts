@@ -87,7 +87,17 @@ describe('Næste-knappen', () => {
     expect(t({ endsAt: 90_000 })).toMatchObject({ label: 'Næste tur: Blå', run: { do: 'timer-ready', turn: 2 } })
     expect(t({ endsAt: 90_000, turn: 2, teamId: 'Blå' }).label).toBe('Næste tur: Rød')
     expect(t({ endsAt: 90_000, turn: 3 }).label).toBe('Næste tur: Blå')
-    expect(t({ endsAt: 90_000, turn: 4, teamId: 'Blå' }).label).toBe('Næste runde: musik')
+    expect(t({ endsAt: 90_000, turn: 4, teamId: 'Blå' }).label).toBe('Vis stillingen')
+  })
+  it('viser stillingen én gang efter uret og går så til næste runde', () => {
+    const done: LiveTimer = { kind: 'timer', roundId: 'ur', roundTitle: '', subtitle: '', totalMs: 30_000, remainingMs: 30_000, endsAt: 90_000, turn: 4, teamId: 'Blå' }
+    expect(next({ content: done })).toMatchObject({ label: 'Vis stillingen', run: { do: 'scoreboard' } })
+    expect(next({ content: done, scene: 'scoreboard' })).toMatchObject({ label: 'Næste runde: musik', run: { do: 'goto', stop: 4 } })
+    // Midt i runden fører knappen stadig tilbage til uret.
+    expect(next({ content: { ...done, turn: 1, teamId: 'Rød' }, scene: 'scoreboard' }).run).toEqual({ do: 'content' })
+    // Er der ingen runde bagefter, går den til kåringen, der selv viser pointene.
+    const last = { ...content, rounds: content.rounds.filter((r) => r.id !== 'musik') }
+    expect(next({ content: done }, { content: last }).run).toMatchObject({ do: 'winner' })
   })
   it('finder tilbage fra pause og pointtavle', () => {
     expect(next({ scene: 'pause' }).run).toEqual({ do: 'resume' })
