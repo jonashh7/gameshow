@@ -10,6 +10,9 @@ const STING = 0.5
 /** Efter så mange sekunder dækker nyheden hele skærmen. */
 export const NEWS_COVERS = 0.6
 
+/** Så længe holder skalaen, før introsangene brager igennem den. Samme tal som BURST i scripts/make-news.py. */
+const BURST = 1.2
+
 const RED = '#d90429'
 const [, SAVINGS, NEON, SONGS, BUZZERS, SOUND, PRIZE] = NEWS.lines.map((l) => l.at)
 /** Den røde forside viger for studiet, lige før første nyhed. */
@@ -18,7 +21,7 @@ const STUDIO = SAVINGS - 0.5
 const HEADLINES = [
   { at: STUDIO, text: 'Nytårsquiz ramt af besparelser' },
   { at: NEON, text: 'Hele budgettet er brugt på neonlys' },
-  { at: SONGS, text: 'Også dårlige introsange fik penge' },
+  { at: SONGS, text: 'Dårlige introsange sprænger budgettet' },
   { at: BUZZERS, text: 'Ikke råd til lydeffekter på buzzerne' },
   { at: SOUND, text: 'Deltagerne må selv sige lyden' },
   { at: PRIZE, text: 'Den bedste lyd belønnes med ét point' },
@@ -192,35 +195,91 @@ const Crash = memo(() => (
   </svg>
 ))
 
-const COSTS = [
-  { at: NEON, name: 'Neonlys', percent: 93, color: '#ff2bd6' },
-  { at: SONGS, name: 'Introsange', percent: 7, color: '#00f0ff' },
-  { at: BUZZERS, name: 'Buzzerlyde', percent: 0, color: '#ffe14d' },
-]
+const TRACK = 940
+/** Introsangenes søjle fortsætter ud over skærmens kant. */
+const OVERFLOW = 1420
+const SONG_PERCENT = 847
+const SHARDS = Array.from({ length: 22 }, (_, i) => ({ x: 60 + ((i * 173) % 420), y: ((i * 211) % 900) - 560, turn: ((i * 97) % 700) - 350, size: 22 + ((i * 29) % 44) }))
+const ramp = (t: number, from: number, seconds: number) => Math.min(1, Math.max(0, (t - from) / seconds))
 
-/** Budgettet, én post ad gangen. */
+/** Budgettet, én post ad gangen. Introsangene rammer 100 %, ryster og brager så gennem skalaen. */
 function Budget({ t }: { t: number }) {
+  const crash = SONGS + BURST
+  const burst = t >= crash
+  const straining = !burst && t >= SONGS + BURST * 0.55
+  const songs = Math.round(burst ? 100 + (SONG_PERCENT - 100) * ramp(t, crash, 0.8) : 100 * ramp(t, SONGS, BURST * 0.55))
   return (
-    <div className="flex w-[1560px] flex-col gap-8 text-white">
-      <div className="text-[50px] leading-none font-extrabold">Sådan er budgettet brugt</div>
-      {COSTS.map((c) => (
-        <div key={c.name} className="flex h-[124px] items-center gap-8" style={{ visibility: t >= c.at ? 'visible' : 'hidden' }}>
-          <span className="w-[340px] text-[56px] font-semibold">{c.name}</span>
-          <div className="relative h-full w-[940px] bg-white/10">
-            <motion.div
-              className="absolute inset-y-0 left-0 origin-left"
-              style={{ width: `${c.percent}%`, background: c.color, boxShadow: `0 0 50px ${c.color}` }}
-              initial={{ scaleX: 0 }}
-              animate={{ scaleX: t >= c.at ? 1 : 0 }}
-              transition={{ duration: 0.9, ease: 'easeOut' }}
-            />
-          </div>
-          <span className="text-[72px] font-extrabold tabular-nums">{c.percent} %</span>
-        </div>
-      ))}
+    <motion.div className="relative flex w-[1560px] flex-col gap-8 text-white" animate={burst ? { x: [0, -46, 38, -26, 16, -6, 0], y: [0, 24, -20, 12, -6, 0, 0] } : { x: 0, y: 0 }} transition={{ duration: 0.7 }}>
+      <div className="flex text-[50px] leading-none font-extrabold">Sådan er budgettet brugt</div>
+      <Cost name="Neonlys" shown={t >= NEON} percent={93}>
+        <Bar width={TRACK * 0.93} color="#ff2bd6" />
+      </Cost>
+      <Cost name="Introsange" shown={t >= SONGS} percent={songs} over={burst}>
+        <motion.div className="absolute inset-0" animate={straining ? { x: [0, 7, -5, 6, 0] } : { x: 0 }} transition={straining ? { duration: 0.12, repeat: Infinity } : { duration: 0.05 }}>
+          <motion.div
+            className="absolute inset-y-0 left-0 origin-left"
+            style={{ width: OVERFLOW, background: '#00f0ff', boxShadow: '0 0 50px #00f0ff' }}
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: burst ? 1 : t >= SONGS ? TRACK / OVERFLOW : 0 }}
+            transition={burst ? { duration: 0.16, ease: 'easeOut' } : { duration: BURST * 0.55, ease: 'easeIn' }}
+          />
+        </motion.div>
+      </Cost>
+      <Cost name="Buzzerlyde" shown={t >= BUZZERS} percent={0} />
+
+      {/* Skalaens ende. Den knækker og falder ned, når introsangene kører igennem. */}
+      <motion.div
+        className="absolute top-0 w-[10px] origin-bottom bg-white"
+        style={{ left: 372 + TRACK - 5, height: 530 }}
+        initial={false}
+        animate={burst ? { rotate: 75, x: 260, y: 900 } : { rotate: straining ? [0, 1.2, -0.6, 0] : 0, x: 0, y: 0 }}
+        transition={burst ? { duration: 0.8, ease: 'easeIn' } : straining ? { duration: 0.14, repeat: Infinity } : { duration: 0.05 }}
+      >
+        <span className="absolute top-0 right-[26px] text-[44px] leading-none font-extrabold whitespace-nowrap">100 %</span>
+      </motion.div>
+
+      {burst &&
+        SHARDS.map((s, i) => (
+          <motion.div
+            key={i}
+            className="absolute"
+            style={{ left: 372 + TRACK, top: 290, width: s.size, height: s.size, background: ['#fff', '#00f0ff', '#ffe14d'][i % 3], clipPath: 'polygon(0 15%, 100% 0, 60% 100%)' }}
+            initial={{ x: 0, y: 0, opacity: 1 }}
+            animate={{ x: s.x, y: [0, s.y, s.y + 700], rotate: s.turn, opacity: [1, 1, 0] }}
+            transition={{ duration: 1.2, ease: 'easeOut' }}
+          />
+        ))}
+      {burst && (
+        <motion.div
+          className="absolute top-[222px] left-[420px] border-[10px] border-white px-8 py-4 text-[92px] leading-none font-extrabold"
+          style={{ background: RED, rotate: -5 }}
+          initial={{ scale: 3.5, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ delay: 0.4, duration: 0.16, ease: 'easeIn' }}
+        >
+          OVER BUDGET!
+        </motion.div>
+      )}
+    </motion.div>
+  )
+}
+
+/** En post i budgettet: navn, bane og procent. */
+function Cost({ name, shown, percent, over, children }: { name: string; shown: boolean; percent: number; over?: boolean; children?: ReactNode }) {
+  return (
+    <div className="flex h-[124px] items-center gap-8" style={{ visibility: shown ? 'visible' : 'hidden' }}>
+      <span className="w-[340px] text-[56px] font-semibold">{name}</span>
+      <div className="relative h-full shrink-0 bg-white/10" style={{ width: TRACK }}>
+        {shown && children}
+      </div>
+      <span className={`relative text-[72px] font-extrabold whitespace-nowrap tabular-nums ${over ? 'text-[#0b1a45]' : ''}`}>{percent} %</span>
     </div>
   )
 }
+
+const Bar = ({ width, color }: { width: number; color: string }) => (
+  <motion.div className="absolute inset-y-0 left-0 origin-left" style={{ width, background: color, boxShadow: `0 0 50px ${color}` }} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.9, ease: 'easeOut' }} />
+)
 
 const NOISES = [
   { text: 'DYYYT!', x: 150, y: 90, turn: -8 },

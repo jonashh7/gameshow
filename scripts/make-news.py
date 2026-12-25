@@ -13,6 +13,7 @@ SR = 44100
 BEAT = 0.5  # 120 slag i minuttet
 STATIC = 0.5  # støjen, før jinglen slår ind. Samme tal som STING i BreakingNews.tsx
 VOICE = STATIC + 6 * BEAT  # her begynder oplæseren
+BURST = 1.2  # introsangene brager gennem skalaen så længe efter deres sætning begynder. Samme tal som BURST i BreakingNews.tsx
 CUES = 'src/core/news.json'
 OUT = 'public/audio/breaking.mp3'
 rng = np.random.default_rng(2026)
@@ -141,6 +142,15 @@ for i in range(steps):
     if i % 2 == 0:
         root = (38, 38, 34, 36)[i // 32 % 4]
         put(synth(root + (12 if i % 8 == 6 else 0), 0.24, 0.1, 1400), at, 0.07)
+
+# Introsangene sprænger skalaen: et sus op, et brag og splinter
+crash = VOICE + starts[3] + BURST
+k = tt(BURST * 0.9) / (BURST * 0.9)
+put(k**2.5 * noise(BURST * 0.9, 700, 6000), crash - BURST * 0.9, 0.22)
+put(BOOM, crash, 0.9)
+put(noise(0.8, 200, 9000) * np.exp(-tt(0.8) / 0.14), crash, 0.5)
+for i in range(9):
+    put(np.sin(2 * np.pi * (2300 + 370 * (i * 5 % 9)) * tt(0.25)) * np.exp(-tt(0.25) / 0.05), crash + 0.05 + 0.06 * i, 0.07)
 
 # Slutslaget
 for n in (38, 50, 57, 62, 65, 69):
