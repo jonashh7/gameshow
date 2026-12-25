@@ -76,8 +76,8 @@ export const bang = () => noise(500, 0.9, 0.35)
 
 // Lydene til svar og point er indspillet i introsangens toneart og tempo. De ligger i public/audio/fx/.
 
-export type Fx = 'rigtigt' | 'forkert' | 'minus' | 'afsloer'
-const FX: Fx[] = ['rigtigt', 'forkert', 'minus', 'afsloer']
+export type Fx = 'rigtigt' | 'forkert' | 'minus' | 'afsloer' | 'foering'
+const FX: Fx[] = ['rigtigt', 'forkert', 'minus', 'afsloer', 'foering']
 const buffers = new Map<Fx, AudioBuffer>()
 
 /** Hentes, når skærmen åbnes, så lydene er klar og virker, selv hvis nettet ryger. */
