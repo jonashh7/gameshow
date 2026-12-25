@@ -43,13 +43,15 @@ export function MixtapeIntro({ startedAt, number, subtitle }: { startedAt: numbe
 
         {/* Lydsøjler i bunden, der kører, mens sangen spiller */}
         {t >= CUE.ask[0] && (
-          <div className="absolute inset-x-[60px] bottom-0 flex h-[300px] items-end gap-3 opacity-60">
+          <div className="absolute inset-x-[60px] bottom-0 flex h-[300px] gap-3 overflow-hidden opacity-60">
             {Array.from({ length: BARS }, (_, i) => (
               <motion.div
                 key={i}
-                className="flex-1 rounded-t-xl"
+                className="h-full flex-1 rounded-t-xl will-change-transform"
                 style={{ background: i % 3 === 0 ? '#00f0ff' : i % 3 === 1 ? '#ff2bd6' : '#a855f7' }}
-                animate={{ height: t < CUE.end ? [30, 70 + ((i * 53) % 200), 50, 100 + ((i * 31) % 190), 30] : 40 }}
+                initial={{ y: 270 }}
+                // Søjlerne skydes op og ned i stedet for at skifte højde, så siden ikke skal sættes op igen i hvert billede.
+                animate={{ y: t < CUE.end ? [270, 230 - ((i * 53) % 200), 250, 200 - ((i * 31) % 190), 270] : 260 }}
                 transition={t < CUE.end ? { duration: 0.86 + (i % 5) * 0.11, repeat: Infinity } : { duration: 0.6 }}
               />
             ))}

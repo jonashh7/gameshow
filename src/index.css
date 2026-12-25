@@ -75,20 +75,28 @@ body {
   height: 55%;
   transform: perspective(500px) rotateX(62deg);
   transform-origin: 50% 0;
+  overflow: hidden;
+  background-color: #07030d;
+  box-shadow: 0 -20px 80px rgba(0, 240, 255, 0.35);
+}
+/* Linjerne er deres eget lag, der kun flyttes. Flyttes baggrunden i stedet, skal hele gitteret tegnes om i hvert billede. */
+.synth-grid::before {
+  content: '';
+  position: absolute;
+  inset: -80px 0 0;
   background-image:
     linear-gradient(rgba(0, 240, 255, 0.75) 2px, transparent 2px),
     linear-gradient(90deg, rgba(0, 240, 255, 0.75) 2px, transparent 2px);
   background-size: 80px 80px;
-  background-color: #07030d;
   animation: grid-move 1.6s linear infinite;
-  box-shadow: 0 -20px 80px rgba(0, 240, 255, 0.35);
+  will-change: transform;
 }
 @keyframes grid-move {
   from {
-    background-position: 0 0;
+    transform: translateY(0);
   }
   to {
-    background-position: 0 80px;
+    transform: translateY(80px);
   }
 }
 

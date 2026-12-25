@@ -3,6 +3,8 @@ import { useEffect, useRef } from 'react'
 import { VIDEO_SECONDS, type JingleIntro } from '../../core/music'
 import { DRAW, jingleSrc } from './roundIntros'
 import { H, RETRO, W } from './roundIntros/draw'
+import { warmUp } from './roundIntros/stage'
+import { smoothClock } from './smoothClock'
 import { useSongTime } from './useSongTime'
 
 /** Rundens intro med jingle. Bagefter bliver slutbilledet stående og bevæger sig roligt, til hosten går videre. */
@@ -10,13 +12,15 @@ export function JingleIntroView({ name, startedAt, title }: { name: JingleIntro;
   const { now, blocked } = useSongTime(jingleSrc(name), startedAt, VIDEO_SECONDS[name], false)
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
-    void document.fonts.load(RETRO(100))
     const g = canvas.current?.getContext('2d')
     if (!g) return
     let raf = 0
     let t = 0
-    const frame = () => {
-      t = Math.max(t, now()) // spring aldrig tilbage, når sangen slutter, og uret tager over
+    // Neonskiltet er dyrt at tegne, så det gøres klar nu og ikke midt på det store slag.
+    void document.fonts.load(RETRO(100)).then(() => warmUp(g, title))
+    const smooth = smoothClock()
+    const frame = (ts: number) => {
+      t = Math.max(t, smooth(now(), ts)) // spring aldrig tilbage, når sangen slutter, og uret tager over
       g.setTransform(1, 0, 0, 1, 0, 0)
       g.globalAlpha = 1
       DRAW[name](g, t, title)
