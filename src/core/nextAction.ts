@@ -2,7 +2,7 @@ import { boardQuestions, introVideo, isTask, nextTeam, revealSteps, snippetsOf, 
 import { route } from './map'
 import { INTRO_SECONDS, VIDEO_SECONDS, WHEEL_INTRO_SECONDS } from './music'
 import type { LiveState, Snapshot, Team } from './types'
-import { WHEEL_NAME } from './wheel'
+import { nextSpinner, WHEEL_NAME } from './wheel'
 
 /**
  * Showets røde tråd: hvad gør den store Næste-knap lige nu?
@@ -248,9 +248,9 @@ function onTimer(input: NextInput, t: LiveTimer): NextAction {
 function onWheel(input: NextInput): NextAction {
   const { live } = input.snapshot
   const teams = sortedTeams(input.snapshot.teams)
-  const { spin, mode, fields, spun = [] } = live.wheel
+  const { spin, mode, fields } = live.wheel
   const team = teams.find((t) => t.id === live.wheel.teamId)
-  const waiting = teams.filter((t) => !spun.includes(t.id))
+  const next = nextSpinner(live.wheel, teams)
   const leave = (): NextAction => leaveWheel(input, live)
 
   if (spin && !spin.applied) {
@@ -258,12 +258,10 @@ function onWheel(input: NextInput): NextAction {
     return wait('Hjulet kører…', 'Tryk STOP nedenfor')
   }
   if (teams.length === 0 || fields.length === 0) return leave()
-  if (spin) {
-    // Alle hold får en tur på Lykkehjulet. Taberhjulet er til ét hold ad gangen.
-    const next = mode === 'chance' ? waiting[0] : undefined
-    return next ? { label: `Næste hold: ${next.name}`, color: 'cyan', run: { do: 'wheel-team', teamId: next.id } } : leave()
-  }
-  if (!team) return { label: `Vælg hold: ${(waiting[0] ?? teams[0]).name}`, color: 'cyan', run: { do: 'wheel-team', teamId: (waiting[0] ?? teams[0]).id } }
+  // Alle hold får ét spin på Lykkehjulet. Turen skifter af sig selv; knappen kan gøre det før tid.
+  if (spin && next) return { label: `Næste hold: ${next.name}`, hint: 'Skifter af sig selv om lidt', color: 'cyan', run: { do: 'wheel-team', teamId: next.id } }
+  if (spin || (mode === 'chance' && !next)) return leave()
+  if (!team) return { label: `Vælg hold: ${(next ?? teams[0]).name}`, color: 'cyan', run: { do: 'wheel-team', teamId: (next ?? teams[0]).id } }
   return wait('Tryk SPIN nedenfor', team.name)
 }
 

@@ -5,7 +5,7 @@ import { MIN_SPIN_MS } from '../../core/nextAction'
 import { useShow } from '../../core/store'
 import type { LiveState, Mutation, Team } from '../../core/types'
 import {
-  drawResult, enabledFields, givePowerup, isDoubled, powerupsOf, spendPowerup, WHEEL_FIELDS, WHEEL_NAME, wheelFields, type PowerupKind, type Powerups, type WheelField, type WheelMode, type WheelState,
+  drawResult, enabledFields, givePowerup, isDoubled, nextSpinner, powerupsOf, spendPowerup, WHEEL_FIELDS, WHEEL_NAME, wheelFields, type PowerupKind, type Powerups, type WheelField, type WheelMode, type WheelState,
 } from '../../core/wheel'
 import { standings } from '../../core/scores'
 import { scoreMutation } from './score'
@@ -67,11 +67,25 @@ export function pickWheelTeam(teamId: string) {
   if (!isTurning(state().live.wheel)) setWheel({ teamId, spin: null })
 }
 
+/** Giver turen videre på Lykkehjulet, når resultatet af spinnet har stået lidt. */
+export function passWheelTurn(spinId: string) {
+  const { live, teams } = state()
+  const next = nextSpinner(live.wheel, teams)
+  if (live.scene === 'wheel' && live.wheel.spin?.id === spinId && next) pickWheelTeam(next.id)
+}
+
+/** Holdet, SPIN gælder for: det valgte, eller det næste, hvis det valgte lige har fået sit spin på Lykkehjulet. */
+export function spinTeam(w: WheelState, teams: Team[]): Team | undefined {
+  if (w.mode === 'chance' && w.spin?.applied) return nextSpinner(w, teams)
+  return teams.find((t) => t.id === w.teamId)
+}
+
 export function spinWheel() {
   const { live, teams } = state()
   const w = live.wheel
-  if (live.scene !== 'wheel' || isTurning(w) || w.fields.length === 0 || !teams.some((t) => t.id === w.teamId)) return
-  setWheel({ spin: { id: newId(), startedAt: Date.now(), stoppedAt: null, result: null, slot: 0, frac: 0.5, applied: false } })
+  const team = spinTeam(w, teams)
+  if (live.scene !== 'wheel' || isTurning(w) || w.fields.length === 0 || !team) return
+  setWheel({ teamId: team.id, spin: { id: newId(), startedAt: Date.now(), stoppedAt: null, result: null, slot: 0, frac: 0.5, applied: false } })
 }
 
 /** Spins, der blev stoppet på denne enhed. Den giver point; andre enheder er kun reserve. */
