@@ -29,37 +29,39 @@ export function PowerupPop({ teams, hidden }: { teams: Team[]; hidden: boolean }
     return () => clearTimeout(timer)
   }, [pop])
 
+  return <AnimatePresence>{pop && !hidden && <PowerupBanner key={pop.id} team={pop.team} kind={pop.kind} verb="BRUGER" />}</AnimatePresence>
+}
+
+/** Banneret med holdet og power-up'en. Skal ligge i AnimatePresence. */
+export function PowerupBanner({ team, kind, verb, explain = false }: { team: Team; kind: PowerupKind; verb: string; explain?: boolean }) {
+  const field = WHEEL_FIELDS[kind]
   return (
-    <AnimatePresence>
-      {pop && !hidden && (
-        <motion.div
-          key={pop.id}
-          className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/60"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-        >
-          <motion.div
-            className="flex max-w-[1700px] items-center gap-12 rounded-[40px] border-8 bg-black/90 px-16 py-12"
-            style={{ borderColor: pop.team.color, boxShadow: `0 0 120px ${pop.team.color}` }}
-            initial={{ scale: 0.2, rotate: -8 }}
-            animate={{ scale: 1, rotate: 0 }}
-            transition={{ type: 'spring', stiffness: 220, damping: 14 }}
-          >
-            <TeamBadge team={pop.team} size={240} />
-            <div className="min-w-0 font-retro font-black">
-              <div className="truncate text-[56px]" style={{ color: pop.team.color }}>
-                {pop.team.name}
-              </div>
-              <div className="text-[36px] text-white/70">BRUGER</div>
-              <div className="text-[92px] leading-tight whitespace-nowrap" style={{ color: WHEEL_FIELDS[pop.kind].color }}>
-                {WHEEL_FIELDS[pop.kind].icon} {WHEEL_FIELDS[pop.kind].name}
-              </div>
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <motion.div
+      className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/60"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2 }}
+    >
+      <motion.div
+        className="flex max-w-[1700px] items-center gap-12 rounded-[40px] border-8 bg-black/90 px-16 py-12"
+        style={{ borderColor: team.color, boxShadow: `0 0 120px ${team.color}` }}
+        initial={{ scale: 0.2, rotate: -8 }}
+        animate={{ scale: 1, rotate: 0 }}
+        transition={{ type: 'spring', stiffness: 220, damping: 14 }}
+      >
+        <TeamBadge team={team} size={240} />
+        <div className="min-w-0 font-retro font-black">
+          <div className="truncate text-[56px]" style={{ color: team.color }}>
+            {team.name}
+          </div>
+          <div className="text-[36px] text-white/70">{verb}</div>
+          <div className="text-[92px] leading-tight whitespace-nowrap" style={{ color: field.color }}>
+            {field.icon} {field.name}
+          </div>
+          {explain && <div className="font-sans text-[40px] leading-tight font-bold text-white">{field.text}</div>}
+        </div>
+      </motion.div>
+    </motion.div>
   )
 }

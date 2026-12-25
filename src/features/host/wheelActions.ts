@@ -107,6 +107,9 @@ const savePowerups = (team: Team, powerups: Powerups) => dispatch({ type: 'team.
 
 export const adjustPowerup = (team: Team, kind: PowerupKind, n: number) => savePowerups(team, givePowerup(powerupsOf(team), kind, n))
 
+/** Startfordel: giv den, eller tag den tilbage, hvis holdet har den. */
+export const togglePerk = (team: Team, kind: PowerupKind) => adjustPowerup(team, kind, -powerupsOf(team)[kind] || 1)
+
 export function activatePowerup(team: Team, kind: PowerupKind) {
   savePowerups(team, spendPowerup(powerupsOf(team), kind, state().live, newId()))
 }

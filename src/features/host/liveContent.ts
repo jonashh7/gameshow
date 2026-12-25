@@ -56,6 +56,9 @@ const progressNow = () => useShow.getState().snapshot.live.progress
 /** Spillepladen, hvor hosten kan forklare reglerne og vise, hvor langt man er. */
 export const showMap = () => dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null, content: mapAt(progressNow()) } })
 
+/** Startfordelene: holdenes navne og billeder på skærmen, mens hosten belønner dem. */
+export const showPerks = () => dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null, content: { kind: 'perks', roundId: '' } } })
+
 /** Pladen i ro med holdene på feltet. */
 export const mapAt = (at: number) => publishMap(roundsNow(), at < 0 ? {} : { at })
 

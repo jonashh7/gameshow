@@ -30,6 +30,15 @@ const wheel = (patch: Partial<LiveState['wheel']>) => ({ ...emptySnapshot('t').l
 const spin = { id: 's', startedAt: 0, stoppedAt: 1, result: 'point' as const, slot: 0, frac: 0.5, applied: true }
 
 describe('Næste-knappen', () => {
+  it('begynder med startfordelene efter introen og går så til første runde', () => {
+    const map = publishMap(content.rounds)
+    expect(next({ scene: 'intro', introStartedAt: 0, content: map }).run).toEqual({ do: 'perks' })
+    expect(next({ content: map }).run).toEqual({ do: 'perks' })
+    expect(next({ content: { kind: 'perks', roundId: '' } })).toMatchObject({ label: 'Næste runde: quiz', run: { do: 'goto', stop: 0 } })
+    // Senere på aftenen fører pladen bare videre.
+    expect(next({ progress: 0, content: publishMap(content.rounds, { at: 0 }) }).run).toEqual({ do: 'goto', stop: 1 })
+    expect(nextAction({ snapshot: { ...snap({ content: map }), teams: [] }, content, now: 0 }).run).toEqual({ do: 'goto', stop: 0 })
+  })
   it('viser ledetråde, så svaret, så næste spørgsmål og næste runde', () => {
     expect(next({ content: ask('a', 0, false) }).label).toBe('Vis ledetråd 1')
     expect(next({ content: ask('a', 1, false) }).run).toEqual({ do: 'answer' })
