@@ -17,11 +17,12 @@ export const snippetSchema = z.object({
 })
 export type Snippet = z.infer<typeof snippetSchema>
 
+/** 3 point for at kende sangen på ét sekund. Ellers 1 for sangen og 1 for kunstneren. */
 export const DEFAULT_SNIPPETS: Snippet[] = [
-  { seconds: 1, points: 4 },
-  { seconds: 3, points: 3 },
+  { seconds: 1, points: 3 },
+  { seconds: 3, points: 2 },
   { seconds: 6, points: 2 },
-  { seconds: null, points: 1 },
+  { seconds: null, points: 2 },
 ]
 
 export const snippetLabel = (s: Snippet) => (s.seconds === null ? 'Hele sangen' : `${String(s.seconds).replace('.', ',')} sek.`)

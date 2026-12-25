@@ -41,7 +41,7 @@ Kontrolpanel → **Redigér indhold** → **Importér JSON** erstatter alt indho
 - `config.maxPoints` (2-4): hosten giver fra 1 til så mange point efter, hvor godt svaret er. Gælder ikke spørgsmål med egne `points` eller `snippets`.
 - `config.guessHint`: et hint, som holdene gætter rundens emne ud fra, før introen afslører det. Udelad det for at springe gættelynen over.
 - `media.kind`: `image`, `video`, `audio` eller `youtube`. Lyd, video og YouTube kan have `start`/`end` i sekunder.
-- `media.snippets` (musikquiz): op til 4 bidder, der spilles i loop fra `start`, f.eks. `[{ "seconds": 1, "points": 4 }, { "seconds": null, "points": 1 }]`. `null` = hele sangen. Bidens point gælder i stedet for spørgsmålets.
+- `media.snippets` (musikquiz): op til 4 bidder, der spilles i loop fra `start`, f.eks. `[{ "seconds": 1, "points": 3 }, { "seconds": null, "points": 2 }]`. `null` = hele sangen. Bidens point gælder i stedet for spørgsmålets.
   `"audioOnly": true` skjuler billedet af en video, indtil svaret afsløres (musikquiz).
 - `category`: feltets navn på kategoripladen. Bruges kun i `board`-runder, hvor hvert spørgsmål er ét felt. Hold det kort.
 - `clues`: ledetråde, der afsløres én ad gangen, før svaret.
