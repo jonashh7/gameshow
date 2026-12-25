@@ -165,7 +165,7 @@ export const unlockSound = () => void ctx?.resume()
 const analysers = new WeakMap<HTMLMediaElement, AnalyserNode>()
 
 /**
- * Lader neonbjælkerne følge lyden fra elementet. Kun til filer fra siden selv eller computeren.
+ * Lader neonbjælkerne følge lyden fra elementet. Kun til filer, siden må læse; andre ville blive tavse.
  * Er lyden ikke låst op endnu, giver den null og rører ikke elementet, så sangen under alle omstændigheder kan høres.
  */
 export function listenTo(el: HTMLMediaElement): AnalyserNode | null {
