@@ -1,6 +1,7 @@
-import { boardTurn, isTask, roundTimerMs, timerLeft, configUsed, introVideo, guessHint, publishGuess, nextTeam, publishBoard, publishQuestion, snippetsOf, usedTiles, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
+import { boardTurn, isTask, roundTimerMs, timerLeft, configUsed, introVideo, guessHint, hasNews, publishGuess, nextTeam, publishBoard, publishQuestion, snippetsOf, usedTiles, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { publishMap, route } from '../../core/map'
+import { NEWS_AT } from '../../core/music'
 import { travelMs } from '../../core/nextAction'
 import { useShow } from '../../core/store'
 import type { Team } from '../../core/types'
@@ -28,7 +29,8 @@ function progressOf(round: Round) {
   return i < 0 ? {} : { progress: i }
 }
 
-export function showRoundIntro(round: Round) {
+/** Med `skipMs` begynder introen et stykke inde. */
+export function showRoundIntro(round: Round, skipMs = 0) {
   const video = introVideo(round)
   const { videoKey } = round.config
   dispatch({
@@ -38,10 +40,13 @@ export function showRoundIntro(round: Round) {
       scene: 'content',
       resumeScene: null,
       defaultPoints: round.defaultPoints,
-      content: { kind: 'round-intro', roundId: round.id, number: roundNumber(round.id), title: round.title, subtitle: round.subtitle, ...(video && { video, startedAt: Date.now() }), ...(typeof videoKey === 'string' && { videoKey }) },
+      content: { kind: 'round-intro', roundId: round.id, number: roundNumber(round.id), title: round.title, subtitle: round.subtitle, ...(video && { video, startedAt: Date.now() - skipMs }), ...(hasNews(round) && { news: true as const }), ...(typeof videoKey === 'string' && { videoKey }) },
     },
   })
 }
+
+/** Springer rundens intro over og går direkte til breaking news. */
+export const showNews = (round: Round) => showRoundIntro(round, NEWS_AT * 1000)
 
 /** Lynrunden, hvor holdene gætter emnet, før introen afslører det. */
 export function showGuess(round: Round) {

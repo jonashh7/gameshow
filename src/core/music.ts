@@ -1,3 +1,5 @@
+import type { LiveRoundIntro } from './content'
+import news from './news.json'
 import type { LiveState } from './types'
 
 /** Længden (sek.) på de ting, der selv har lyd. Baggrundsmusikken kommer ind, når de er færdige. */
@@ -11,6 +13,12 @@ export const JINGLE_INTROS = ['var-det', 'fri-kategori', 'kort-sagt', 'aftraekke
 export type JingleIntro = (typeof JINGLE_INTROS)[number]
 export const isJingleIntro = (video?: string): video is JingleIntro => JINGLE_INTROS.some((j) => j === video)
 export const VIDEO_SECONDS: Record<string, number> & Record<JingleIntro, number> = { finale: 42.5, mixtape: 15, 'var-det': 8.4, 'fri-kategori': 8.4, 'kort-sagt': 8.4, aftraekker: 8.4 }
+/** Breaking news: sætningerne og deres tider i lyden. Skrives af scripts/make-news.py, så længden følger oplæserens stemme. */
+export const NEWS = news
+/** Så længe får rundens intro lov at spille, før breaking news bryder ind. */
+export const NEWS_AT = 8.8
+/** Hele rundeintroens længde, med breaking news, hvis den er med. */
+export const introSeconds = (c: LiveRoundIntro) => (c.news ? NEWS_AT + NEWS.seconds : c.video ? (VIDEO_SECONDS[c.video] ?? 0) : 0)
 
 /**
  * Hvor højt baggrundsmusikken skal spille lige nu (0 = stille, 1 = normal; hostens skyder ganges på bagefter), og hvornår det skal vurderes igen (ms),
@@ -31,7 +39,7 @@ export function musicLevel(live: LiveState, now: number): { level: number; reche
   if (live.scene === 'wheel') return level(0.5)
   if (live.scene === 'content' && live.content) {
     const c = live.content
-    if (c.kind === 'round-intro' && c.video) return after(c.startedAt, VIDEO_SECONDS[c.video] ?? 0)
+    if (c.kind === 'round-intro' && c.video) return after(c.startedAt, introSeconds(c))
     // Spørgsmål med lyd eller video: helt stille, også mellem afspilningerne.
     if (c.kind === 'question' && c.task && c.turn) return level(0) // holdets egen lyd skal kunne høres
     if (c.kind === 'question' && c.media && c.media.kind !== 'image') return level(0)

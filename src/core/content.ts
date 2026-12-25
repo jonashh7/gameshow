@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { JINGLE_INTROS } from './music'
+import { isJingleIntro, JINGLE_INTROS } from './music'
 
 /**
  * Quizindhold. Ligger i tabeller som KUN hosten kan læse.
@@ -223,6 +223,8 @@ export type LiveRoundIntro = {
   startedAt?: number
   /** Nøgle til den krypterede udgave af videoen (sealedVideo.ts). Virker den ikke, spilles siden i public/. */
   videoKey?: string
+  /** Breaking news afbryder introen (NEWS_AT sekunder inde). */
+  news?: true
 }
 
 /** Introvideoer, der kan vælges med config.introVideo. 'mixtape' er MixtapeIntro, jinglerne er JingleIntroView, og 'finale' er en side i public/. */
@@ -230,6 +232,8 @@ export const INTRO_VIDEOS = ['finale', 'mixtape', ...JINGLE_INTROS] as const
 export function introVideo(r: Round): string | null {
   return INTRO_VIDEOS.find((v) => v === r.config.introVideo) ?? null
 }
+/** Skal breaking news afbryde rundens intro? Slås til med config.breakingNews og kræver en af jingle-introerne. */
+export const hasNews = (r: Round) => r.config.breakingNews === true && isJingleIntro(introVideo(r) ?? undefined)
 
 /** Lynrunde før en runde: holdene gætter emnet ud fra et hint. Rundens navn er hemmeligt og må ikke komme med. */
 export type LiveGuess = {

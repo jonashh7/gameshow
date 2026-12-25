@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { publishBoard, publishQuestion, questionSchema, roundSchema, type LiveTimer, type Round } from './content'
 import { publishMap } from './map'
+import { NEWS, NEWS_AT } from './music'
 import { nextAction, TRAVEL_MS, travelMs } from './nextAction'
 import { emptySnapshot, type LiveState, type Snapshot } from './types'
 
@@ -49,6 +50,15 @@ describe('Næste-knappen', () => {
     expect(at(null).run).toMatchObject({ do: 'task-team', teamId: 'Rød' })
     expect(at('Rød').run).toMatchObject({ do: 'task-team', teamId: 'Blå' })
     expect(at('Blå')).toMatchObject({ label: 'Første spørgsmål', run: { do: 'question', question: { id: 'a' } } })
+  })
+  it('går fra introen gennem breaking news til opgaven', () => {
+    const buzz = round('buzz', 0, 'sequence', { introVideo: 'aftraekker', breakingNews: true })
+    const withNews = { rounds: [buzz], questions: [question('lyd', 'buzz', 0, { answer: '' })] }
+    const at = (seconds: number) =>
+      next({ content: { kind: 'round-intro', roundId: 'buzz', number: 1, title: '', subtitle: '', video: 'aftraekker', startedAt: 100_000 - seconds * 1000, news: true } }, { content: withNews })
+    expect(at(1).run).toMatchObject({ do: 'news' })
+    expect(at(NEWS_AT + 1)).toMatchObject({ label: 'Spring nyheden over', run: { do: 'question', question: { id: 'lyd' } } })
+    expect(at(NEWS_AT + NEWS.seconds)).toMatchObject({ label: 'Vis opgaven', run: { do: 'question', question: { id: 'lyd' } } })
   })
   it('lader sangens egne knapper styre lyden og fører kun videre til svaret', () => {
     expect(next({ content: ask('sang', 0, false) })).toMatchObject({ run: { do: 'answer' }, hint: 'Lyden er ikke spillet endnu' })

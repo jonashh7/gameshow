@@ -1,7 +1,7 @@
 import { useShow } from '../../core/store'
 import type { NextRun } from '../../core/nextAction'
 import {
-  goToStep, goToStop, introPatch, openStop, revealAnswer, showBoard, showMap, showQuestion, showRoundIntro, showTimer, setTurn,
+  goToStep, goToStop, introPatch, openStop, revealAnswer, showBoard, showMap, showQuestion, showNews, showRoundIntro, showTimer, setTurn,
 } from './liveContent'
 import { usePrepared } from './prepared'
 import { closeWheel, pickWheelTeam } from './wheelActions'
@@ -36,6 +36,8 @@ export function runNext(run: NextRun) {
       return openStop(run.stop)
     case 'round-intro':
       return showRoundIntro(run.round)
+    case 'news':
+      return showNews(run.round)
     case 'board':
       return showBoard(run.round)
     case 'pick-tile': {

@@ -1,12 +1,12 @@
-import { Check, ChevronLeft, ChevronRight, Clapperboard, Eye, EyeOff, FerrisWheel, LayoutGrid, Lightbulb, Play, RotateCcw, Send, Timer } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Clapperboard, Eye, EyeOff, FerrisWheel, LayoutGrid, Lightbulb, Newspaper, Play, RotateCcw, Send, Timer } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link } from 'react-router'
-import { boardQuestions, guessHint, introVideo, isTask, roundTimerMs, usedTiles, type Question, type Round } from '../../core/content'
+import { boardQuestions, guessHint, hasNews, introVideo, isTask, roundTimerMs, usedTiles, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { route } from '../../core/map'
 import { useShow } from '../../core/store'
 import { formatTimer } from '../../core/useTimerLeft'
-import { adjustTimer, currentLiveQuestion, goToStop, openStop, prevStep, revealAnswer, showBoard, showGuess, showQuestion, showRoundIntro, showTimer, toggleUsed } from './liveContent'
+import { adjustTimer, currentLiveQuestion, goToStop, openStop, prevStep, revealAnswer, showBoard, showGuess, showNews, showQuestion, showRoundIntro, showTimer, toggleUsed } from './liveContent'
 import { usePrepared } from './prepared'
 import { mediaLabel, QuestionDetails } from './QuestionDetails'
 
@@ -81,6 +81,11 @@ export function RoundsPanel({ showId }: { showId: string }) {
             {!guessHint(round) && (
               <button className="btn tone c-purple min-h-10 text-sm" disabled={!live.isLive} onClick={() => showRoundIntro(round)}>
                 <Clapperboard size={18} /> {introVideo(round) ? 'Spil introvideo' : 'Vis rundeintro'}
+              </button>
+            )}
+            {hasNews(round) && (
+              <button className="btn tone c-red min-h-10 text-sm" disabled={!live.isLive} onClick={() => showNews(round)}>
+                <Newspaper size={18} /> Breaking news
               </button>
             )}
             <span className="text-sm text-white/50">
