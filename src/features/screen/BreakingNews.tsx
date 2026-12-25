@@ -188,7 +188,7 @@ const Crash = memo(() => (
       <path key={y} d={`M60 ${y}H1440`} stroke="#ffffff26" strokeWidth="3" />
     ))}
     <path d="M60 30V570H1440" stroke="#fff" strokeWidth="8" fill="none" />
-    <motion.path d={DROP} fill="none" stroke="#ff3b52" strokeWidth="24" strokeLinejoin="round" strokeLinecap="round" initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ delay: SAVINGS - STUDIO + 0.6, duration: 1.6, ease: 'easeIn', opacity: { delay: SAVINGS - STUDIO + 0.6, duration: 0.05 } }} />
+    <motion.path d={DROP} fill="none" stroke="#ff3b52" strokeWidth="24" strokeLinejoin="round" strokeLinecap="round" initial={{ pathLength: 0.01, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ delay: SAVINGS - STUDIO + 0.6, duration: 1.6, ease: 'easeIn', opacity: { delay: SAVINGS - STUDIO + 0.6, duration: 0.05 } }} />
     <motion.path d="M1240 552 L1352 560 L1312 455" fill="none" stroke="#ff3b52" strokeWidth="24" strokeLinejoin="round" strokeLinecap="round" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: SAVINGS - STUDIO + 2.15, duration: 0.05 }} />
   </svg>
 ))
