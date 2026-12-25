@@ -24,6 +24,8 @@ export const ALL_FIELDS: WheelField[] = ['second', 'time', 'free', 'point', 'poi
 export const enabledFields = (enabled: WheelField[]) => (enabled.every((f) => ALL_FIELDS.includes(f)) ? enabled : ALL_FIELDS)
 export const POWERUP_KINDS = ['double', 'second', 'time', 'free'] as const
 export type PowerupKind = (typeof POWERUP_KINDS)[number]
+/** Fordelene, hosten kan give for et godt holdnavn eller billede, før første runde. */
+export const START_PERKS: PowerupKind[] = ['free', 'time', 'second']
 
 /** Hvor meget Ekstra tid lægger til uret. Gælder i alle holdets ture og bliver ikke brugt op. */
 export const EXTRA_TIME_MS = 10_000

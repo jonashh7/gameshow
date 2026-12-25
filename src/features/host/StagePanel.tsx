@@ -9,6 +9,7 @@ import { useShow } from '../../core/store'
 import { formatTimer, useTimerLeft } from '../../core/useTimerLeft'
 import { currentLiveQuestion, goToStep, markWrong, mediaControl, roundNumber, routeNow, setTurn, showTimer, teamOrder, toggleTimer } from './liveContent'
 import { usePrepared } from './prepared'
+import { PerksPicker } from './PerksPicker'
 import { QuestionDetails } from './QuestionDetails'
 import { TILES_ID } from './runNext'
 import { TurnPicker } from './TurnPicker'
@@ -72,6 +73,14 @@ function Now({ round }: { round?: Round }) {
   if (live.scene === 'winner') return <Stage title="Vinderen kåres 🏆" />
   if (live.scene === 'waiting') return <Stage title="Venteskærmen er fremme" />
   if (live.scene === 'scoreboard') return <Stage title="Pointtavlen er fremme" />
+
+  if (c?.kind === 'perks')
+    return (
+      <Stage title="Startfordele">
+        <Text>Har et hold fortjent noget for deres navn eller billede? Tryk på en fordel for at give den, og tryk igen for at tage den tilbage.</Text>
+        <PerksPicker />
+      </Stage>
+    )
 
   const title = round ? `${roundNumber(round.id)}. ${round.title}` : ''
   switch (round && c?.kind) {

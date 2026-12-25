@@ -28,6 +28,6 @@ export function questionSound(prev: LiveQuestion | null, next: LiveQuestion | nu
 /** Pointene står fast nederst under selve spillet, men ikke under introer, på pointtavlen eller før vinderen er kåret. */
 export function showsScoreBar(live: LiveState, teams: Team[]): boolean {
   if (!live.isLive || teams.length === 0) return false
-  if (live.scene === 'content') return live.content !== null && live.content.kind !== 'round-intro' && live.content.kind !== 'map'
+  if (live.scene === 'content') return live.content !== null && !['round-intro', 'map', 'perks'].includes(live.content.kind)
   return live.scene === 'wheel' || live.scene === 'pause'
 }
