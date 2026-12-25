@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { LiveBoard, LiveContent, LiveGuess, LiveQuestion, LiveRoundIntro } from '../../core/content'
 import { loadSealed, unseal } from '../../core/sealedVideo'
 import { isJingleIntro } from '../../core/music'
@@ -101,32 +101,47 @@ function GuessView({ g }: { g: LiveGuess }) {
 /** Er den krypterede video ikke i gang efter så længe, spilles den tegnede i stedet. */
 const VIDEO_START_MS = 8000
 
-/**
- * Rundens egen musikvideo. Den starter selv og bliver stående på slutbilledet, til hosten går videre.
- * Med en nøgle spilles den krypterede video; fejler den, spilles siden i public/.
- */
-function IntroVideo({ video, sealKey, startedAt }: { video: string; sealKey?: string; startedAt: number }) {
-  const [failed, setFailed] = useState(false)
-  const [playing, setPlaying] = useState(false)
+/** Henter og åbner en krypteret video. Giver en adresse, som et <video> kan spille. */
+function useSealed(video: string, part: 'video' | 'loop', key: string | undefined, onError?: () => void) {
   const [src, setSrc] = useState<string>()
-  const sealed = !!sealKey && !failed
+  const failed = useEffectEvent(() => onError?.())
   useEffect(() => {
-    if (!sealKey) return
+    if (!key) return
     let gone = false
     let url: string | undefined
-    loadSealed(video)
-      .then((file) => unseal(file, sealKey))
+    loadSealed(video, part)
+      .then((file) => unseal(file, key))
       .then((mp4) => {
         if (gone) return
         url = URL.createObjectURL(new Blob([mp4], { type: 'video/mp4' }))
         setSrc(url)
       })
-      .catch(() => !gone && setFailed(true))
+      .catch(() => !gone && failed())
     return () => {
       gone = true
       if (url) URL.revokeObjectURL(url)
     }
-  }, [video, sealKey])
+  }, [video, part, key])
+  return src
+}
+
+/**
+ * Rundens egen musikvideo. Den starter selv, og bagefter kører slutbilledet i ring uden lyd, til hosten går videre.
+ * Med en nøgle spilles den krypterede video; fejler den, spilles siden i public/.
+ */
+function IntroVideo({ video, sealKey, startedAt }: { video: string; sealKey?: string; startedAt: number }) {
+  const [failed, setFailed] = useState(false)
+  const [playing, setPlaying] = useState(false)
+  const [ended, setEnded] = useState(false)
+  const [looping, setLooping] = useState(false)
+  const loop = useRef<HTMLVideoElement>(null)
+  const sealed = !!sealKey && !failed
+  const src = useSealed(video, 'video', sealKey, () => setFailed(true))
+  // Kan slutbilledet ikke hentes, bliver videoens sidste billede bare stående.
+  const loopSrc = useSealed(video, 'loop', sealKey)
+  useEffect(() => {
+    if (ended && loopSrc) void loop.current?.play().catch(() => {})
+  }, [ended, loopSrc])
   useEffect(() => {
     if (!sealed || playing) return
     const t = setTimeout(() => setFailed(true), VIDEO_START_MS)
@@ -147,6 +162,7 @@ function IntroVideo({ video, sealKey, startedAt }: { video: string; sealKey?: st
             if (at > 3) e.currentTarget.currentTime = Math.min(at, e.currentTarget.duration - 0.05)
           }}
           onPlaying={() => setPlaying(true)}
+          onEnded={() => setEnded(true)}
           onError={() => setFailed(true)}
         />
       ) : (
@@ -155,6 +171,20 @@ function IntroVideo({ video, sealKey, startedAt }: { video: string; sealKey?: st
           src={`${import.meta.env.BASE_URL}${video}/index.html?start=${startedAt}`}
           allow="autoplay"
           title="Rundeintro"
+        />
+      )}
+      {sealed && loopSrc && (
+        // Ligger klar oven på videoen og tones ind, når den er slut.
+        <video
+          ref={loop}
+          className="absolute inset-0 h-full w-full object-contain transition-opacity duration-500"
+          style={{ opacity: looping ? 1 : 0 }}
+          src={loopSrc}
+          preload="auto"
+          loop
+          muted
+          playsInline
+          onPlaying={() => setLooping(true)}
         />
       )}
     </motion.div>

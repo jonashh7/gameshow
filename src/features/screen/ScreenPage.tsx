@@ -25,7 +25,9 @@ export function ScreenPage() {
       a.preload = 'auto'
     }
     void loadFx()
-    loadSealed('finale').catch(() => {}) // prøves igen, når finalen starter
+    // Prøves igen, når finalen starter.
+    loadSealed('finale').catch(() => {})
+    loadSealed('finale', 'loop').catch(() => {})
   }, [])
   const [started, setStarted] = useState(false)
 
