@@ -15,14 +15,22 @@ export async function toTeamPhoto(file: File, turn: Turn = {}): Promise<string> 
   }
 }
 
+/** Billedet, kameraet på siden viser lige nu. */
+export const frameToTeamPhoto = (video: HTMLVideoElement, turn: Turn) => render(video, video.videoWidth, video.videoHeight, turn)
+
 /** Spejlvender eller drejer (90° med uret) et billede, der allerede er valgt. */
 export const turnPhoto = (photo: string, turn: Turn) => draw(photo, turn)
 
-async function draw(src: string, { mirror, rotate }: Turn): Promise<string> {
+async function draw(src: string, turn: Turn): Promise<string> {
   const img = new Image()
   img.src = src
   await img.decode() // browseren vender selv billedet rigtigt ud fra EXIF
-  const side = Math.min(img.naturalWidth, img.naturalHeight)
+  return render(img, img.naturalWidth, img.naturalHeight, turn)
+}
+
+function render(source: CanvasImageSource, width: number, height: number, { mirror, rotate }: Turn): string {
+  const side = Math.min(width, height)
+  if (side === 0) throw new Error('intet billede')
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = SIZE
   const g = canvas.getContext('2d')!
@@ -31,7 +39,7 @@ async function draw(src: string, { mirror, rotate }: Turn): Promise<string> {
   g.translate(SIZE / 2, SIZE / 2)
   if (mirror) g.scale(-1, 1)
   if (rotate) g.rotate(Math.PI / 2)
-  g.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, -SIZE / 2, -SIZE / 2, SIZE, SIZE)
+  g.drawImage(source, (width - side) / 2, (height - side) / 2, side, side, -SIZE / 2, -SIZE / 2, SIZE, SIZE)
   // Databasen tager højst 200.000 tegn. Meget detaljerede billeder komprimeres hårdere.
   for (const quality of [0.8, 0.6, 0.4]) {
     const data = canvas.toDataURL('image/jpeg', quality)

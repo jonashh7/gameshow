@@ -7,6 +7,7 @@ import { supabase } from '../../core/supabase'
 import { joinTeam } from '../../core/sync/remote'
 import { canSignUp, MAX_TEAMS, type Team } from '../../core/types'
 import { TeamBadge } from '../screen/Scenes'
+import { CameraDialog } from './CameraDialog'
 import { toTeamPhoto, turnPhoto } from './photo'
 
 const NAME_MAX = 24
@@ -96,6 +97,7 @@ function JoinForm({ showId, teams, onJoined }: { showId: string; teams: Team[]; 
   const [name, setName] = useState('')
   const [picked, setPicked] = useState<string | null>(null)
   const [photo, setPhoto] = useState<string | null>(null)
+  const [camera, setCamera] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -107,6 +109,7 @@ function JoinForm({ showId, teams, onJoined }: { showId: string; teams: Team[]; 
     const file = e.target.files?.[0]
     e.target.value = '' // så samme billede kan vælges igen
     if (!file) return
+    setCamera(false)
     setError(null)
     try {
       setPhoto(await toTeamPhoto(file, { mirror }))
@@ -208,16 +211,32 @@ function JoinForm({ showId, teams, onJoined }: { showId: string; teams: Team[]; 
           </div>
         )}
         <div className="grid grid-cols-2 gap-3">
-          <label className="btn tone c-cyan cursor-pointer">
+          <button type="button" className="btn tone c-cyan" onClick={() => setCamera(true)}>
             <Camera size={20} /> Tag billede
-            <input type="file" accept="image/*" capture="user" className="sr-only" onChange={(e) => void pickPhoto(e, true)} />
-          </label>
+          </button>
           <label className="btn tone c-purple cursor-pointer">
             <ImagePlus size={20} /> Upload
             <input type="file" accept="image/*" className="sr-only" onChange={(e) => void pickPhoto(e, false)} />
           </label>
         </div>
       </div>
+
+      {camera && (
+        <CameraDialog
+          onClose={() => setCamera(false)}
+          onPhoto={(p) => {
+            setPhoto(p)
+            setCamera(false)
+            setError(null)
+          }}
+          fallback={
+            <label className="btn tone c-cyan solid cursor-pointer">
+              <Camera size={20} /> Brug telefonens kamera
+              <input type="file" accept="image/*" capture="user" className="sr-only" onChange={(e) => void pickPhoto(e, true)} />
+            </label>
+          }
+        />
+      )}
 
       {error && (
         <p role="alert" className="rounded-xl bg-red-900/60 p-3 text-center">
