@@ -37,7 +37,7 @@ export function PowerupRow({ team, doubled, editing }: { team: Team; doubled: bo
               title={!allowed ? 'Power-ups er slået fra i denne runde' : undefined}
               onClick={() => activatePowerup(team, k)}
             >
-              {WHEEL_FIELDS[k].icon} Brug {WHEEL_FIELDS[k].name}
+              {WHEEL_FIELDS[k].icon} Brug: {WHEEL_FIELDS[k].name}
               {p[k] > 1 && ` (${p[k]})`}
             </button>
           ))}

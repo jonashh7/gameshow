@@ -4,6 +4,7 @@ import type { LiveMap, MapStop } from '../../core/content'
 import type { Team } from '../../core/types'
 import { Burst } from './Burst'
 import { Cassette } from './Cassette'
+import { PerkGiven } from './PerkGiven'
 import { usePreview } from './preview'
 import { TeamBadge } from './Scenes'
 import { powerUp, tick } from './sound'
@@ -255,6 +256,8 @@ export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
           <Burst />
         </>
       )}
+
+      <PerkGiven teams={teams} />
     </motion.div>
   )
 }

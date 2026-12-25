@@ -290,10 +290,7 @@ export type LiveMap = {
   startedAt?: number
 }
 
-/** Før første runde: hosten belønner gode holdnavne og billeder. Selve fordelene ligger på holdene. */
-export type LivePerks = { kind: 'perks'; roundId: '' }
-
-export type LiveContent = LiveQuestion | LiveRoundIntro | LiveGuess | LiveBoard | LiveTimer | LiveMap | LivePerks
+export type LiveContent = LiveQuestion | LiveRoundIntro | LiveGuess | LiveBoard | LiveTimer | LiveMap
 
 export function pointsFor(q: Question, r: Round): number {
   return q.points ?? r.defaultPoints

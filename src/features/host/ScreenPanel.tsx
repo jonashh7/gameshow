@@ -1,11 +1,11 @@
-import { Clapperboard, Crown, Dices, FerrisWheel, Gift, Hourglass, MonitorOff, Music, Pause, Play, Route, SkipForward, Sparkles, Square, Trophy, VolumeX, type LucideIcon } from 'lucide-react'
+import { Clapperboard, Crown, Dices, FerrisWheel, Hourglass, MonitorOff, Music, Pause, Play, Route, SkipForward, Sparkles, Square, Trophy, VolumeX, type LucideIcon } from 'lucide-react'
 import { useShow } from '../../core/store'
 import type { Scene } from '../../core/types'
 import { useState } from 'react'
 import { WHEEL_NAME } from '../../core/wheel'
 import { ScreenPreview } from './ScreenPreview'
 import { useContent } from '../../core/contentStore'
-import { introPatch, nextStop, routeNow, showMap, showPerks } from './liveContent'
+import { introPatch, nextStop, routeNow, showMap } from './liveContent'
 import { openWheel } from './wheelActions'
 import { WinnerDialog } from './WinnerDialog'
 
@@ -39,7 +39,6 @@ export function ScreenPanel({ showId }: { showId: string }) {
   const resume = () => show(live.resumeScene ?? 'scoreboard')
 
   const off = !live.isLive
-  const onPerks = onAir === 'content' && live.content?.kind === 'perks'
   const onMap = onAir === 'content' && live.content?.kind === 'map'
 
   return (
@@ -51,7 +50,7 @@ export function ScreenPanel({ showId }: { showId: string }) {
           ) : (
             <span className="rounded bg-white/15 px-2 py-0.5 text-xs font-bold tracking-wider text-white/70">OFFLINE</span>
           )}
-          {onAir === 'wheel' ? WHEEL_NAME[live.wheel.mode] : onMap ? 'Spilleplade' : onPerks ? 'Startfordele' : SCENE_LABEL[onAir]}
+          {onAir === 'wheel' ? WHEEL_NAME[live.wheel.mode] : onMap ? 'Spilleplade' : SCENE_LABEL[onAir]}
         </div>
         {live.isLive && (
           <button className="btn tone c-slate min-h-9 px-3 text-xs" onClick={() => dispatch({ type: 'live.set', patch: { isLive: false } })}>
@@ -87,7 +86,6 @@ export function ScreenPanel({ showId }: { showId: string }) {
       {!off && (
         <div className="grid grid-cols-2 gap-1.5">
           <ExtraButton icon={Route} label="Spilleplade" color="c-green" on={onMap} onClick={showMap} />
-          <ExtraButton icon={Gift} label="Startfordele" color="c-purple" on={onPerks} onClick={showPerks} />
           <ExtraButton icon={Dices} label="Taberhjul" color="c-yellow" on={onAir === 'wheel' && live.wheel.mode === 'lucky'} disabled={onAir === 'wheel'} onClick={() => openWheel('lucky')} hint="J" />
           <ExtraButton icon={FerrisWheel} label="Lykkehjul" color="c-pink" on={onAir === 'wheel' && live.wheel.mode === 'chance'} disabled={onAir === 'wheel'} onClick={() => openWheel('chance')} hint="H" />
           <WinnerButton />

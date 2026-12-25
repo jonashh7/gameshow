@@ -25,9 +25,9 @@ export function questionSound(prev: LiveQuestion | null, next: LiveQuestion | nu
   return null
 }
 
-/** Pointene står fast nederst under selve spillet, men ikke under introer, på pointtavlen eller før vinderen er kåret. */
+/** Point og fordele står fast nederst under selve spillet og på spillepladen, men ikke under introer (heller ikke Lykkehjulets på pladen), på pointtavlen eller før vinderen er kåret. */
 export function showsScoreBar(live: LiveState, teams: Team[]): boolean {
   if (!live.isLive || teams.length === 0) return false
-  if (live.scene === 'content') return live.content !== null && !['round-intro', 'map', 'perks'].includes(live.content.kind)
+  if (live.scene === 'content') return live.content !== null && live.content.kind !== 'round-intro' && !(live.content.kind === 'map' && live.content.surprise)
   return live.scene === 'wheel' || live.scene === 'pause'
 }
