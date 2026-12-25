@@ -148,17 +148,29 @@ function widthOf(g: G, text: string) {
   return g.measureText(text).width / 100
 }
 
-function name(g: G, t: number, title: string, beat: number) {
+/** Navnets linjer med størrelse og farve. */
+function layout(g: G, title: string) {
   const words = title.toUpperCase().split(' ')
   const last = words.pop() ?? ''
   const lines = title.length > 10 && words.length ? [words.join(' '), last] : [title.toUpperCase()]
   const size = Math.round(Math.min(lines.length > 1 ? 200 : 250, ...lines.map((l) => 1660 / widthOf(g, l))))
-  lines.forEach((text, i) => {
+  return { size, lines: lines.map((text, i) => ({ text, color: i === lines.length - 1 ? PINK : CYAN })) }
+}
+
+/** Tegner skiltene på forhånd, så billedet ikke hakker, når navnet lander. */
+export function warmUp(g: G, title: string) {
+  const { size, lines } = layout(g, title)
+  for (const { text, color } of lines) sign(text, size, color)
+}
+
+function name(g: G, t: number, title: string, beat: number) {
+  const { size, lines } = layout(g, title)
+  lines.forEach(({ text, color }, i) => {
     const from = NAME + i * BEAT
     if (t < from) return
     const k = ramp(t, from, 0.2)
     const y = lines.length > 1 ? 660 + i * size * 1.22 : 770
-    const image = sign(text, size, i === lines.length - 1 ? PINK : CYAN)
+    const image = sign(text, size, color)
     // Skiltet blinker et øjeblik, som når neon tændes.
     g.globalAlpha = t - from < 0.45 && Math.floor((t - from) * 22) % 3 === 1 ? 0.35 : 1
     at(g, W / 2, y, mix(2.4, 1, easeOut(k)) + 0.015 * beat + 0.08 * hit(t, END), 0, () => g.drawImage(image, -W / 2, -size))
