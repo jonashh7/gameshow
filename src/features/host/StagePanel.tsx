@@ -6,6 +6,7 @@ import {
 } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { useShow } from '../../core/store'
+import { useIntroOver } from '../../core/useIntroOver'
 import { formatTimer, useTimerLeft } from '../../core/useTimerLeft'
 import { currentLiveQuestion, goToStep, markWrong, mediaControl, roundNumber, routeNow, setTurn, showTimer, teamOrder, toggleTimer } from './liveContent'
 import { usePrepared } from './prepared'
@@ -61,6 +62,7 @@ const Text = ({ children }: { children: ReactNode }) => <p className="text-white
 function Now({ round }: { round?: Round }) {
   const live = useShow((s) => s.snapshot.live)
   const c = live.content
+  const introOver = useIntroOver(live.scene === 'intro' ? live.introStartedAt : null)
   if (!live.isLive)
     return (
       <Stage title="Klar til showet">
@@ -69,18 +71,11 @@ function Now({ round }: { round?: Round }) {
     )
   if (live.scene === 'pause') return <Stage title="Pause"><Text>Pauseskærmen er fremme.</Text></Stage>
   if (live.scene === 'black') return <Stage title="Skærmen er sort" />
+  if (live.scene === 'intro' && introOver) return <Rules />
   if (live.scene === 'intro') return <Stage title="Introen"><Text>Når sangen er slut, kommer spillepladen frem, så du kan forklare reglerne.</Text></Stage>
   if (live.scene === 'winner') return <Stage title="Vinderen kåres 🏆" />
   if (live.scene === 'waiting') return <Stage title="Venteskærmen er fremme" />
   if (live.scene === 'scoreboard') return <Stage title="Pointtavlen er fremme" />
-
-  if (c?.kind === 'perks')
-    return (
-      <Stage title="Startfordele">
-        <Text>Har et hold fortjent noget for deres navn eller billede? Tryk på en fordel for at give den, og tryk igen for at tage den tilbage.</Text>
-        <PerksPicker />
-      </Stage>
-    )
 
   const title = round ? `${roundNumber(round.id)}. ${round.title}` : ''
   switch (round && c?.kind) {
@@ -101,12 +96,21 @@ function Now({ round }: { round?: Round }) {
       return <Clock title={title} round={round!} t={c as LiveTimer} />
   }
   const stop = routeNow()[live.progress]
+  if (!stop) return <Rules />
   return (
     <Stage title="Spillepladen">
-      <Text>{stop ? `Holdene står ved ${stop.round?.title || stop.title}.` : 'Forklar reglerne, og vis vejen til sejren.'}</Text>
+      <Text>Holdene står ved {stop.round?.title || stop.title}.</Text>
     </Stage>
   )
 }
+
+/** Spillepladen før første runde: reglerne forklares, og hosten kan give startfordele. */
+const Rules = () => (
+  <Stage title="Spillepladen">
+    <Text>Forklar reglerne. Har et hold fortjent en fordel for deres navn eller billede, så tryk på den. Tryk igen for at tage den tilbage.</Text>
+    <PerksPicker />
+  </Stage>
+)
 
 /** Spørgsmålet på skærmen, svaret og de knapper, netop det spørgsmål har brug for. */
 function LiveQuestion({ title }: { title: string }) {

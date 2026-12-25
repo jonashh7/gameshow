@@ -1,7 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useState } from 'react'
-import { INTRO_SECONDS } from '../../core/music'
 import { useShow } from '../../core/store'
+import { useIntroOver } from '../../core/useIntroOver'
 import { ContentScene } from './ContentScene'
 import { Feedback } from './Feedback'
 import { IntroScene } from './IntroScene'
@@ -16,17 +15,6 @@ import { ScorePops } from './ScorePops'
 import { WheelScene } from './WheelScene'
 import { WinnerScene } from './WinnerScene'
 
-/** Sand, når introsangen er slut, og slutbilledet har stået et øjeblik. */
-function useIntroOver(startedAt: number | null) {
-  const [overFor, setOverFor] = useState<number | null>(null)
-  useEffect(() => {
-    if (startedAt === null) return
-    const timer = setTimeout(() => setOverFor(startedAt), Math.max(0, startedAt + (INTRO_SECONDS + 4) * 1000 - Date.now()))
-    return () => clearTimeout(timer)
-  }, [startedAt])
-  return startedAt !== null && overFor === startedAt
-}
-
 /** Alt, deltagerskærmen viser lige nu. Bruges både på storskærmen og i kontrolpanelets preview. */
 export function ScreenView({ showId }: { showId: string }) {
   const { teams, events, live, title } = useShow((s) => s.snapshot)
@@ -34,7 +22,7 @@ export function ScreenView({ showId }: { showId: string }) {
   const chosen = !live.isLive || (live.scene === 'intro' && live.introStartedAt === null) ? 'waiting' : live.scene
   // Efter introen kommer spillepladen af sig selv, så hosten kan forklare reglerne.
   const scene = chosen === 'intro' && introOver && live.content?.kind === 'map' ? 'content' : chosen
-  const bar = showsScoreBar(live, teams)
+  const bar = showsScoreBar({ ...live, scene }, teams)
 
   return (
     <>

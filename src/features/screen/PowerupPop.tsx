@@ -37,7 +37,7 @@ export function PowerupBanner({ team, kind, verb, explain = false }: { team: Tea
   const field = WHEEL_FIELDS[kind]
   return (
     <motion.div
-      className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/60"
+      className="pointer-events-none absolute inset-y-0 -inset-x-[150px] z-30 flex items-center justify-center bg-black/60"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}

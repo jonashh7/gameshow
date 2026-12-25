@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { LiveQuestion } from './content'
+import type { LiveMap, LiveQuestion } from './content'
 import { questionSound, scoreSound, showsScoreBar } from './feedback'
 import { initialLive, type LiveState, type ScoreEvent } from './types'
 
@@ -29,10 +29,12 @@ describe('lyde', () => {
 describe('pointbjælken', () => {
   const live = (p: Partial<LiveState>): LiveState => ({ ...initialLive(), isLive: true, ...p })
   const teams = [{ id: 't', name: 'T', color: '#fff', photoUrl: null, sort: 0 }]
-  it('is on during play, but not during intros, the scoreboard or the winner reveal', () => {
+  const map = { kind: 'map', roundId: '', stops: [] } as const satisfies LiveMap
+  it('is on during play and on the board, but not during intros, the scoreboard or the winner reveal', () => {
     expect(showsScoreBar(live({ scene: 'content', content: q() }), teams)).toBe(true)
     expect(showsScoreBar(live({ scene: 'wheel' }), teams)).toBe(true)
-    expect(showsScoreBar(live({ scene: 'content', content: { kind: 'perks', roundId: '' } }), teams)).toBe(false)
+    expect(showsScoreBar(live({ scene: 'content', content: map }), teams)).toBe(true)
+    expect(showsScoreBar(live({ scene: 'content', content: { ...map, surprise: { place: 0.5, title: 'Hjul' } } }), teams)).toBe(false)
     expect(showsScoreBar(live({ scene: 'content', content: { kind: 'round-intro', roundId: 'r', number: 1, title: '', subtitle: '' } }), teams)).toBe(false)
     for (const scene of ['intro', 'scoreboard', 'winner', 'black', 'waiting'] as const) expect(showsScoreBar(live({ scene }), teams)).toBe(false)
     expect(showsScoreBar({ ...live({ scene: 'wheel' }), isLive: false }, teams)).toBe(false)

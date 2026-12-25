@@ -6,7 +6,7 @@ import type { LiveState, Scene, Team } from './types'
 export const WHEEL_FIELDS = {
   // Double Up er taget af hjulene, fordi den er svær at styre. Et hold, der allerede har én, kan stadig bruge den.
   double: { icon: '🃏', name: 'Double Up', text: 'Dobbelt point på ét valgfrit spørgsmål', color: '#ffe14d', powerup: true, points: 0 },
-  second: { icon: '🔄', name: 'Second Chance', text: 'Prøv igen efter et forkert svar', color: '#00f0ff', powerup: true, points: 0 },
+  second: { icon: '🔄', name: 'Et forsøg mere', text: 'Svar igen efter et forkert svar', color: '#00f0ff', powerup: true, points: 0 },
   time: { icon: '⏱️', name: 'Ekstra tid', text: '10 sekunder ekstra i alle ture i Kort sagt', color: '#ffe14d', powerup: true, points: 0 },
   free: { icon: '🛟', name: 'Gratis gæt', text: 'Gæt, uden at et forkert svar koster point', color: '#a855f7', powerup: true, points: 0 },
   point: { icon: '⭐', name: 'Gratis point', text: 'Holdet får 1 point', color: '#39ff88', powerup: false, points: 1 },
@@ -24,7 +24,7 @@ export const ALL_FIELDS: WheelField[] = ['second', 'time', 'free', 'point', 'poi
 export const enabledFields = (enabled: WheelField[]) => (enabled.every((f) => ALL_FIELDS.includes(f)) ? enabled : ALL_FIELDS)
 export const POWERUP_KINDS = ['double', 'second', 'time', 'free'] as const
 export type PowerupKind = (typeof POWERUP_KINDS)[number]
-/** Fordelene, hosten kan give for et godt holdnavn eller billede, før første runde. */
+/** Fordelene, hosten kan give for et godt holdnavn eller billede, mens reglerne forklares på spillepladen. */
 export const START_PERKS: PowerupKind[] = ['free', 'time', 'second']
 
 /** Hvor meget Ekstra tid lægger til uret. Gælder i alle holdets ture og bliver ikke brugt op. */
@@ -34,9 +34,9 @@ export const EXTRA_TIME_MS = 10_000
 export type WheelMode = 'lucky' | 'chance'
 export const WHEEL_NAME: Record<WheelMode, string> = { lucky: 'Taberhjul', chance: 'Lykkehjul' }
 
-/** Ét felt er Minus 1, og ét er Skål! Resten er 1 point, 2 point og power-ups; uden power-ups kun point. */
+/** Ét felt er Minus 1, og ét er Skål! Resten er 1 point, 2 point og to af hver fordel; uden power-ups kun point. */
 const chanceFields = (powerups: boolean): WheelField[] =>
-  powerups ? ['minus', 'point', 'cheers', 'second', 'point2', 'free', 'time'] : ['minus', 'point', 'point2', 'cheers', 'point2', 'point']
+  powerups ? ['minus', 'second', 'point', 'free', 'time', 'cheers', 'second', 'point2', 'free', 'time'] : ['minus', 'point', 'point2', 'cheers', 'point2', 'point']
 
 export type WheelSpin = {
   /** Bruges også som id på pointhændelsen, så et resultat aldrig kan give point to gange. */

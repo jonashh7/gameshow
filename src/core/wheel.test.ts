@@ -64,6 +64,7 @@ describe('Lykkehjulet', () => {
       expect(fields.filter((f) => f === 'cheers')).toHaveLength(1)
       expect(fields.every((f) => ['minus', 'cheers', 'point', 'point2', ...(allowed ? ['second', 'time', 'free'] : [])].includes(f))).toBe(true)
       if (allowed) expect(fields.filter((f) => f === 'point' || f === 'point2')).toEqual(['point', 'point2'])
+      for (const f of ['second', 'time', 'free'] as const) expect(fields.filter((x) => x === f)).toHaveLength(allowed ? 2 : 0)
     })
   it('resultatet hører til den trukne plads', () => {
     const fields = wheelFields('chance', [], true)

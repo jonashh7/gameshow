@@ -18,7 +18,7 @@ export const travelMs = (art?: MapStop['art']) => (art === 'chance' ? WHEEL_INTR
 export const MIN_SPIN_MS = 1000
 
 export type NextRun =
-  | { do: 'live' | 'intro' | 'map' | 'resume' | 'content' | 'answer' | 'closeWheel' | 'pick-tile' | 'perks' }
+  | { do: 'live' | 'intro' | 'map' | 'resume' | 'content' | 'answer' | 'closeWheel' | 'pick-tile' }
   /** Rejs til et felt på spillepladen, eller åbn det, holdene allerede står på. */
   | { do: 'goto' | 'open'; stop: number }
   | { do: 'winner'; stop: number }
@@ -70,7 +70,7 @@ export function nextAction(input: NextInput): NextAction {
       if (live.introStartedAt === null) return { label: 'Start introen', color: 'purple', run: { do: 'intro' } }
       if (input.now < live.introStartedAt + INTRO_SECONDS * 1000)
         return { label: 'Spring introen over', hint: 'Introen spiller', color: 'slate', run: { do: 'map' } }
-      return firstStep(input)
+      return toStop(input, live.progress + 1)
     case 'winner':
       return wait('Showet er slut', 'Godt nytår!')
     case 'wheel':
@@ -80,13 +80,6 @@ export function nextAction(input: NextInput): NextAction {
     case 'content':
       return onContent(input)
   }
-}
-
-/** Fra introen eller reglerne: først startfordelene, så første runde. */
-function firstStep(input: NextInput): NextAction {
-  const { live, teams } = input.snapshot
-  if (live.progress >= 0 || teams.length === 0) return toStop(input, live.progress + 1)
-  return { label: 'Startfordele', hint: 'Beløn gode holdnavne og billeder', color: 'purple', run: { do: 'perks' } }
 }
 
 /** Videre til et felt på spillepladen. */
@@ -126,12 +119,10 @@ function onContent(input: NextInput): NextAction {
   const { live } = input.snapshot
   const c = live.content
   switch (c?.kind) {
-    case undefined:
+    default: // intet indhold, eller noget fra en ældre version
       return toStop(input, live.progress + 1)
     case 'map':
       return onMap(input, c)
-    case 'perks':
-      return toStop(input, live.progress + 1)
     case 'guess': {
       const round = roundOf(input, c)
       return round ? { label: 'Afslør emnet', hint: 'Når alle hold har gættet', color: 'purple', run: { do: 'round-intro', round } } : toStop(input, live.progress + 1)
@@ -160,7 +151,7 @@ const questionsIn = (input: NextInput, round: Round) => input.content.questions.
 
 function onMap(input: NextInput, map: Extract<LiveContent, { kind: 'map' }>): NextAction {
   const { progress } = input.snapshot.live
-  if (map.startedAt === undefined) return firstStep(input)
+  if (map.startedAt === undefined) return toStop(input, progress + 1)
   // progress følger ruten. Pladsen på selve pladen (map.at) springer det skjulte hjul over.
   const stop = route(input.content.rounds)[progress]
   if (!stop) return toStop(input, progress + 1)

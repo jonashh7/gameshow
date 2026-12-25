@@ -204,6 +204,8 @@ export function Rim({ glow = true }: { glow?: boolean }) {
 /** Hjulskiven. Felterne deler cirklen ligeligt, uanset hvor mange der er slået til. */
 export function Disc({ fields, landed }: { fields: WheelField[]; landed: number | null }) {
   const n = fields.length
+  // Mange felter er smalle, så ikon og tekst rykker ud mod kanten.
+  const look = n > 8 ? { icon: 80, iconY: 104, text: 25, textY: 142, line: 30 } : n > 6 ? { icon: 96, iconY: 135, text: 31, textY: 190, line: 38 } : { icon: 110, iconY: 135, text: 38, textY: 190, line: 44 }
   const at = (turn: number, r: number) => `${Math.sin(turn * 2 * Math.PI) * r} ${-Math.cos(turn * 2 * Math.PI) * r}`
   return (
     <svg viewBox="-480 -480 960 960" className="absolute inset-0">
@@ -218,11 +220,11 @@ export function Disc({ fields, landed }: { fields: WheelField[]; landed: number 
               <path d={`M0 0 L${at(i / n, R)} A${R} ${R} 0 0 1 ${at((i + 1) / n, R)} Z`} fill={field.color} stroke="#0b0614" strokeWidth="8" />
             )}
             <g transform={`rotate(${((i + 0.5) / n) * 360})`} textAnchor="middle" fill="#0b0614">
-              <text y={-R + 135} fontSize={n > 6 ? 96 : 110}>
+              <text y={-R + look.iconY} fontSize={look.icon}>
                 {field.icon}
               </text>
               {field.name.split(' ').map((word, k) => (
-                <text key={word} y={-R + 190 + k * (n > 6 ? 38 : 44)} fontSize={n > 8 ? 27 : n > 6 ? 31 : 38} className="font-retro font-black">
+                <text key={word} y={-R + look.textY + k * look.line} fontSize={look.text} className="font-retro font-black">
                   {word}
                 </text>
               ))}

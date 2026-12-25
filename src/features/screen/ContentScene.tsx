@@ -9,7 +9,6 @@ import { JingleIntroView } from './JingleIntroView'
 import { MapScene } from './MapScene'
 import { MixtapeIntro } from './MixtapeIntro'
 import { WheelIntro } from './WheelIntro'
-import { PerksView } from './PerksView'
 import { usePreview } from './preview'
 import { AboveScoreBar } from './ScoreBar'
 import { TeamBadge } from './Scenes'
@@ -39,9 +38,8 @@ export function ContentScene({ content, teams }: { content: LiveContent | null; 
           (content.startedAt !== undefined && content.surprise?.place === content.at && !preview ? (
             <WheelIntro key={`map-${content.startedAt}`} map={content} startedAt={content.startedAt} teams={teams} />
           ) : (
-            <MapScene key="map" map={content} teams={teams} />
+            <AboveScoreBar key="map"><MapScene map={content} teams={teams} /></AboveScoreBar>
           ))}
-        {content?.kind === 'perks' && <PerksView key="perks" teams={teams} />}
         {content?.kind === 'guess' && <AboveScoreBar key={`guess-${content.roundId}`}><GuessView g={content} /></AboveScoreBar>}
         {content?.kind === 'board' && <AboveScoreBar key={`board-${content.roundId}`}><BoardView b={content} turn={turn} /></AboveScoreBar>}
         {content?.kind === 'timer' && <AboveScoreBar key={`timer-${content.roundId}`}><TimerView t={content} team={teams.find((t) => t.id === content.teamId) ?? null} /></AboveScoreBar>}
