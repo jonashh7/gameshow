@@ -67,6 +67,15 @@ export type WheelState = {
   spun?: string[]
 }
 
+/** Så længe står resultatet på skærmen, før turen på Lykkehjulet går videre til næste hold af sig selv. */
+export const RESULT_MS = 7000
+
+/** Det næste hold, der mangler sin tur på Lykkehjulet. Taberhjulet er til ét hold ad gangen. */
+export function nextSpinner<T extends Pick<Team, 'id' | 'sort'>>({ mode, spun = [] }: Pick<WheelState, 'mode' | 'spun'>, teams: T[]): T | undefined {
+  if (mode !== 'chance') return undefined
+  return [...teams].sort((a, b) => a.sort - b.sort).find((t) => !spun.includes(t.id))
+}
+
 export const initialWheel = (): WheelState => ({ mode: 'lucky', enabled: ALL_FIELDS, fields: ALL_FIELDS, teamId: null, returnTo: 'scoreboard', spin: null })
 
 export function wheelFields(mode: WheelMode, enabled: WheelField[], powerupsAllowed: boolean): WheelField[] {

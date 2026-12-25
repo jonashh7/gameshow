@@ -75,6 +75,8 @@ describe('Næste-knappen', () => {
     expect(at({ spin: { ...spin, applied: false } }).run).toBeNull()
     expect(at({ spin, spun: ['Blå'] }).run).toEqual({ do: 'wheel-team', teamId: 'Rød' })
     expect(at({ spin, spun: ['Blå', 'Rød'] }).label).toBe('Næste runde: ur')
+    // Når alle har spinnet, går knappen videre, også hvis hosten har trykket på et hold igen.
+    expect(at({ spin: null, spun: ['Blå', 'Rød'] }).label).toBe('Næste runde: ur')
   })
   it('giver hvert hold to ture med uret på skift', () => {
     const t = (patch: Partial<LiveTimer>) => next({ content: { kind: 'timer', roundId: 'ur', roundTitle: '', subtitle: '', totalMs: 60_000, remainingMs: 60_000, endsAt: null, turn: 1, teamId: 'Rød', ...patch } })

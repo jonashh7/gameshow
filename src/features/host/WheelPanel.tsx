@@ -1,10 +1,10 @@
-import { FerrisWheel, Hand, RotateCw, X } from 'lucide-react'
+import { Check, FerrisWheel, Hand, RotateCw, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { MIN_SPIN_MS } from '../../core/nextAction'
 import { useShow } from '../../core/store'
-import { ALL_FIELDS, enabledFields, STOP_MS, WHEEL_FIELDS, WHEEL_NAME, wheelFields } from '../../core/wheel'
+import { ALL_FIELDS, enabledFields, nextSpinner, RESULT_MS, STOP_MS, WHEEL_FIELDS, WHEEL_NAME, wheelFields } from '../../core/wheel'
 import {
-  applyWheel, closeWheel, isTurning, pickWheelTeam, powerupsAllowed, spinWheel, stoppedHere, stopWheel, toggleField,
+  applyWheel, closeWheel, isTurning, passWheelTurn, pickWheelTeam, powerupsAllowed, spinTeam, spinWheel, stoppedHere, stopWheel, toggleField,
 } from './wheelActions'
 
 /**
@@ -30,6 +30,15 @@ export function WheelPanel() {
     return () => clearTimeout(timer)
   }, [id, stoppedAt, applied])
 
+  // Lykkehjulet: når resultatet har stået lidt, går turen videre til det næste hold.
+  const passTo = open && applied ? nextSpinner(wheel, teams)?.id : undefined
+  useEffect(() => {
+    if (!id || stoppedAt === null || !passTo) return
+    const wait = stoppedAt + STOP_MS + RESULT_MS + (stoppedHere.has(id) ? 0 : 3000) - Date.now()
+    const timer = setTimeout(() => passWheelTurn(id), Math.max(0, Math.min(wait, RESULT_MS + 3000)))
+    return () => clearTimeout(timer)
+  }, [id, stoppedAt, passTo])
+
   // STOP bliver aktiv, når hjulet er oppe i fart.
   const [readyId, setReadyId] = useState<string | null>(null)
   useEffect(() => {
@@ -39,6 +48,8 @@ export function WheelPanel() {
   }, [id, stoppedAt])
 
   const team = teams.find((t) => t.id === wheel.teamId)
+  const spinner = spinTeam(wheel, teams)
+  const allSpun = wheel.mode === 'chance' && teams.length > 0 && !nextSpinner(wheel, teams)
   const result = spin?.applied && spin.result ? WHEEL_FIELDS[spin.result] : null
   const noPowerups = !powerupsAllowed(live)
 
@@ -69,6 +80,7 @@ export function WheelPanel() {
               onClick={() => pickWheelTeam(t.id)}
             >
               <span className="truncate">{t.name}</span>
+              {wheel.mode === 'chance' && wheel.spun?.includes(t.id) && <Check size={18} className="shrink-0" aria-label="Har spinnet" />}
             </button>
           ))}
       </div>
@@ -78,8 +90,8 @@ export function WheelPanel() {
           <Hand size={32} /> STOP
         </button>
       ) : (
-        <button className="btn tone c-green solid min-h-24 text-3xl font-black" disabled={turning || !team || wheel.fields.length === 0} onClick={spinWheel}>
-          <RotateCw size={32} /> {turning ? 'Bremser…' : 'SPIN'}
+        <button className="btn tone c-green solid min-h-24 text-3xl font-black" disabled={turning || !spinner || wheel.fields.length === 0} onClick={spinWheel}>
+          <RotateCw size={32} /> {turning ? 'Bremser…' : allSpun && !spinner ? 'Alle har spinnet' : spinner && spinner.id !== wheel.teamId ? `SPIN: ${spinner.name}` : 'SPIN'}
         </button>
       )}
       {!team && teams.length > 0 && <p className="text-sm text-white/60">Vælg det hold, der skal spille.</p>}
