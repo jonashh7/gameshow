@@ -6,6 +6,7 @@ import { Feedback } from './Feedback'
 import { IntroScene } from './IntroScene'
 import { showsScoreBar } from '../../core/feedback'
 import { canSignUp } from '../../core/types'
+import { LeadChange } from './LeadChange'
 import { PauseScene } from './Scenes'
 import { ScoreboardScene } from './ScoreboardScene'
 import { PowerupPop } from './PowerupPop'
@@ -53,6 +54,7 @@ export function ScreenView({ showId }: { showId: string }) {
       {scene === 'black' && <div className="absolute inset-0 z-10 bg-black" />}
 
       {live.isLive && scene !== 'black' && scene !== 'intro' && <ScorePops teams={teams} events={events} hidden={scene === 'scoreboard'} raised={bar} />}
+      <LeadChange teams={teams} events={events} live={{ ...live, scene }} />
       <Feedback events={events} live={live} />
       <PowerupPop teams={teams} hidden={!live.isLive || scene === 'black' || scene === 'intro'} />
     </>
