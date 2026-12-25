@@ -84,7 +84,7 @@ export function RoundsPanel({ showId }: { showId: string }) {
               </button>
             )}
             <span className="text-sm text-white/50">
-              {round.defaultPoints} point
+              {Number(round.config.maxPoints) > 1 ? `1-${Number(round.config.maxPoints)}` : round.defaultPoints} point
               {!round.powerupsAllowed && ' · ingen power-ups'}
             </span>
             <Link to={`/host/${showId}/indhold`} className="ml-auto text-sm text-white/60 underline">

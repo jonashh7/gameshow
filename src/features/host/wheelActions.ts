@@ -142,11 +142,11 @@ export function bindDoubleUp(questionId: string) {
   }
 }
 
-/** Holdet svarede rigtigt: giv spørgsmålets point, dobbelt hvis en Double Up er i spil. */
-export function givePoints(team: Team) {
+/** Holdet svarede rigtigt: giv spørgsmålets point (eller dem, hosten vælger), dobbelt hvis en Double Up er i spil. */
+export function givePoints(team: Team, points = state().live.defaultPoints) {
   const { live } = state()
   if (isDoubled(powerupsOf(team), live)) {
-    dispatch(scoreMutation(team.id, live.defaultPoints * 2, 'Double Up'))
+    dispatch(scoreMutation(team.id, points * 2, 'Double Up'))
     disarmDouble(team, false)
-  } else dispatch(scoreMutation(team.id, live.defaultPoints))
+  } else dispatch(scoreMutation(team.id, points))
 }

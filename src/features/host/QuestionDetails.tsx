@@ -1,4 +1,4 @@
-import { isTask, pointsFor, snippetLabel, snippetsOf, type Question, type Round } from '../../core/content'
+import { isTask, maxPointsFor, pointsFor, snippetLabel, snippetsOf, type Question, type Round } from '../../core/content'
 
 /** Spørgsmål og svar til hosten. `step` viser, hvilke ledetråde der er fremme på skærmen. */
 export function QuestionDetails({ round, q, step, points, compact }: { round: Round; q: Question; step?: number; points?: number; compact?: boolean }) {
@@ -18,7 +18,7 @@ export function QuestionDetails({ round, q, step, points, compact }: { round: Ro
       <div className="flex items-baseline gap-3 rounded-lg bg-green-500/15 px-3 py-2">
         <span className="text-xs font-bold tracking-widest text-green-300 uppercase">{isTask(q) ? 'Opgave' : 'Svar'}</span>
         <span className={`min-w-0 flex-1 font-extrabold text-green-200 ${compact ? '' : 'text-xl'}`}>{isTask(q) ? 'Bedste hold får point' : q.answer || '—'}</span>
-        <span className="shrink-0 text-sm text-white/50">{points ?? (snippetsOf(q).length ? snippetsOf(q).map((s) => s.points).join('/') : pointsFor(q, round))} point</span>
+        <span className="shrink-0 text-sm text-white/50">{maxPointsFor(q, round) ? `1-${maxPointsFor(q, round)}` : points ?? (snippetsOf(q).length ? snippetsOf(q).map((s) => s.points).join('/') : pointsFor(q, round))} point</span>
       </div>
       {q.notes && (
         <div className="rounded-lg bg-yellow-500/10 px-3 py-2 text-sm text-yellow-100">

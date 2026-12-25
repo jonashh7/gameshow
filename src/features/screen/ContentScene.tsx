@@ -352,7 +352,7 @@ function QuestionView({ q, turn }: { q: LiveQuestion; turn: Team | null }) {
             </span>
           )}
           <span className="rounded-full border-2 border-neon-yellow px-6 py-1 text-neon-yellow">
-            {q.points} POINT
+            {q.maxPoints ? `1-${q.maxPoints}` : q.points} POINT
           </span>
         </span>
       </div>

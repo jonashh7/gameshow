@@ -182,6 +182,8 @@ export type LiveQuestion = {
   /** null indtil hosten trykker "Afslør svar". */
   answer: string | null
   points: number
+  /** Hosten giver fra 1 til så mange point, alt efter hvor godt svaret er. */
+  maxPoints?: number
   /** Antal afslørede trin (til hostens visning). */
   step: number
   /** Musikquiz: hvilket af mediets udsnit der gælder nu. */
@@ -296,6 +298,12 @@ export function pointsFor(q: Question, r: Round): number {
   return q.points ?? r.defaultPoints
 }
 
+/** Runder, hvor hosten selv vurderer svaret og giver fra 1 til dette antal point. Spørgsmål med egne point eller udsnit er undtaget. */
+export function maxPointsFor(q: Question, r: Round): number | undefined {
+  const max = Math.min(4, Math.round(Number(r.config.maxPoints) || 0))
+  return max > 1 && q.points === null && snippetsOf(q).length === 0 ? max : undefined
+}
+
 /** Bygger den offentlige version af et spørgsmål på et givent trin. Svaret med kun hvis answered. */
 export function publishQuestion(
   q: Question,
@@ -320,6 +328,7 @@ export function publishQuestion(
     zoom: q.zoom ? { scale: zoomAt(q, step, opts.answered), x: q.zoom.x, y: q.zoom.y } : null,
     answer: opts.answered ? q.answer : null,
     points: snippets[snippet]?.points ?? pointsFor(q, r),
+    ...(maxPointsFor(q, r) && { maxPoints: maxPointsFor(q, r) }),
     step,
     ...(snippets.length > 0 && { snippet }),
     ...(r.kind !== 'board' && isTask(q) && { task: true, turn: opts.turn ?? null }),

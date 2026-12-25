@@ -44,6 +44,14 @@ describe('publishQuestion', () => {
     expect(p.points).toBe(2)
   })
 
+  it('lader hosten vælge 1-3 point, men kun når spørgsmålet ikke har sine egne', () => {
+    const judged = { ...round, config: { maxPoints: 3 } }
+    const at = { number: 1, total: 1, step: 0, answered: false }
+    expect(publishQuestion(q, judged, at).maxPoints).toBe(3)
+    expect(publishQuestion({ ...q, points: 1 }, judged, at).maxPoints).toBeUndefined()
+    expect(publishQuestion(q, round, at)).not.toHaveProperty('maxPoints')
+  })
+
   it('zooms out gradually', () => {
     const scales = [0, 1, 2, 3].map((step) => publishQuestion(q, round, { number: 1, total: 1, step, answered: false }).zoom!.scale)
     expect(scales[0]).toBe(5)

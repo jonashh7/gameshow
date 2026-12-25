@@ -192,6 +192,21 @@ function RoundEditor({ round, index, prev, next }: { round: Round; index: number
                 }}
               />
             </Field>
+            {round.kind !== 'timer' && (
+              <Field label="Flest point, du kan give for et svar (tom = standardpoint)">
+                <input
+                  className="input"
+                  type="number"
+                  min={2}
+                  max={4}
+                  defaultValue={round.config.maxPoints ? Number(round.config.maxPoints) : ''}
+                  onBlur={(e) => {
+                    const v = e.target.value.trim() === '' ? undefined : Math.min(4, Math.max(2, Math.round(Number(e.target.value))))
+                    if (v !== round.config.maxPoints) save({ config: { ...round.config, maxPoints: v } })
+                  }}
+                />
+              </Field>
+            )}
             <Field label="Hint: gæt rundens emne før introen (valgfrit)">
               <input
                 className="input"

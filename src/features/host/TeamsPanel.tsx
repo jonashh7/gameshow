@@ -19,6 +19,7 @@ export function TeamsPanel() {
   const undoable = lastUndoable(events)
   const undoTeam = undoable && teams.find((t) => t.id === undoable.teamId)
   const n = live.defaultPoints
+  const max = live.isLive && live.content?.kind === 'question' ? live.content.maxPoints : undefined
   // Taberhjulet kommer først frem, når et hold er kommet langt bagud.
   const totals = teams.map((t) => scores.get(t.id) ?? 0)
   const behind = live.isLive && live.scene !== 'wheel' && live.scene !== 'winner' && Math.max(...totals) - Math.min(...totals) >= FAR_BEHIND
@@ -50,6 +51,8 @@ export function TeamsPanel() {
 
       {teams.length === 0 && <p className="text-white/60">Ingen hold endnu.</p>}
 
+      {max && <p className="text-sm text-white/60">1 point for det, du tænkte på. Op til {max}, hvis de kan fortælle meget om det.</p>}
+
       <div className="grid grid-cols-2 items-start gap-2">
         {[...teams]
           .sort((a, b) => a.sort - b.sort)
@@ -59,6 +62,7 @@ export function TeamsPanel() {
               team={t}
               score={scores.get(t.id) ?? 0}
               n={n}
+              max={max}
               doubled={isDoubled(powerupsOf(t), live)}
               onDelta={(d) => dispatch(scoreMutation(t.id, d))}
             />
@@ -99,7 +103,7 @@ function SignupSwitch() {
   )
 }
 
-function TeamRow({ team, score, n, doubled, onDelta }: { team: Team; score: number; n: number; doubled: boolean; onDelta: (d: number) => void }) {
+function TeamRow({ team, score, n, max, doubled, onDelta }: { team: Team; score: number; n: number; max?: number; doubled: boolean; onDelta: (d: number) => void }) {
   const dispatch = useShow((s) => s.dispatch)
   const [editing, setEditing] = useState(false)
   const [exact, setExact] = useState('')
@@ -115,32 +119,46 @@ function TeamRow({ team, score, n, doubled, onDelta }: { team: Team; score: numb
         <div className="shrink-0 text-right text-3xl sm:text-4xl font-black tabular-nums">{score}</div>
       </div>
 
-      <div className="mt-2 grid grid-cols-4 gap-2">
-        <button className="btn tone c-red px-0 text-lg" onClick={() => onDelta(-1)}>
-          −1
-        </button>
-        {doubled ? (
-          <button
-            className="btn tone c-yellow solid col-span-3 px-1 text-lg whitespace-nowrap"
-            onClick={() => givePoints(team)}
-          >
-            +{n * 2} dobbelt
+      {max ? (
+        // Ét tryk giver 1, 2 eller 3 point. På telefon ligger minus nedenunder, så knapperne er store nok.
+        <div className="mt-2 flex flex-wrap gap-2 sm:flex-nowrap">
+          <button className="btn tone c-red order-last min-h-9 w-full px-0 text-lg sm:order-none sm:min-h-12 sm:w-1/5" onClick={() => onDelta(-1)}>
+            −1
           </button>
-        ) : n === 1 ? (
-          <button className="btn tone c-green solid col-span-3 text-xl" onClick={() => onDelta(1)}>
-            +1
+          {Array.from({ length: max }, (_, i) => (i + 1) * (doubled ? 2 : 1)).map((points, i) => (
+            <button key={i} className={`btn tone ${doubled ? 'c-yellow' : 'c-green'} solid min-h-14 min-w-0 flex-1 px-0 text-xl sm:min-h-12`} onClick={() => givePoints(team, i + 1)}>
+              +{points}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="mt-2 grid grid-cols-4 gap-2">
+          <button className="btn tone c-red px-0 text-lg" onClick={() => onDelta(-1)}>
+            −1
           </button>
-        ) : (
-          <>
-            <button className="btn tone c-green px-0 text-lg" onClick={() => onDelta(1)}>
+          {doubled ? (
+            <button
+              className="btn tone c-yellow solid col-span-3 px-1 text-lg whitespace-nowrap"
+              onClick={() => givePoints(team)}
+            >
+              +{n * 2} dobbelt
+            </button>
+          ) : n === 1 ? (
+            <button className="btn tone c-green solid col-span-3 text-xl" onClick={() => onDelta(1)}>
               +1
             </button>
-            <button className="btn tone c-green solid col-span-2 px-0 text-xl" onClick={() => onDelta(n)}>
-              +{n}
-            </button>
-          </>
-        )}
-      </div>
+          ) : (
+            <>
+              <button className="btn tone c-green px-0 text-lg" onClick={() => onDelta(1)}>
+                +1
+              </button>
+              <button className="btn tone c-green solid col-span-2 px-0 text-xl" onClick={() => onDelta(n)}>
+                +{n}
+              </button>
+            </>
+          )}
+        </div>
+      )}
 
       <PowerupRow team={team} doubled={doubled} editing={editing} />
 
