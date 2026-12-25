@@ -18,7 +18,7 @@ export const travelMs = (art?: MapStop['art']) => (art === 'chance' ? WHEEL_INTR
 export const MIN_SPIN_MS = 1000
 
 export type NextRun =
-  | { do: 'live' | 'intro' | 'map' | 'resume' | 'content' | 'answer' | 'closeWheel' | 'pick-tile' }
+  | { do: 'live' | 'intro' | 'map' | 'resume' | 'content' | 'answer' | 'closeWheel' | 'pick-tile' | 'scoreboard' }
   /** Rejs til et felt på spillepladen, eller åbn det, holdene allerede står på. */
   | { do: 'goto' | 'open'; stop: number }
   | { do: 'winner'; stop: number }
@@ -242,7 +242,10 @@ function onTimer(input: NextInput, t: LiveTimer): NextAction {
     const name = teams.find((x) => x.id === next)?.name
     return { label: name ? `Næste tur: ${name}` : 'Næste tur', hint: 'Husk at give point', color: 'cyan', run: { do: 'timer-ready', round, turn: turn + 1 } }
   }
-  return { ...afterRound(input, t.roundId), hint: 'Husk at give point' }
+  const after = { ...afterRound(input, t.roundId), hint: 'Husk at give point' }
+  // Midtvejs i showet: efter uret vises stillingen én gang, før næste runde.
+  if (input.snapshot.live.scene !== 'scoreboard' && after.run?.do === 'goto') return { ...after, label: 'Vis stillingen', color: 'yellow', run: { do: 'scoreboard' } }
+  return after
 }
 
 function onWheel(input: NextInput): NextAction {

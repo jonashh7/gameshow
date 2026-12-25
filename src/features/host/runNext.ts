@@ -23,6 +23,8 @@ export function runNext(run: NextRun) {
       return dispatch({ type: 'live.set', patch: introPatch() })
     case 'map':
       return showMap()
+    case 'scoreboard':
+      return dispatch({ type: 'live.set', patch: { scene: 'scoreboard', resumeScene: null } })
     case 'resume':
       return dispatch({ type: 'live.set', patch: { scene: live.resumeScene ?? 'scoreboard', resumeScene: null } })
     case 'content':

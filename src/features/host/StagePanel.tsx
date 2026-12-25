@@ -75,7 +75,7 @@ function Now({ round }: { round?: Round }) {
   if (live.scene === 'intro') return <Stage title="Introen"><Text>Når sangen er slut, kommer spillepladen frem, så du kan forklare reglerne.</Text></Stage>
   if (live.scene === 'winner') return <Stage title="Vinderen kåres 🏆" />
   if (live.scene === 'waiting') return <Stage title="Venteskærmen er fremme" />
-  if (live.scene === 'scoreboard') return <Stage title="Pointtavlen er fremme" />
+  if (live.scene === 'scoreboard') return <Stage title="Stillingen er fremme"><Text>Fortæl, hvem der fører. Mangler et hold point, kan du give dem nu.</Text></Stage>
 
   const title = round ? `${roundNumber(round.id)}. ${round.title}` : ''
   switch (round && c?.kind) {

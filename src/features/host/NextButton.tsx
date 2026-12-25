@@ -1,5 +1,5 @@
 import {
-  ChevronRight, Clapperboard, Crown, Eye, FerrisWheel, Hourglass, LayoutGrid, Lightbulb, Play, Radio, Send, SkipForward, Timer, Users, type LucideIcon,
+  ChevronRight, Clapperboard, Crown, Eye, FerrisWheel, Hourglass, LayoutGrid, Lightbulb, Play, Radio, Send, SkipForward, Timer, Trophy, Users, type LucideIcon,
 } from 'lucide-react'
 import { createElement, useEffect, useRef, useState } from 'react'
 import { useContent } from '../../core/contentStore'
@@ -27,6 +27,7 @@ function iconOf({ run, color }: NextAction): LucideIcon {
     case 'step': return Lightbulb
     case 'resume': case 'open': return Play
     case 'wheel-team': case 'task-team': return Users
+    case 'scoreboard': return Trophy
     case 'closeWheel': return FerrisWheel
     default: return ChevronRight
   }
