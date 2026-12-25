@@ -93,11 +93,27 @@ export function MediaPlayer(props: PlayerProps) {
   const { kind, url, start, end } = props.media
   // Ny sang, ny afspiller: ellers sendes kommandoerne til en, der er ved at indlæse.
   if (kind === 'youtube') return <YouTubePlayer key={`${url}/${start}/${end}`} {...props} />
+  if (kind === 'audio') return <AudioPlayer key={url} {...props} />
   return <FilePlayer {...props} />
 }
 
+/**
+ * Lyd, som neonbjælkerne kan følge. Ligger filen på en anden adresse, f.eks. uploadet til Supabase, skal den give lov.
+ * Gør den ikke det, hentes sangen igen uden, så den stadig kan høres; bjælkerne kører så den almindelige animation.
+ */
+function AudioPlayer(props: PlayerProps) {
+  const [open, setOpen] = useState(true)
+  const other = new URL(props.media.url, location.href).origin !== location.origin
+  if (!other) return <FilePlayer {...props} />
+  const refused = () => {
+    setOpen(false)
+    props.onAnalyser?.(null)
+  }
+  return <FilePlayer key={String(open)} {...props} crossOrigin={open} onAnalyser={open ? props.onAnalyser : undefined} onError={open ? refused : props.onError} />
+}
+
 /** Uploadet lyd eller video. */
-function FilePlayer({ media, playing, nonce, loop, onAnalyser, onError }: PlayerProps) {
+function FilePlayer({ media, playing, nonce, loop, onAnalyser, onError, crossOrigin }: PlayerProps & { crossOrigin?: boolean }) {
   const ref = useRef<HTMLVideoElement & HTMLAudioElement>(null)
   const last = useRef<string | null>(null)
   const start = media.start ?? 0
@@ -114,8 +130,7 @@ function FilePlayer({ media, playing, nonce, loop, onAnalyser, onError }: Player
       el.pause()
       return
     }
-    // Lyd fra andre sider må browseren ikke lytte med på; så ville den blive tavs.
-    if (onAnalyser && media.kind === 'audio' && new URL(media.url, location.href).origin === location.origin) onAnalyser(listenTo(el))
+    if (onAnalyser && media.kind === 'audio') onAnalyser(listenTo(el))
     void el.play().catch(() => {})
     let restart: ReturnType<typeof setTimeout> | undefined
     // Et interval i stedet for animationFrame, så det også holder takten, når vinduet er dækket.
@@ -136,7 +151,7 @@ function FilePlayer({ media, playing, nonce, loop, onAnalyser, onError }: Player
     }
   }, [playing, nonce, loop, start, stopAt, media.kind, media.url, onAnalyser])
 
-  if (media.kind === 'audio') return <audio ref={ref} src={media.url} preload="auto" onError={onError} />
+  if (media.kind === 'audio') return <audio ref={ref} src={media.url} crossOrigin={crossOrigin ? 'anonymous' : undefined} preload="auto" onError={onError} />
   return <video ref={ref} src={media.url} className="h-full w-full object-contain" playsInline preload="auto" />
 }
 
