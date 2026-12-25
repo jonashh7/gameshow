@@ -1,13 +1,14 @@
 {
-  "voice": false,
-  "seconds": 27.7,
+  "voice": true,
+  "seconds": 25.2,
+  "burst": 12.84,
   "lines": [
     {"text": "Breaking news.", "at": 3.5},
-    {"text": "Jonas's store nytårsquiz er ramt af besparelser.", "at": 5.1},
-    {"text": "Hele budgettet er brugt på neonlys...", "at": 9.13},
-    {"text": "og dårlige introsange.", "at": 12.37},
-    {"text": "Der er derfor ikke råd til lydeffekter på buzzerne.", "at": 14.54},
-    {"text": "Deltagerne bedes selv sige lyden.", "at": 18.79},
-    {"text": "Den bedste belønnes med ét point.", "at": 21.74}
+    {"text": "Jonas's store nytårsquiz er ramt af besparelser.", "at": 5.02},
+    {"text": "Hele budgettet er brugt på neonlys...", "at": 8.31},
+    {"text": "og dårlige introsange.", "at": 10.84},
+    {"text": "Der er derfor ikke råd til lydeffekter på buzzerne.", "at": 14.35},
+    {"text": "Deltagerne bedes selv sige lyden.", "at": 17.45},
+    {"text": "Den bedste belønnes med ét point.", "at": 19.88}
   ]
 }

@@ -1,6 +1,7 @@
 import { motion, useAnimate } from 'motion/react'
 import { memo, useEffect, useState, type ReactNode } from 'react'
 import { NEWS } from '../../core/music'
+import { Newsreader } from './Newsreader'
 import { useSongTime } from './useSongTime'
 
 export const NEWS_SRC = `${import.meta.env.BASE_URL}audio/breaking.mp3`
@@ -10,13 +11,10 @@ const STING = 0.5
 /** Efter så mange sekunder dækker nyheden hele skærmen. */
 export const NEWS_COVERS = 0.6
 
-/** Så længe holder skalaen, før introsangene brager igennem den. Samme tal som BURST i scripts/make-news.py. */
-const BURST = 1.2
-
 const RED = '#d90429'
-const [, SAVINGS, NEON, SONGS, BUZZERS, SOUND, PRIZE] = NEWS.lines.map((l) => l.at)
-/** Den røde forside viger for studiet, lige før første nyhed. */
-const STUDIO = SAVINGS - 0.5
+const [HELLO, SAVINGS, NEON, SONGS, BUZZERS, SOUND, PRIZE] = NEWS.lines.map((l) => l.at)
+/** Den røde forside viger for studiet, lige før værten siger noget. */
+const STUDIO = HELLO - 0.35
 
 const HEADLINES = [
   { at: STUDIO, text: 'Nytårsquiz ramt af besparelser' },
@@ -30,7 +28,7 @@ const TICKER = ['Neonlysene var på tilbud', 'Det var introsangene ikke', 'Vært
 
 /** Falsk nyhedsudsendelse, der bryder ind i rundens intro. Bliver stående med det sidste billede, til hosten går videre. */
 export function BreakingNews({ startedAt }: { startedAt: number }) {
-  const { t, blocked } = useSongTime(NEWS_SRC, startedAt, NEWS.seconds, false, true)
+  const { t, now, blocked } = useSongTime(NEWS_SRC, startedAt, NEWS.seconds, false, true)
   // Genindlæses skærmen senere, vises slutbilledet uden den røde forside.
   const [late] = useState(() => Date.now() - startedAt > STUDIO * 1000)
   const [scope, animate] = useAnimate()
@@ -49,7 +47,7 @@ export function BreakingNews({ startedAt }: { startedAt: number }) {
           {t >= STUDIO - 0.2 && (
             <>
               <Studio />
-              <Picture t={t} />
+              <Picture t={t} now={now} />
               <LowerThird headline={headline.text} />
             </>
           )}
@@ -167,12 +165,12 @@ const Ticker = memo(() => (
   </div>
 ))
 
-/** Billedet til den sætning, der læses op. */
-function Picture({ t }: { t: number }) {
-  if (t >= PRIZE) return <Shown key="point"><Medal /></Shown>
+/** Værten byder velkommen i studiet, så overtager grafikken, og til sidst er vi tilbage hos værten. */
+function Picture({ t, now }: { t: number; now: () => number }) {
+  if (t >= PRIZE) return <Newsreader key="slut" now={now}><Medal /></Newsreader>
   if (t >= SOUND) return <Shown key="lyd"><Mouth /></Shown>
   if (t >= NEON) return <Shown key="budget"><Budget t={t} /></Shown>
-  return <Shown key="graf"><Crash /></Shown>
+  return <Newsreader key="start" now={now}><Crash /></Newsreader>
 }
 
 const Shown = ({ children }: { children: ReactNode }) => (
@@ -190,8 +188,8 @@ const Crash = memo(() => (
       <path key={y} d={`M60 ${y}H1440`} stroke="#ffffff26" strokeWidth="3" />
     ))}
     <path d="M60 30V570H1440" stroke="#fff" strokeWidth="8" fill="none" />
-    <motion.path d={DROP} fill="none" stroke="#ff3b52" strokeWidth="24" strokeLinejoin="round" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.7, duration: 1.6, ease: 'easeIn' }} />
-    <motion.path d="M1240 552 L1352 560 L1312 455" fill="none" stroke="#ff3b52" strokeWidth="24" strokeLinejoin="round" strokeLinecap="round" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.25, duration: 0.05 }} />
+    <motion.path d={DROP} fill="none" stroke="#ff3b52" strokeWidth="24" strokeLinejoin="round" strokeLinecap="round" initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ delay: SAVINGS - STUDIO + 0.6, duration: 1.6, ease: 'easeIn', opacity: { delay: SAVINGS - STUDIO + 0.6, duration: 0.05 } }} />
+    <motion.path d="M1240 552 L1352 560 L1312 455" fill="none" stroke="#ff3b52" strokeWidth="24" strokeLinejoin="round" strokeLinecap="round" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: SAVINGS - STUDIO + 2.15, duration: 0.05 }} />
   </svg>
 ))
 
@@ -204,10 +202,11 @@ const ramp = (t: number, from: number, seconds: number) => Math.min(1, Math.max(
 
 /** Budgettet, én post ad gangen. Introsangene rammer 100 %, ryster og brager så gennem skalaen. */
 function Budget({ t }: { t: number }) {
-  const crash = SONGS + BURST
+  const crash = NEWS.burst
+  const fill = Math.min(1, (crash - SONGS) * 0.55)
   const burst = t >= crash
-  const straining = !burst && t >= SONGS + BURST * 0.55
-  const songs = Math.round(burst ? 100 + (SONG_PERCENT - 100) * ramp(t, crash, 0.8) : 100 * ramp(t, SONGS, BURST * 0.55))
+  const straining = !burst && t >= SONGS + fill
+  const songs = Math.round(burst ? 100 + (SONG_PERCENT - 100) * ramp(t, crash, 0.8) : 100 * ramp(t, SONGS, fill))
   return (
     <motion.div className="relative flex w-[1560px] flex-col gap-8 text-white" animate={burst ? { x: [0, -46, 38, -26, 16, -6, 0], y: [0, 24, -20, 12, -6, 0, 0] } : { x: 0, y: 0 }} transition={{ duration: 0.7 }}>
       <div className="flex text-[50px] leading-none font-extrabold">Sådan er budgettet brugt</div>
@@ -221,7 +220,7 @@ function Budget({ t }: { t: number }) {
             style={{ width: OVERFLOW, background: '#00f0ff', boxShadow: '0 0 50px #00f0ff' }}
             initial={{ scaleX: 0 }}
             animate={{ scaleX: burst ? 1 : t >= SONGS ? TRACK / OVERFLOW : 0 }}
-            transition={burst ? { duration: 0.16, ease: 'easeOut' } : { duration: BURST * 0.55, ease: 'easeIn' }}
+            transition={burst ? { duration: 0.16, ease: 'easeOut' } : { duration: fill, ease: 'easeIn' }}
           />
         </motion.div>
       </Cost>
