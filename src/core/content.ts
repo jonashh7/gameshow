@@ -87,6 +87,8 @@ export const questionSchema = z.object({
   notes: z.string().default(''),
   /** null = rundens standardpoint. */
   points: z.number().int().nullable().default(null),
+  /** Vis en QR-kode til svarskiltet på telefonen. Gælder kun spørgsmål uden medie. */
+  phoneAnswer: z.boolean().default(false),
 })
 export type Question = z.infer<typeof questionSchema>
 
@@ -197,6 +199,8 @@ export type LiveQuestion = {
   opener?: string | null
   /** Opgave uden svar: `turn` er holdet, der er på (null = ingen endnu). */
   task?: boolean
+  /** Vis QR-koden til svarskiltet, indtil svaret afsløres. */
+  phoneAnswer?: true
   /** Tæller op, hver gang hosten trykker "Forkert", så skærmen viser det røde kryds. */
   wrong?: number
 }
@@ -333,6 +337,7 @@ export function publishQuestion(
     ...(maxPointsFor(q, r) && { maxPoints: maxPointsFor(q, r) }),
     step,
     ...(snippets.length > 0 && { snippet }),
+    ...(q.phoneAnswer && !q.media && !opts.answered && { phoneAnswer: true as const }),
     ...(r.kind !== 'board' && isTask(q) && { task: true, turn: opts.turn ?? null }),
     ...(r.kind === 'board' && { category: q.category, used: opts.used ?? [], turn: opts.turn ?? null, opener: opts.opener ?? null }),
   }

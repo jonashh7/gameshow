@@ -4,6 +4,7 @@ Webbaseret gameshow: kontrolpanel til hosten og en deltagerskærm til TV'et, syn
 
 - `/host/nytaar-2026` – kontrolpanel (virker på laptop, telefon og iPad)
 - `/screen/nytaar-2026` – deltagerskærm (16:9, skaleres til ethvert TV)
+- `/svar` – svarskilt på gæsternes telefoner (QR-kode ved spørgsmål med `phoneAnswer`); intet sendes
 
 ## Sådan hænger det sammen
 

@@ -89,6 +89,10 @@ export function QuestionEditor({ q, index, prev, next, isBoard }: { q: Question;
             />
           </Field>
 
+          {!q.media && (
+            <Check label="Holdene skriver svaret på mobilen (QR-kode på skærmen)" checked={q.phoneAnswer} onChange={(v) => save({ phoneAnswer: v })} />
+          )}
+
           {/* Medie */}
           <div className="flex flex-col gap-2 rounded-lg border border-white/10 p-3">
             <div className="flex flex-wrap items-center gap-2">

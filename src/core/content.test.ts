@@ -24,6 +24,7 @@ const q: Question = {
   answer: 'HEMMELIGT',
   notes: 'NOTE',
   points: null,
+  phoneAnswer: false,
 }
 
 describe('publishQuestion', () => {
@@ -50,6 +51,15 @@ describe('publishQuestion', () => {
     expect(publishQuestion(q, judged, at).maxPoints).toBe(3)
     expect(publishQuestion({ ...q, points: 1 }, judged, at).maxPoints).toBeUndefined()
     expect(publishQuestion(q, round, at)).not.toHaveProperty('maxPoints')
+  })
+
+  it('viser QR-koden til svarskiltet, indtil svaret afsløres', () => {
+    const at = { number: 1, total: 1, step: 0, answered: false }
+    const written = { ...q, media: null, zoom: null, phoneAnswer: true }
+    expect(publishQuestion(written, round, at).phoneAnswer).toBe(true)
+    expect(publishQuestion(written, round, { ...at, answered: true })).not.toHaveProperty('phoneAnswer')
+    expect(publishQuestion({ ...q, phoneAnswer: true }, round, at)).not.toHaveProperty('phoneAnswer')
+    expect(publishQuestion(q, round, at)).not.toHaveProperty('phoneAnswer')
   })
 
   it('zooms out gradually', () => {
