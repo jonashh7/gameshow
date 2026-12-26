@@ -27,6 +27,7 @@ type QuestionRow = {
   answer: string
   notes: string
   points: number | null
+  phone_answer: boolean
 }
 
 const roundFromRow = (r: RoundRow): Round => ({
@@ -64,6 +65,7 @@ const questionFromRow = (q: QuestionRow): Question => ({
   answer: q.answer,
   notes: q.notes,
   points: q.points,
+  phoneAnswer: q.phone_answer ?? false,
 })
 const questionToRow = (showId: string, q: Question): QuestionRow => ({
   id: q.id,
@@ -78,6 +80,7 @@ const questionToRow = (showId: string, q: Question): QuestionRow => ({
   answer: q.answer,
   notes: q.notes,
   points: q.points,
+  phone_answer: q.phoneAnswer ?? false,
 })
 
 export async function fetchContent(db: SupabaseClient, showId: string): Promise<Content> {

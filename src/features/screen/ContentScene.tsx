@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
+import { QRCodeSVG } from 'qrcode.react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { LiveBoard, LiveContent, LiveGuess, LiveQuestion, LiveRoundIntro } from '../../core/content'
 import { loadSealed, unseal } from '../../core/sealedVideo'
@@ -392,6 +393,18 @@ function QuestionView({ q, turn }: { q: LiveQuestion; turn: Team | null }) {
           </h2>
         )}
         {hasMedia && <MediaView key={q.media!.url} q={q} width={bigImage ? 1600 : q.answer !== null ? 1000 : q.clues.length ? 1100 : 1300} height={bigImage ? 720 : q.answer !== null ? 500 : q.clues.length ? (ladder ? 400 : 560) : ladder ? 480 : 620} />}
+        {q.phoneAnswer && (
+          <div className="flex items-center gap-12">
+            <div className="rounded-[28px] bg-white p-7 shadow-[0_0_70px_#00f0ffaa]">
+              <QRCodeSVG value={`${window.location.origin}${import.meta.env.BASE_URL}svar`} size={360} level="M" />
+            </div>
+            <p className="font-retro text-[48px] leading-tight font-black neon-cyan">
+              Scan, skriv jeres svar,
+              <br />
+              og hold mobilen op
+            </p>
+          </div>
+        )}
         {ladder && <SnippetLadder snippets={ladder} active={q.snippet!} />}
         {q.clues.length > 0 && q.answer === null && (
           <div className="flex flex-wrap justify-center gap-5">

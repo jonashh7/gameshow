@@ -133,6 +133,7 @@ function RoundEditor({ round, index, prev, next }: { round: Round; index: number
         answer: '',
         notes: '',
         points: null,
+        phoneAnswer: false,
       } satisfies Question,
     ])
 

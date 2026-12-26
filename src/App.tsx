@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { AnswerPage } from './features/answer/AnswerPage'
 import { ContentPage } from './features/content/ContentPage'
 import { HomePage } from './features/home/HomePage'
 import { HostPage } from './features/host/HostPage'
@@ -17,6 +18,8 @@ export default function App() {
         <Route path="/host/:showId/indhold" element={<ContentPage />} />
         <Route path="/screen/:showId" element={<ScreenPage />} />
         <Route path="/hold/:showId" element={<JoinPage />} />
+        {/* Kort, så QR-koden er nem at scanne. */}
+        <Route path="/svar" element={<AnswerPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
