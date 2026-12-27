@@ -25,7 +25,7 @@ function iconOf({ run, color }: NextAction): LucideIcon {
     case 'board': case 'pick-tile': return LayoutGrid
     case 'timer-ready': return Timer
     case 'step': return Lightbulb
-    case 'resume': case 'open': return Play
+    case 'resume': case 'open': case 'prize-wheel': return Play
     case 'wheel-team': case 'task-team': return Users
     case 'scoreboard': return Trophy
     case 'closeWheel': return FerrisWheel

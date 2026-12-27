@@ -25,21 +25,24 @@ export function powerupsAllowed(live: LiveState = state().live): boolean {
 
 export const isTurning = (w: WheelState) => w.spin !== null && !w.spin.applied
 
-export function openWheel(mode: WheelMode) {
+/** `winner` er holdet, der har vundet sit spin. Ellers vælges holdet ud fra stillingen eller turen. */
+export function openWheel(mode: WheelMode, winner?: string) {
   const { live, teams } = state()
   if (!live.isLive || live.scene === 'wheel') return
   const c = live.content
   const turn = c?.kind === 'board' || c?.kind === 'question' ? c.turn : null
   // Taberhjulet er til holdet, der er bagud. Lykkehjulet begynder med holdet, der har turen.
   const last = standings(teams, state().events).at(-1)
-  const teamId = mode === 'lucky' ? (last?.team.id ?? null) : (turn ?? [...teams].sort((a, b) => a.sort - b.sort)[0]?.id ?? null)
+  const teamId = winner ?? (mode === 'lucky' ? (last?.team.id ?? null) : (turn ?? [...teams].sort((a, b) => a.sort - b.sort)[0]?.id ?? null))
   const interrupted = live.scene === 'pause' || live.scene === 'black'
-  const unfinished = isTurning(live.wheel) // blev skjult midt i et spin: vis det igen
+  // Blev skjult midt i et spin: vis det igen. Et vundet spin får altid sit eget hjul.
+  const unfinished = isTurning(live.wheel) && (mode !== 'buzzer' || live.wheel.mode === 'buzzer')
   // Lykkehjulet har sit eget felt på spillepladen.
   const onRoute: Partial<LiveState> = mode === 'chance' && routeNow()[live.progress + 1]?.art === 'chance' ? { progress: live.progress + 1 } : {}
   // Er musikken i gang, så sæt den på pause: skærmen skifter væk fra spørgsmålet.
   // Kom vi fra spillepladen, er rejsen slut, så den ikke spiller igen, når hjulet lukkes.
-  const content = c?.kind === 'question' && c.mediaPlaying ? { ...c, mediaPlaying: false } : c?.kind === 'map' ? mapAt(onRoute.progress ?? live.progress) : c
+  const content =
+    c?.kind === 'question' && c.mediaPlaying ? { ...c, mediaPlaying: false } : c?.kind === 'map' ? mapAt(onRoute.progress ?? live.progress) : c?.kind === 'wheel-intro' ? c.task : c
   setWheel(
     {
       returnTo: interrupted ? (live.resumeScene ?? 'scoreboard') : live.scene === 'intro' || live.scene === 'waiting' ? 'scoreboard' : live.scene,
@@ -77,6 +80,7 @@ export function passWheelTurn(spinId: string) {
 /** Holdet, SPIN gælder for: det valgte, eller det næste, hvis det valgte lige har fået sit spin på Lykkehjulet. */
 export function spinTeam(w: WheelState, teams: Team[]): Team | undefined {
   if (w.mode === 'chance' && w.spin?.applied) return nextSpinner(w, teams)
+  if (w.mode === 'buzzer' && w.spin?.applied) return undefined // der er kun vundet ét spin
   return teams.find((t) => t.id === w.teamId)
 }
 

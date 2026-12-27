@@ -51,6 +51,7 @@ describe('farver', () => {
   it('har aldrig samme farve på to nabofelter, uanset hvilke felter der er slået til', () => {
     for (const allowed of [true, false]) {
       expect(clash(wheelFields('chance', [], allowed))).toBe(false)
+      expect(clash(wheelFields('buzzer', [], allowed))).toBe(false)
       for (let bits = 1; bits < 2 ** ALL_FIELDS.length; bits++) expect(clash(wheelFields('lucky', ALL_FIELDS.filter((_, i) => bits & (1 << i)), allowed))).toBe(false)
     }
   })
@@ -72,6 +73,13 @@ describe('Lykkehjulet', () => {
       const { slot, result } = drawResult(fields)
       expect(fields[slot]).toBe(result)
     }
+  })
+})
+
+describe('Hjulet for den bedste buzzerlyd', () => {
+  it('har syv felter uden minus, og Gratis gæt er den eneste fordel', () => {
+    expect([...wheelFields('buzzer', [], true)].sort()).toEqual(['cheers', 'cheers', 'free', 'free', 'point', 'point', 'point2'])
+    expect([...wheelFields('buzzer', [], false)].sort()).toEqual(['cheers', 'cheers', 'point', 'point', 'point2'])
   })
 })
 

@@ -1,4 +1,4 @@
-import { Pause, Play, RotateCcw, X } from 'lucide-react'
+import { Pause, Play, RotateCcw, Trophy, X } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import {
@@ -9,7 +9,7 @@ import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { useShow } from '../../core/store'
 import { useIntroOver } from '../../core/useIntroOver'
 import { formatTimer, useTimerLeft } from '../../core/useTimerLeft'
-import { currentLiveQuestion, goToStep, markWrong, mediaControl, roundNumber, routeNow, setTurn, showTimer, teamOrder, toggleTimer } from './liveContent'
+import { crownTask, currentLiveQuestion, goToStep, markWrong, mediaControl, roundNumber, routeNow, setTurn, showTimer, teamOrder, toggleTimer } from './liveContent'
 import { usePrepared } from './prepared'
 import { PerksPicker } from './PerksPicker'
 import { QuestionDetails } from './QuestionDetails'
@@ -101,6 +101,8 @@ function Now({ round }: { round?: Round }) {
       )
     case 'question':
       return <LiveQuestion title={title} />
+    case 'wheel-intro':
+      return <Stage title={title} note="Lykkehjulet"><Text>Introen spiller. Hjulet åbner af sig selv, når sangen er slut.</Text></Stage>
     case 'board':
       return <Tiles title={title} round={round!} />
     case 'timer':
@@ -136,8 +138,28 @@ function LiveQuestion({ title }: { title: string }) {
       <QuestionDetails round={r} q={q} step={lq.step} points={lq.points} />
       {playable && <MediaButtons q={q} playing={lq.mediaPlaying} played={lq.mediaPlaying || lq.mediaNonce > 0} snippet={lq.snippet} answered={answered} />}
       {(isBoard || lq.task) && <TurnPicker label={lq.task ? 'Hvem er på?' : 'Hvem svarer?'} active={lq.turn ?? null} onPick={(id) => setTurn(r, id)} />}
+      {lq.task && <TaskWinner turn={lq.turn ?? null} winner={lq.winner} />}
       {!answered && !lq.task && !playable && <WrongButton />}
     </Stage>
+  )
+}
+
+/** Når det sidste hold har været på, kårer hosten vinderen. Trykket starter introen til Lykkehjulet. */
+function TaskWinner({ turn, winner }: { turn: string | null; winner?: string }) {
+  const teams = useShow((s) => s.snapshot.teams)
+  const order = teamOrder(teams)
+  if (!winner && (turn === null || turn !== order.at(-1))) return null
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-yellow-400/50 bg-yellow-400/10 p-3">
+      <span className="font-bold">{winner ? 'Vinderen har fået hjulet. Tryk for at vise det igen:' : 'Hvem var bedst? Holdet vinder et spin på Lykkehjulet.'}</span>
+      <div className="grid grid-cols-2 gap-2">
+        {order.map((id) => (
+          <button key={id} className="btn tone c-yellow solid min-h-14 min-w-0" onClick={() => crownTask(id)}>
+            <Trophy size={20} className="shrink-0" /> <span className="truncate">{teams.find((t) => t.id === id)!.name}</span>
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }
 
