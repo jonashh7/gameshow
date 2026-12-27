@@ -199,6 +199,8 @@ export type LiveQuestion = {
   opener?: string | null
   /** Opgave uden svar: `turn` er holdet, der er på (null = ingen endnu). */
   task?: boolean
+  /** Holdet, der vandt opgaven og har fået sit spin på Lykkehjulet. */
+  winner?: string
   /** Vis QR-koden til svarskiltet, indtil svaret afsløres. */
   phoneAnswer?: true
   /** Tæller op, hver gang hosten trykker "Forkert", så skærmen viser det røde kryds. */
@@ -298,7 +300,17 @@ export type LiveMap = {
   startedAt?: number
 }
 
-export type LiveContent = LiveQuestion | LiveRoundIntro | LiveGuess | LiveBoard | LiveTimer | LiveMap
+/** Introen til Lykkehjulet for den bedste buzzerlyd. Bagefter åbner hjulet, og opgaven lægges tilbage som indhold. */
+export type LiveWheelIntro = {
+  kind: 'wheel-intro'
+  roundId: string
+  /** Holdet, der har vundet spinnet. */
+  teamId: string
+  startedAt: number
+  task: LiveQuestion
+}
+
+export type LiveContent = LiveWheelIntro | LiveQuestion | LiveRoundIntro | LiveGuess | LiveBoard | LiveTimer | LiveMap
 
 export function pointsFor(q: Question, r: Round): number {
   return q.points ?? r.defaultPoints

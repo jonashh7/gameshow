@@ -62,7 +62,7 @@ export function WheelScene({ wheel, teams }: { wheel: WheelState; teams: Team[] 
             ) : (
               <motion.div key="spil" className="flex w-full flex-col items-center gap-9" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }}>
                 <h1 className="font-display text-[96px] leading-[1.1] neon-pink">
-                  {wheel.mode === 'chance' ? 'Lykke-' : 'Taber-'}
+                  {wheel.mode === 'lucky' ? 'Taber-' : 'Lykke-'}
                   <br />
                   hjulet
                 </h1>

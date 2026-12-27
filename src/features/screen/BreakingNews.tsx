@@ -22,7 +22,7 @@ const HEADLINES = [
   { at: SONGS, text: 'Dårlige introsange sprænger budgettet' },
   { at: BUZZERS, text: 'Ikke råd til lydeffekter på buzzerne' },
   { at: SOUND, text: 'Deltagerne må selv sige lyden' },
-  { at: PRIZE, text: 'Den bedste lyd belønnes med ét point' },
+  { at: PRIZE, text: 'Bedste lyd får et spin på lykkehjulet' },
 ]
 const TICKER = ['Neonlysene var på tilbud', 'Det var introsangene ikke', 'Værten afviser at vise regnskabet', 'Champagnen er ikke berørt af besparelserne', 'Eksperter kalder budgettet ”meget lyserødt”', 'Buzzere kan afhentes, når de er betalt']
 
@@ -317,8 +317,13 @@ const Medal = memo(() => (
     <path d="M-120 60 L-190 290 L-105 245 L-50 295 L0 120 L50 295 L105 245 L190 290 L120 60Z" fill={RED} />
     <circle cy="-60" r="215" fill="#b7791f" />
     <circle cy="-60" r="195" fill="#ffd84d" />
-    <circle cy="-60" r="160" fill="none" stroke="#b7791f" strokeWidth="8" />
-    <text y="10" textAnchor="middle" fontSize="210" fontWeight="800" fill="#5b3a05">1</text>
-    <text y="62" textAnchor="middle" fontSize="50" fontWeight="800" fill="#5b3a05">POINT</text>
+    <motion.g style={{ x: 0, y: -60 }} animate={{ rotate: 360 }} transition={{ duration: 7, repeat: Infinity, ease: 'linear' }}>
+      <circle r="165" fill="#0b0614" />
+      {['#ff2bd6', '#ffe14d', '#00f0ff', '#39ff88', '#a855f7', '#ff8a3d'].map((color, i) => (
+        <path key={color} d="M0 0 L-80 -138.6 A160 160 0 0 1 80 -138.6 Z" fill={color} stroke="#0b0614" strokeWidth="6" transform={`rotate(${i * 60})`} />
+      ))}
+    </motion.g>
+    <circle cy="-60" r="34" fill="#fff" stroke="#0b0614" strokeWidth="6" />
+    <path d="M-30 -268 H30 L0 -196Z" fill="#fff" stroke="#0b0614" strokeWidth="6" strokeLinejoin="round" />
   </motion.svg>
 ))
