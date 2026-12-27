@@ -10,6 +10,9 @@ export const setSilent = (v: boolean) => {
   silent = v
 }
 
+export const isSilent = () => silent
+export const audioContext = () => (ctx ??= new AudioContext())
+
 function beep(freq: number, seconds: number, type: OscillatorType, volume: number, delay = 0, out?: AudioNode) {
   if (silent) return
   try {
