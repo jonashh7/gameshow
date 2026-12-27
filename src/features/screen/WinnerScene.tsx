@@ -9,9 +9,9 @@ import { usePreview } from './preview'
 import { TeamBadge } from './Scenes'
 import { useSongTime } from './useSongTime'
 
-export const WINNER_SRC = `${import.meta.env.BASE_URL}audio/vinder-lang.mp3`
+export const WINNER_SRC = `${import.meta.env.BASE_URL}audio/vinder-optakt.mp3`
 
-/** Tider i sekunder i den forlængede vindersang (scripts/extend-winner-song.py). Ret dem her, hvis billede og lyd ikke følges. */
+/** Tider i sekunder i vindersangen med lang optakt (scripts/extend-winner-song.py). Ret dem her, hvis billede og lyd ikke følges. */
 const CUE = {
   lead: [0.1, 3.7], // optakten: "Alle spørgsmål er stillet" · "Alle point er talt"
   intro: [8.5, 9.45, 10.25, 11.0], // "Og vinderen" · "af Jonas'" · "store nytårsquiz" · "er…"
@@ -20,12 +20,9 @@ const CUE = {
   remembered: [13.4, 14.1, 15.7], // "I huskede" · "2026" · "bedst"
   newYear: 17.1, // "Godt nytår!"
   drop: 17.95,
-  party: 21.62, // festen gentages
-  newYear2: 29.05, // "Godt nytår!" igen
-  drop2: 29.95,
   end: WINNER_SECONDS,
 }
-const HITS = [CUE.reveal, CUE.remembered[0], CUE.newYear, CUE.drop, CUE.party, CUE.newYear2, CUE.drop2]
+const HITS = [CUE.reveal, CUE.remembered[0], CUE.newYear, CUE.drop]
 
 /** Showets afslutning i takt med vindersangen. Bliver stående, til hosten skifter. */
 export function WinnerScene({ startedAt, teams, events }: { startedAt: number; teams: Team[]; events: ScoreEvent[] }) {
@@ -46,9 +43,7 @@ export function WinnerScene({ startedAt, teams, events }: { startedAt: number; t
   const winners = rows.filter((r) => r.rank === 1)
   const others = rows.filter((r) => r.rank > 1)
   const headline =
-    late || t >= CUE.newYear2 ? 'Godt nytår!'
-    : t >= CUE.party ? 'Skål for vinderne!'
-    : t >= CUE.newYear ? 'Godt nytår!'
+    late || t >= CUE.newYear ? 'Godt nytår!'
     : t >= CUE.remembered[0] ? 'remembered'
     : winners.length > 1 ? 'Uafgjort!' : 'Vinder!'
 
@@ -86,7 +81,7 @@ export function WinnerScene({ startedAt, teams, events }: { startedAt: number; t
                     ))}
                   </motion.div>
                 )}
-                {!late && !preview && t >= CUE.drop && <Burst key={t >= CUE.drop2 ? 2 : 1} />}
+                {!late && !preview && t >= CUE.drop && <Burst />}
                 <motion.div className="pointer-events-none absolute inset-0 bg-white" initial={{ opacity: late ? 0 : 1 }} animate={{ opacity: 0 }} transition={{ duration: 0.7 }} />
               </motion.div>
             )}

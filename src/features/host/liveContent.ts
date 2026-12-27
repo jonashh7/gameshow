@@ -1,7 +1,7 @@
 import { boardTurn, isTask, roundTimerMs, timerLeft, configUsed, introVideo, guessHint, hasNews, publishGuess, nextTeam, publishBoard, publishQuestion, snippetsOf, usedTiles, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { publishMap, route } from '../../core/map'
-import { NEWS_AT } from '../../core/music'
+import { NEWS_AT, PRIZE_INTRO_SECONDS } from '../../core/music'
 import { travelMs } from '../../core/nextAction'
 import { useShow } from '../../core/store'
 import type { Team } from '../../core/types'
@@ -191,6 +191,27 @@ export function currentLiveQuestion(): { live: LiveQuestion; q: Question; r: Rou
   const q = c.questions.find((x) => x.id === live.questionId)
   const r = c.rounds.find((x) => x.id === live.roundId)
   return q && r ? { live, q, r } : null
+}
+
+/** Holdet vandt opgaven: introen til Lykkehjulet spiller, og bagefter åbner hjulet af sig selv. */
+export function crownTask(teamId: string) {
+  const cur = currentLiveQuestion()
+  if (!cur?.live.task) return
+  const startedAt = Date.now()
+  dispatch({
+    type: 'live.set',
+    patch: { scene: 'content', resumeScene: null, content: { kind: 'wheel-intro', roundId: cur.r.id, teamId, startedAt, task: { ...cur.live, turn: teamId, winner: teamId } } },
+  })
+  setTimeout(() => {
+    const now = useShow.getState().snapshot.live
+    // Har hosten skiftet skærm imens, gør vi ikke noget.
+    if (now.isLive && now.scene === 'content' && now.content?.kind === 'wheel-intro' && now.content.startedAt === startedAt) openPrizeWheel()
+  }, PRIZE_INTRO_SECONDS * 1000)
+}
+
+export function openPrizeWheel() {
+  const live = liveNow()
+  if (live?.kind === 'wheel-intro') openWheel('buzzer', live.teamId)
 }
 
 function republish(next: { step?: number; answered?: boolean; mediaPlaying?: boolean; mediaNonce?: number }) {

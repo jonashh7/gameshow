@@ -1,15 +1,16 @@
 import { AnimatePresence, motion, useAnimate } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { LiveMap } from '../../core/content'
-import { WHEEL_INTRO_SECONDS, WHEEL_LEAD_SECONDS } from '../../core/music'
+import { PRIZE_LEAD_SECONDS, PRIZE_SONG_FROM, WHEEL_INTRO_SECONDS, WHEEL_LEAD_SECONDS } from '../../core/music'
 import type { Team } from '../../core/types'
-import { wheelFields } from '../../core/wheel'
+import { WHEEL_FIELDS, WHEEL_NAME, wheelFields, type WheelMode } from '../../core/wheel'
 import { Burst } from './Burst'
 import { boardLayout, MapScene, Road, Stop, tokenSize } from './MapScene'
 import { BAR_H } from './ScoreBar'
+import { usePreview } from './preview'
 import { TeamBadge } from './Scenes'
 import { STAGE_H } from './Stage'
-import { tick } from './sound'
+import { fanfare, tick } from './sound'
 import { useSongTime } from './useSongTime'
 import { Disc, Pointer, Rim } from './WheelScene'
 import { introTurn } from './wheelIntroTurn'
@@ -53,135 +54,115 @@ type Props = { map: LiveMap; startedAt: number; teams: Team[] }
 /** Overraskelsen på vej til Lykkehjulet. Genindlæses skærmen efter sangen, vises bare pladen med hjulet. */
 export function WheelIntro(props: Props) {
   const [late] = useState(() => Date.now() - props.startedAt > WHEEL_INTRO_SECONDS * 1000)
-  return late ? <MapScene map={props.map} teams={props.teams} /> : <Show {...props} />
+  return late ? <MapScene map={props.map} teams={props.teams} /> : <Surprise {...props} />
+}
+
+/** Sangen begynder `lead` sekunder efter starten, og `from` sekunder inde. */
+function useIntroSong(startedAt: number, lead: number, from = 0, silent = false) {
+  // En lille forsinkelse på vejen til skærmen må ikke klippe begyndelsen af sangen.
+  const [begin] = useState(() => (Date.now() - startedAt < 1500 ? Date.now() : startedAt) + (lead - from) * 1000)
+  return { begin, ...useSongTime(WHEEL_SRC, begin, CUE.end, silent, true, from) }
 }
 
 /**
  * Det ligner en helt almindelig rejse til næste runde, men sangen slukker lyset, og hjulet bryder op af vejen.
  * Til sidst står det præcis, hvor hjulspillet tager over.
  */
-function Show({ map, startedAt, teams }: Props) {
-  // En lille forsinkelse på vejen til skærmen må ikke klippe begyndelsen af sangen.
-  const [begin] = useState(() => (Date.now() - startedAt < 1500 ? Date.now() : startedAt) + WHEEL_LEAD_SECONDS * 1000)
-  const { t, blocked } = useSongTime(WHEEL_SRC, begin, CUE.end, false, true)
-
-  const { stops, at = 0, from = 0 } = map
-  const { pos, road, spot } = boardLayout(stops.length)
+function Surprise({ map, startedAt, teams }: Props) {
+  const song = useIntroSong(startedAt, WHEEL_LEAD_SECONDS)
+  const { t } = song
+  const { stops, at = 0 } = map
+  const { pos, spot } = boardLayout(stops.length)
   const origin = spot(at) ?? pos[0]
-  const start = spot(from) ?? { x: pos[0].x - 200, y: pos[0].y, s: 1 }
-  const next = Math.min(stops.length - 1, Math.ceil(at)) // runden, alle tror, de er på vej til
-
-  const moving = t >= 0.5 - WHEEL_LEAD_SECONDS
-  const setOff = moving && t < 0
   const dark = t >= CUE.boom
+  const out = t >= CUE.kicks[0]
+
+  return (
+    <WheelShow {...song} origin={origin} mode="chance">
+      <Board map={map} teams={teams} t={t} />
+
+      {/* Tekst i mørket */}
+      <AnimatePresence>
+        {dark && !out && (
+          <motion.div key="mørke" className="absolute inset-x-0 top-[200px] text-center font-retro font-black text-white" exit={{ opacity: 0, scale: 1.6, transition: { duration: 0.12 } }}>
+            <motion.div className="text-[170px] leading-none" style={{ textShadow: '0 0 40px #ef4444' }} initial={{ scale: 3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 16 }}>
+              VENT!
+            </motion.div>
+            {t >= CUE.hint && (
+              <motion.div className="mt-8 text-[64px] leading-tight text-neon-yellow" initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0.5, 1] }} transition={{ duration: 0.8 }}>
+                Der er noget på vejen…
+              </motion.div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </WheelShow>
+  )
+}
+
+/** Holdet med den bedste buzzerlyd hyldes, og så kommer hjulet med samme sang og billeder, men uden overraskelsen på pladen. */
+export function PrizeWheelIntro({ startedAt, team }: { startedAt: number; team: Team | null }) {
+  const preview = usePreview()
+  const song = useIntroSong(startedAt, PRIZE_LEAD_SECONDS, PRIZE_SONG_FROM, preview)
+  const [fresh] = useState(() => song.t < CUE.kicks[0])
+  useEffect(() => {
+    if (fresh && !preview) fanfare()
+  }, [fresh, preview])
+  const winner = (
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-12 text-center font-retro font-black">
+      <div className="text-[100px] leading-none neon-cyan">BEDSTE BUZZERLYD</div>
+      {team && (
+        <>
+          <TeamBadge team={team} size={380} />
+          <div className="max-w-[1700px] truncate text-[110px] leading-tight" style={{ color: team.color, textShadow: `0 0 40px ${team.color}` }}>
+            {team.name}
+          </div>
+        </>
+      )}
+    </div>
+  )
+  if (preview) return winner
+  return (
+    <WheelShow {...song} origin={{ x: 960, y: 900 }} mode="buzzer">
+      <AnimatePresence>
+        {song.t < CUE.kicks[0] && (
+          <motion.div
+            key="vinder"
+            className="absolute inset-0"
+            initial={{ opacity: 0, scale: 0.4 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, y: -900, transition: { duration: 0.35, ease: 'easeIn' } }}
+            transition={{ type: 'spring', stiffness: 190, damping: 14 }}
+          >
+            {winner}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </WheelShow>
+  )
+}
+
+type ShowProps = { t: number; begin: number; blocked: boolean; origin: { x: number; y: number }; mode: WheelMode; children: ReactNode }
+
+/** Fra trommerne og frem: hjulet hamres op fra `origin`, teksten følger sangen, og hjulet ender på sin plads. `children` er det, der ses før. */
+function WheelShow({ t, begin, blocked, origin, mode, children }: ShowProps) {
   const out = t >= CUE.kicks[0]
   const zoom = t >= CUE.line1[0]
   const prizes = t >= CUE.prizes[0] - 0.25 && t < CUE.letters - 0.35
   const finale = t >= CUE.finale
   const settle = t >= CUE.settle
-  const pulse = Math.floor((t - CUE.stabs) / PULSE)
-  const stab = t >= CUE.stabs && t < CUE.hush && pulse % 2 === 0
-
-  useEffect(() => {
-    if (setOff) tick()
-  }, [setOff])
 
   const [scope, animate] = useAnimate()
   const hits = HITS.filter((h) => t >= h).length
   useEffect(() => {
     if (hits) void animate(scope.current, { x: [0, -26, 20, -10, 0], y: [0, 14, -12, 5, 0] }, { duration: 0.4 })
   }, [hits, animate, scope])
-
-  const sorted = [...teams].sort((a, b) => a.sort - b.sort)
-  const token = tokenSize(teams.length)
   const kicks = CUE.kicks.filter((k) => t >= k).length
 
   return (
     <motion.div className="absolute inset-0 overflow-hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
       <div ref={scope} className="absolute inset-0">
-        {/* Pladen. Kameraet kører langsomt ind mod stedet, hvor hjulet gemmer sig, og til sidst lige igennem det. */}
-        {t < CUE.line1[2] && (
-          <motion.div
-            className="absolute inset-0"
-            style={{ transformOrigin: `${origin.x}px ${origin.y}px` }}
-            animate={{ scale: zoom ? 4.5 : dark ? 1.35 : 1, opacity: zoom ? 0 : 1 }}
-            transition={zoom ? { duration: 1.1, ease: 'easeIn' } : { duration: 2.5, ease: 'easeInOut' }}
-          >
-            {!dark && (
-              <div className="absolute inset-x-0 top-[50px] text-center" style={{ opacity: stab || t >= CUE.hush ? 0.25 : 1 }}>
-                <div className="font-retro text-[40px] font-bold tracking-[0.4em] neon-cyan">NÆSTE RUNDE</div>
-                <div className="mt-3 font-display text-[110px] leading-none whitespace-nowrap neon-pink">{stops[next].title}</div>
-              </div>
-            )}
-            <Road d={road} still={dark} />
-            {stops
-              .map((stop, i) => ({ stop, i, p: pos[i] }))
-              .sort((a, b) => a.p.y - b.p.y)
-              .map(({ stop, i, p }) => (
-                <Stop key={i} stop={stop} number={i + 1} p={p} active={i === next && t < CUE.stabs} still={dark} picked={false} done={i < at} dimmed={false} />
-              ))}
-
-            {/* Lyset: blinker i takt med stødene, dæmpes og går helt ud. Kun stedet på vejen lyser. */}
-            <div
-              className="absolute inset-[-600px]"
-              style={{
-                opacity: dark ? 1 : t >= CUE.hush ? 0.75 : stab ? 0.6 : 0,
-                transition: t >= CUE.hush && !dark ? 'opacity 0.5s' : undefined,
-                background: dark ? `radial-gradient(ellipse 330px 260px at ${origin.x + 600}px ${origin.y + 540}px, transparent 30%, #04010af2 100%)` : '#04010a',
-              }}
-            />
-
-            {/* Noget lyser op gennem vejen */}
-            {t >= CUE.boom + 0.6 && (
-              <motion.div
-                className="absolute"
-                style={{ left: origin.x - 300, top: origin.y - 700, width: 600, height: 720, background: `linear-gradient(0deg, ${GOLD}dd, transparent)`, clipPath: 'polygon(38% 100%, 62% 100%, 100% 0, 0 0)' }}
-                initial={{ opacity: 0, scaleX: 0.05 }}
-                animate={{ opacity: [0.2, 0.9], scaleX: out ? 1.6 : 0.8 }}
-                transition={{ duration: out ? 0.2 : 1.9 }}
-              />
-            )}
-
-            {/* Holdene er på vej, stopper brat og bliver væltet til side, da hjulet kommer op */}
-            {sorted.map((team, i) => {
-              const side = i - (sorted.length - 1) / 2
-              return (
-                <motion.div
-                  key={team.id}
-                  className="absolute z-20 rounded-2xl"
-                  style={{ boxShadow: `0 0 26px ${team.color}` }}
-                  initial={{ left: start.x - token / 2 + side * (token + 8), top: start.y - token * 0.15 }}
-                  animate={
-                    out
-                      ? { left: origin.x - token / 2 + (side < 0 ? -1 : 1) * (330 + Math.abs(side) * token), top: origin.y - 30, rotate: side < 0 ? -380 : 380, y: [0, -260, 0] }
-                      : moving
-                        ? { left: origin.x - token / 2 + side * (token + 8), top: origin.y - token * 0.15, y: dark ? 0 : [0, -40, 0, -40, 0, -40, 0] }
-                        : { y: [0, -14, 0] }
-                  }
-                  transition={out ? { duration: 0.75, ease: 'easeOut' } : { duration: moving ? CUE.hush + WHEEL_LEAD_SECONDS - 0.5 : 0.5, ease: 'easeInOut' }}
-                >
-                  <TeamBadge team={team} size={token} />
-                </motion.div>
-              )
-            })}
-          </motion.div>
-        )}
-
-        {/* Tekst i mørket */}
-        <AnimatePresence>
-          {t >= CUE.boom && !out && (
-            <motion.div key="mørke" className="absolute inset-x-0 top-[200px] text-center font-retro font-black text-white" exit={{ opacity: 0, scale: 1.6, transition: { duration: 0.12 } }}>
-              <motion.div className="text-[170px] leading-none" style={{ textShadow: '0 0 40px #ef4444' }} initial={{ scale: 3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 16 }}>
-                VENT!
-              </motion.div>
-              {t >= CUE.hint && (
-                <motion.div className="mt-8 text-[64px] leading-tight text-neon-yellow" initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0.5, 1] }} transition={{ duration: 0.8 }}>
-                  Der er noget på vejen…
-                </motion.div>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {children}
 
         {/* Gyldne stråler bag hjulet */}
         {zoom && (
@@ -197,7 +178,7 @@ function Show({ map, startedAt, teams }: Props) {
           />
         )}
 
-        {out && <BigWheel begin={begin} origin={origin} kicks={kicks} zoom={zoom} prizes={prizes} settle={settle} />}
+        {out && <BigWheel begin={begin} origin={origin} kicks={kicks} zoom={zoom} prizes={prizes} settle={settle} mode={mode} />}
 
         {/* "Et hjul af lykke, alt kan ske" */}
         <AnimatePresence>
@@ -245,7 +226,7 @@ function Show({ map, startedAt, teams }: Props) {
                       className="flex h-[400px] w-[460px] flex-col items-center justify-center gap-7 rounded-[44px] border-[10px]"
                       style={{ borderColor: open ? p.color : '#6b21a8', background: open ? `linear-gradient(160deg, ${p.color}77, #0b0614 75%)` : '#1b0b33', boxShadow: open ? `0 0 90px ${p.color}` : '0 20px 50px #000a' }}
                     >
-                      <span className={open ? 'text-[180px] leading-none' : 'font-retro text-[220px] leading-none font-black text-neon-purple'}>{open ? p.icon : '?'}</span>
+                      <span className={open ? 'text-[180px] leading-none' : 'font-retro text-[220px] leading-none font-black text-neon-purple'}>{open ? (i === 2 && mode === 'buzzer' ? WHEEL_FIELDS.free.icon : p.icon) : '?'}</span>
                       {open && <span className="font-retro text-[52px] leading-none font-black whitespace-nowrap text-white">{p.text}</span>}
                     </div>
                   </motion.div>
@@ -260,7 +241,7 @@ function Show({ map, startedAt, teams }: Props) {
           {t >= CUE.letters - 0.3 && !settle && (
             <motion.div key="navn" className="absolute inset-x-0 bottom-[60px] flex flex-col items-center gap-7" exit={{ opacity: 0, y: 260, transition: { duration: 0.35 } }}>
               <motion.div className="flex gap-3" animate={{ scale: finale ? [1.35, 1.06] : 1 }} transition={{ duration: 0.4 }}>
-                {[...map.surprise!.title.toUpperCase()].map((c, i) => {
+                {[...`${WHEEL_NAME[mode]}et`.toUpperCase()].map((c, i) => {
                   const lit = t >= CUE.letters + i * PULSE
                   const color = i % 2 ? '#ff2bd6' : '#00f0ff'
                   return (
@@ -308,11 +289,101 @@ function Show({ map, startedAt, teams }: Props) {
   )
 }
 
-type WheelProps = { begin: number; origin: { x: number; y: number }; kicks: number; zoom: boolean; prizes: boolean; settle: boolean }
+/** Pladen. Kameraet kører langsomt ind mod stedet, hvor hjulet gemmer sig, og til sidst lige igennem det. */
+function Board({ map, teams, t }: { map: LiveMap; teams: Team[]; t: number }) {
+  const { stops, at = 0, from = 0 } = map
+  const { pos, road, spot } = boardLayout(stops.length)
+  const origin = spot(at) ?? pos[0]
+  const start = spot(from) ?? { x: pos[0].x - 200, y: pos[0].y, s: 1 }
+  const next = Math.min(stops.length - 1, Math.ceil(at)) // runden, alle tror, de er på vej til
+
+  const moving = t >= 0.5 - WHEEL_LEAD_SECONDS
+  const setOff = moving && t < 0
+  const dark = t >= CUE.boom
+  const out = t >= CUE.kicks[0]
+  const zoom = t >= CUE.line1[0]
+  const pulse = Math.floor((t - CUE.stabs) / PULSE)
+  const stab = t >= CUE.stabs && t < CUE.hush && pulse % 2 === 0
+  useEffect(() => {
+    if (setOff) tick()
+  }, [setOff])
+
+  const sorted = [...teams].sort((a, b) => a.sort - b.sort)
+  const token = tokenSize(teams.length)
+  if (t >= CUE.line1[2]) return null
+  return (
+    <motion.div
+      className="absolute inset-0"
+      style={{ transformOrigin: `${origin.x}px ${origin.y}px` }}
+      animate={{ scale: zoom ? 4.5 : dark ? 1.35 : 1, opacity: zoom ? 0 : 1 }}
+      transition={zoom ? { duration: 1.1, ease: 'easeIn' } : { duration: 2.5, ease: 'easeInOut' }}
+    >
+      {!dark && (
+        <div className="absolute inset-x-0 top-[50px] text-center" style={{ opacity: stab || t >= CUE.hush ? 0.25 : 1 }}>
+          <div className="font-retro text-[40px] font-bold tracking-[0.4em] neon-cyan">NÆSTE RUNDE</div>
+          <div className="mt-3 font-display text-[110px] leading-none whitespace-nowrap neon-pink">{stops[next].title}</div>
+        </div>
+      )}
+      <Road d={road} still={dark} />
+      {stops
+        .map((stop, i) => ({ stop, i, p: pos[i] }))
+        .sort((a, b) => a.p.y - b.p.y)
+        .map(({ stop, i, p }) => (
+          <Stop key={i} stop={stop} number={i + 1} p={p} active={i === next && t < CUE.stabs} still={dark} picked={false} done={i < at} dimmed={false} />
+        ))}
+
+      {/* Lyset: blinker i takt med stødene, dæmpes og går helt ud. Kun stedet på vejen lyser. */}
+      <div
+        className="absolute inset-[-600px]"
+        style={{
+          opacity: dark ? 1 : t >= CUE.hush ? 0.75 : stab ? 0.6 : 0,
+          transition: t >= CUE.hush && !dark ? 'opacity 0.5s' : undefined,
+          background: dark ? `radial-gradient(ellipse 330px 260px at ${origin.x + 600}px ${origin.y + 540}px, transparent 30%, #04010af2 100%)` : '#04010a',
+        }}
+      />
+
+      {/* Noget lyser op gennem vejen */}
+      {t >= CUE.boom + 0.6 && (
+        <motion.div
+          className="absolute"
+          style={{ left: origin.x - 300, top: origin.y - 700, width: 600, height: 720, background: `linear-gradient(0deg, ${GOLD}dd, transparent)`, clipPath: 'polygon(38% 100%, 62% 100%, 100% 0, 0 0)' }}
+          initial={{ opacity: 0, scaleX: 0.05 }}
+          animate={{ opacity: [0.2, 0.9], scaleX: out ? 1.6 : 0.8 }}
+          transition={{ duration: out ? 0.2 : 1.9 }}
+        />
+      )}
+
+      {/* Holdene er på vej, stopper brat og bliver væltet til side, da hjulet kommer op */}
+      {sorted.map((team, i) => {
+        const side = i - (sorted.length - 1) / 2
+        return (
+          <motion.div
+            key={team.id}
+            className="absolute z-20 rounded-2xl"
+            style={{ boxShadow: `0 0 26px ${team.color}` }}
+            initial={{ left: start.x - token / 2 + side * (token + 8), top: start.y - token * 0.15 }}
+            animate={
+              out
+                ? { left: origin.x - token / 2 + (side < 0 ? -1 : 1) * (330 + Math.abs(side) * token), top: origin.y - 30, rotate: side < 0 ? -380 : 380, y: [0, -260, 0] }
+                : moving
+                  ? { left: origin.x - token / 2 + side * (token + 8), top: origin.y - token * 0.15, y: dark ? 0 : [0, -40, 0, -40, 0, -40, 0] }
+                  : { y: [0, -14, 0] }
+            }
+            transition={out ? { duration: 0.75, ease: 'easeOut' } : { duration: moving ? CUE.hush + WHEEL_LEAD_SECONDS - 0.5 : 0.5, ease: 'easeInOut' }}
+          >
+            <TeamBadge team={team} size={token} />
+          </motion.div>
+        )
+      })}
+    </motion.div>
+  )
+}
+
+type WheelProps = { begin: number; origin: { x: number; y: number }; kicks: number; zoom: boolean; prizes: boolean; settle: boolean; mode: WheelMode }
 
 /** Det rigtige hjul med de rigtige felter. Det hamres op af vejen, fylder skærmen og ender på sin plads i spillet. */
-function BigWheel({ begin, origin, kicks, zoom, prizes, settle }: WheelProps) {
-  const fields = wheelFields('chance', [], true) // på spillepladen er power-ups altid med, se openWheel
+function BigWheel({ begin, origin, kicks, zoom, prizes, settle, mode }: WheelProps) {
+  const fields = wheelFields(mode, [], true) // på spillepladen er power-ups altid med, se openWheel
   const disc = useRef<HTMLDivElement>(null)
   const n = fields.length
   useEffect(() => {

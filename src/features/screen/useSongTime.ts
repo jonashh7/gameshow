@@ -17,9 +17,10 @@ function fadeOut(a: HTMLAudioElement) {
 
 /**
  * En sangs position i sekunder, fra `startedAt` (ms). Uden lyd (preview eller blokeret) følger den uret.
+ * Med `from` begynder sangen først dér: `t` er stadig tiden i sangen, og før `from` er der stille.
  * Med `cued` må `startedAt` ligge lidt ude i fremtiden: tiden er negativ, til sangen begynder, og den tones ud til sidst.
  */
-export function useSongTime(src: string, startedAt: number, end: number, silent: boolean, cued = false) {
+export function useSongTime(src: string, startedAt: number, end: number, silent: boolean, cued = false, from = 0) {
   const [t, setT] = useState(() => (Date.now() - startedAt) / 1000)
   const [blocked, setBlocked] = useState(false)
   const audio = useRef<HTMLAudioElement | null>(null)
@@ -35,12 +36,12 @@ export function useSongTime(src: string, startedAt: number, end: number, silent:
     let cue: ReturnType<typeof setTimeout> | undefined
     if (!silent) {
       a = audio.current = new Audio(src)
-      a.currentTime = Math.max(0, offset)
+      a.currentTime = Math.max(from, offset)
       const play = () =>
         void a!.play().catch((e: DOMException) => {
           if (e.name === 'NotAllowedError') setBlocked(true)
         })
-      if (cued && offset < 0) cue = setTimeout(play, -offset * 1000)
+      if (cued && offset < from) cue = setTimeout(play, (from - offset) * 1000)
       else play()
     }
     let raf = 0
@@ -56,6 +57,6 @@ export function useSongTime(src: string, startedAt: number, end: number, silent:
       if (cued && a && !a.paused) fadeOut(a)
       else a?.pause()
     }
-  }, [src, startedAt, end, silent, cued])
+  }, [src, startedAt, end, silent, cued, from])
   return { t, now, blocked }
 }

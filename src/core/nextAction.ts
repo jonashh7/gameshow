@@ -1,6 +1,6 @@
 import { boardQuestions, introVideo, isTask, nextTeam, revealSteps, snippetsOf, timerLeft, turnsPerTeam, usedTiles, type Content, type LiveContent, type LiveQuestion, type LiveTimer, type MapStop, type Question, type Round } from './content'
 import { route } from './map'
-import { INTRO_SECONDS, introSeconds, NEWS_AT, WHEEL_INTRO_SECONDS } from './music'
+import { INTRO_SECONDS, introSeconds, NEWS_AT, PRIZE_INTRO_SECONDS, WHEEL_INTRO_SECONDS } from './music'
 import type { LiveState, Snapshot, Team } from './types'
 import { nextSpinner, WHEEL_NAME } from './wheel'
 
@@ -18,7 +18,7 @@ export const travelMs = (art?: MapStop['art']) => (art === 'chance' ? WHEEL_INTR
 export const MIN_SPIN_MS = 1000
 
 export type NextRun =
-  | { do: 'live' | 'intro' | 'map' | 'resume' | 'content' | 'answer' | 'closeWheel' | 'pick-tile' | 'scoreboard' }
+  | { do: 'live' | 'intro' | 'map' | 'resume' | 'content' | 'answer' | 'closeWheel' | 'pick-tile' | 'scoreboard' | 'prize-wheel' }
   /** Rejs til et felt på spillepladen, eller åbn det, holdene allerede står på. */
   | { do: 'goto' | 'open'; stop: number }
   | { do: 'winner'; stop: number }
@@ -139,6 +139,12 @@ function onContent(input: NextInput): NextAction {
     }
     case 'question':
       return onQuestion(input, c)
+    case 'wheel-intro': {
+      const end = c.startedAt + PRIZE_INTRO_SECONDS * 1000
+      if (input.now < end) return { label: 'Spring introen over', hint: `${WHEEL_NAME.buzzer}et er på vej`, color: 'slate', run: { do: 'prize-wheel' } }
+      if (input.now < end + 800) return wait(`${WHEEL_NAME.buzzer}et er på vej…`, 'Starter af sig selv')
+      return { label: `Start ${WHEEL_NAME.buzzer}et`, color: 'pink', run: { do: 'prize-wheel' } }
+    }
     case 'board': {
       const round = roundOf(input, c)
       return round ? onBoard(input, round) : toStop(input, live.progress + 1)
@@ -184,10 +190,10 @@ function onQuestion(input: NextInput, lq: LiveQuestion): NextAction {
   if (lq.task) {
     const teams = sortedTeams(input.snapshot.teams)
     const team = teams[teams.findIndex((t) => t.id === lq.turn) + 1]
-    if (team) return { label: `${lq.turn ? 'Næste hold' : 'Første hold'}: ${team.name}`, color: 'cyan', run: { do: 'task-team', round, teamId: team.id } }
+    if (team && !lq.winner) return { label: `${lq.turn ? 'Næste hold' : 'Første hold'}: ${team.name}`, color: 'cyan', run: { do: 'task-team', round, teamId: team.id } }
+    if (teams.length > 0 && !lq.winner) return wait('Vælg det bedste hold nedenfor', `Holdet vinder et spin på ${WHEEL_NAME.buzzer}et`)
     const next = qs[i + 1]
-    const hint = 'Giv først point til det bedste hold'
-    return next ? { label: i === 0 ? 'Første spørgsmål' : 'Næste spørgsmål', hint, color: 'pink', run: { do: 'question', round, question: next } } : { ...afterRound(input, round.id), hint }
+    return next ? { label: i === 0 ? 'Første spørgsmål' : 'Næste spørgsmål', color: 'pink', run: { do: 'question', round, question: next } } : afterRound(input, round.id)
   }
 
   if (lq.answer !== null) {
@@ -271,6 +277,8 @@ function onWheel(input: NextInput): NextAction {
 }
 
 function leaveWheel(input: NextInput, live: LiveState): NextAction {
+  // Efter hjulet for den bedste buzzerlyd går runden videre uden om opgaven.
+  if (live.wheel.mode === 'buzzer') return onContent(input)
   const onRoute = live.wheel.mode === 'chance' && route(input.content.rounds)[live.progress]?.art === 'chance'
   if (onRoute) return toStop(input, live.progress + 1)
   return { label: `Luk ${WHEEL_NAME[live.wheel.mode]}et`, hint: 'Tilbage til showet', color: 'cyan', run: { do: 'closeWheel' } }

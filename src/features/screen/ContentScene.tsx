@@ -11,7 +11,7 @@ import { MediaView, SnippetLadder } from './MediaView'
 import { JingleIntroView } from './JingleIntroView'
 import { MapScene } from './MapScene'
 import { MixtapeIntro } from './MixtapeIntro'
-import { WheelIntro } from './WheelIntro'
+import { PrizeWheelIntro, WheelIntro } from './WheelIntro'
 import { usePreview } from './preview'
 import { AboveScoreBar } from './ScoreBar'
 import { TeamBadge } from './Scenes'
@@ -43,6 +43,7 @@ export function ContentScene({ content, teams }: { content: LiveContent | null; 
           ) : (
             <AboveScoreBar key="map"><MapScene map={content} teams={teams} /></AboveScoreBar>
           ))}
+        {content?.kind === 'wheel-intro' && <PrizeWheelIntro key={`hjul-${content.startedAt}`} startedAt={content.startedAt} team={teams.find((t) => t.id === content.teamId) ?? null} />}
         {content?.kind === 'guess' && <AboveScoreBar key={`guess-${content.roundId}`}><GuessView g={content} /></AboveScoreBar>}
         {content?.kind === 'board' && <AboveScoreBar key={`board-${content.roundId}`}><BoardView b={content} turn={turn} /></AboveScoreBar>}
         {content?.kind === 'timer' && <AboveScoreBar key={`timer-${content.roundId}`}><TimerView t={content} team={teams.find((t) => t.id === content.teamId) ?? null} /></AboveScoreBar>}
@@ -362,7 +363,7 @@ function TaskView({ q, teams }: { q: LiveQuestion; teams: Team[] }) {
         })}
       </div>
       <div className="rounded-full border-4 border-neon-yellow bg-black/80 px-14 py-3 font-retro text-[44px] font-black text-neon-yellow">
-        BEDSTE HOLD FÅR {q.points} POINT
+        BEDSTE HOLD VINDER ET SPIN PÅ LYKKEHJULET
       </div>
     </motion.div>
   )
