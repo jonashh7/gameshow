@@ -10,6 +10,7 @@ import { BackgroundMusic } from './BackgroundMusic'
 import { NEWS_SRC } from './BreakingNews'
 import { MIXTAPE_SRC } from './MixtapeIntro'
 import { jingleSrc } from './roundIntros'
+import { FINALE_LOOP_SRC } from './finaleLoop'
 import { WHEEL_SRC } from './WheelIntro'
 import { loadFx, unlockSound } from './sound'
 import { Stage } from './Stage'
@@ -21,7 +22,7 @@ export function ScreenPage() {
 
   // Hent intro- og vindersangen med det samme, så de er klar, når hosten skal bruge dem.
   useEffect(() => {
-    for (const src of [INTRO_SRC, WINNER_SRC, MIXTAPE_SRC, WHEEL_SRC, NEWS_SRC, ...JINGLE_INTROS.map(jingleSrc)]) {
+    for (const src of [INTRO_SRC, WINNER_SRC, MIXTAPE_SRC, WHEEL_SRC, NEWS_SRC, FINALE_LOOP_SRC, ...JINGLE_INTROS.map(jingleSrc)]) {
       const a = new Audio(src)
       a.preload = 'auto'
     }

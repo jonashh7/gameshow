@@ -39,6 +39,8 @@ export function musicLevel(live: LiveState, now: number): { level: number; reche
   if (live.scene === 'wheel') return level(0.5)
   if (live.scene === 'content' && live.content) {
     const c = live.content
+    // Finalesangen kører selv videre i loop, til hosten går videre (finaleLoop.ts).
+    if (c.kind === 'round-intro' && c.video === 'finale') return level(0)
     if (c.kind === 'round-intro' && c.video) return after(c.startedAt, introSeconds(c))
     // Spørgsmål med lyd eller video: helt stille, også mellem afspilningerne.
     if (c.kind === 'question' && c.task && c.turn) return level(0) // holdets egen lyd skal kunne høres

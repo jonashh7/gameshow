@@ -4,7 +4,9 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { LiveBoard, LiveContent, LiveGuess, LiveQuestion, LiveRoundIntro } from '../../core/content'
 import { loadSealed, unseal } from '../../core/sealedVideo'
 import { isJingleIntro } from '../../core/music'
+import { useShow } from '../../core/store'
 import type { Team } from '../../core/types'
+import { startFinaleLoop } from './finaleLoop'
 import { MediaView, SnippetLadder } from './MediaView'
 import { JingleIntroView } from './JingleIntroView'
 import { MapScene } from './MapScene'
@@ -127,7 +129,7 @@ function useSealed(video: string, part: 'video' | 'loop', key: string | undefine
 }
 
 /**
- * Rundens egen musikvideo. Den starter selv, og bagefter kører slutbilledet i ring uden lyd, til hosten går videre.
+ * Rundens egen musikvideo. Den starter selv, og bagefter kører slutbilledet i ring, mens sangen fortsætter uden vokal, til hosten går videre.
  * Med en nøgle spilles den krypterede video; fejler den, spilles siden i public/.
  */
 function IntroVideo({ video, sealKey, startedAt }: { video: string; sealKey?: string; startedAt: number }) {
@@ -136,6 +138,18 @@ function IntroVideo({ video, sealKey, startedAt }: { video: string; sealKey?: st
   const [ended, setEnded] = useState(false)
   const [looping, setLooping] = useState(false)
   const loop = useRef<HTMLVideoElement>(null)
+  const main = useRef<HTMLVideoElement>(null)
+  const drawn = useRef<HTMLIFrameElement>(null)
+  // Sangen fortsætter uden vokal under slutbilledet. Den følger hostens musikknap og skyder.
+  const volume = useShow((s) => (s.snapshot.live.musicOff ? 0 : s.snapshot.live.musicVolume / 50))
+  const song = useRef<ReturnType<typeof startFinaleLoop>>(null)
+  const firstVolume = useEffectEvent(() => volume)
+  useEffect(() => {
+    if (video !== 'finale') return
+    song.current = startFinaleLoop(() => main.current ?? drawn.current?.contentDocument?.querySelector('audio'), startedAt, firstVolume())
+    return () => song.current?.stop()
+  }, [video, startedAt])
+  useEffect(() => song.current?.setVolume(volume), [volume])
   const sealed = !!sealKey && !failed
   const src = useSealed(video, 'video', sealKey, () => setFailed(true))
   // Kan slutbilledet ikke hentes, bliver videoens sidste billede bare stående.
@@ -153,6 +167,7 @@ function IntroVideo({ video, sealKey, startedAt }: { video: string; sealKey?: st
     <motion.div className="absolute inset-0 bg-black" exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
       {sealed ? (
         <video
+          ref={main}
           className="h-full w-full object-contain"
           src={src}
           autoPlay
@@ -168,6 +183,7 @@ function IntroVideo({ video, sealKey, startedAt }: { video: string; sealKey?: st
         />
       ) : (
         <iframe
+          ref={drawn}
           className="h-full w-full border-0"
           src={`${import.meta.env.BASE_URL}${video}/index.html?start=${startedAt}`}
           allow="autoplay"

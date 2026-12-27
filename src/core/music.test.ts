@@ -28,6 +28,10 @@ describe('musicLevel', () => {
     expect(musicLevel(live({ scene: 'content', content: intro }), 2000)).toEqual({ level: 0, recheckAt: end })
     expect(musicLevel(live({ scene: 'content', content: intro }), end).level).toBe(1)
   })
+  it('stays silent after the finale video, whose own song goes on in a loop', () => {
+    const intro = { kind: 'round-intro' as const, roundId: 'r', number: 7, title: 'x', subtitle: '', video: 'finale', startedAt: 1000 }
+    expect(musicLevel(live({ scene: 'content', content: intro }), 1000 + 300_000)).toEqual({ level: 0, recheckAt: null })
+  })
   it('stays silent through breaking news, however long the voice is', () => {
     const intro = { kind: 'round-intro' as const, roundId: 'r', number: 1, title: 'x', subtitle: '', video: 'aftraekker', startedAt: 1000, news: true as const }
     const end = 1000 + (NEWS_AT + NEWS.seconds) * 1000
