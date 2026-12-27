@@ -1,5 +1,5 @@
-"""Forlænger vindersangen: public/audio/vinder.mp3 (17 s) -> public/audio/vinder-lang.mp3 (ca. 37 s).
-Optakt med hjertebank og lilletromme, hele sangen, festen to gange til og "Godt nytår!" igen.
+"""Forlænger vindersangen: public/audio/vinder.mp3 (17 s) -> public/audio/vinder-optakt.mp3 (24,5 s).
+Ny optakt med hjertebank og trommehvirvel, og derefter hele sangen, præcis som den er.
 Kør fra repoets rod: python3 scripts/extend-winner-song.py (kræver numpy og ffmpeg).
 Tiderne, scriptet skriver til sidst, hører til CUE i src/features/screen/WinnerScene.tsx."""
 import subprocess
@@ -8,17 +8,11 @@ import numpy as np
 SR = 48000
 BEAT = 0.4655  # 129 BPM, målt i sangen
 LEAD = 7.5  # optaktens længde
-# Klippepunkter i originalen, alle lige før et slag
-NEW_YEAR, DROP, FILL = 9.5, 10.427, 14.125
-REPEATS = 2
-XF = 0.008
 rng = np.random.default_rng(2026)
 
 raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', 'public/audio/vinder.mp3', '-ar', str(SR), '-ac', '2', '-f', 'f32le', '-'], capture_output=True, check=True).stdout
 song = np.frombuffer(raw, '<f4').reshape(-1, 2).astype(float)
-party = FILL - DROP
-second = LEAD + FILL + REPEATS * party
-out = np.zeros((round((second + len(song) / SR - NEW_YEAR) * SR), 2))
+out = np.zeros((round(LEAD * SR) + len(song), 2))
 
 
 def tt(s):
@@ -29,17 +23,6 @@ def put(sig, at, gain=1.0):
     i = round(at * SR)
     sig = sig[: len(out) - i]
     out[i : i + len(sig)] += gain * (sig if sig.ndim == 2 else sig[:, None])
-
-
-def clip(a, b, at):
-    """Et stykke af sangen med korte krydstoninger, så samlingerne ikke klikker."""
-    n = round(XF * SR)
-    i, j = max(0, round(a * SR) - n), min(len(song), round(b * SR))
-    s = song[i:j].copy()
-    s[:n] *= np.linspace(0, 1, n)[:, None]
-    if j < len(song):
-        s[-n:] *= np.linspace(1, 0, n)[:, None]
-    put(s, at - (round(a * SR) - i) / SR)
 
 
 def band(sig, low, high):
@@ -56,7 +39,6 @@ t = tt(0.32)
 kick = np.sin(2 * np.pi * np.cumsum(46 + 120 * np.exp(-t / 0.025)) / SR) * np.exp(-t / 0.1) * np.clip((0.32 - t) / 0.05, 0, 1)
 t = tt(0.2)
 snare = band(rng.standard_normal(len(t)), 700, 8000) * np.exp(-t / 0.05) + 0.5 * np.sin(2 * np.pi * 190 * t) * np.exp(-t / 0.04)
-hat = band(rng.standard_normal(len(tt(0.08))), 7000, 16000) * np.exp(-tt(0.08) / 0.02)
 
 
 def pluck(midi, bright):
@@ -84,22 +66,7 @@ for i in range(64):  # 1/8-dele, så 1/16-dele de sidste otte slag
 rise = tt(8 * BEAT)
 put(band(rng.standard_normal(len(rise)), 1500, 9000) * (rise / rise[-1]) ** 2 * np.clip((rise[-1] - rise) / 0.03, 0, 1), 8 * BEAT, 0.06)
 
-clip(0, FILL, LEAD)
-for r in range(REPEATS):
-    at = LEAD + FILL + r * party
-    clip(DROP, FILL, at)
-    step = party / 8
-    for b in range(8):  # ekstra trommer og bas, så gentagelsen løfter i stedet for at stå stille
-        put(kick, at + b * step, 0.3)
-        put(hat, at + (b + 0.5) * step, 0.16)
-        if b % 2:
-            put(snare, at + b * step, 0.13)
-        put(pluck(50 if b % 4 != 3 else 57, 0.5), at + (b + 0.5) * step, 0.09)
-    if r == REPEATS - 1:
-        for i in range(8):
-            put(snare, at + party - (8 - i) * step / 4, 0.05 + 0.015 * i)
-clip(NEW_YEAR, len(song) / SR, second)
+put(song, LEAD)  # hele originalen, uændret til sidste tone
 
-out = np.where(np.abs(out) > 0.7, np.sign(out) * (0.7 + 0.27 * np.tanh((np.abs(out) - 0.7) / 0.27)), out)  # blød grænse
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-b:a', '192k', 'public/audio/vinder-lang.mp3'], input=out.astype('<f4').tobytes(), check=True)
-print(f'sangen begynder {LEAD}, festen gentages {LEAD + FILL:.2f}, "Godt nytår!" igen {second:.2f}, andet drop {second + DROP - NEW_YEAR:.2f}, slut {len(out) / SR:.2f}')
+subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-b:a', '192k', 'public/audio/vinder-optakt.mp3'], input=out.astype('<f4').tobytes(), check=True)
+print(f'sangen begynder {LEAD}, slut {len(out) / SR:.2f}, top {np.abs(out).max():.2f}')
