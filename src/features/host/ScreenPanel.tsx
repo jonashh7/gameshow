@@ -87,7 +87,7 @@ export function ScreenPanel({ showId }: { showId: string }) {
         <div className="grid grid-cols-2 gap-1.5">
           <ExtraButton icon={Route} label="Spilleplade" color="c-green" on={onMap} onClick={showMap} />
           <ExtraButton icon={Dices} label="Taberhjul" color="c-yellow" on={onAir === 'wheel' && live.wheel.mode === 'lucky'} disabled={onAir === 'wheel'} onClick={() => openWheel('lucky')} hint="J" />
-          <ExtraButton icon={FerrisWheel} label="Lykkehjul" color="c-pink" on={onAir === 'wheel' && live.wheel.mode === 'chance'} disabled={onAir === 'wheel'} onClick={() => openWheel('chance')} hint="H" />
+          <ExtraButton icon={FerrisWheel} label="Lykkehjul" color="c-pink" on={onAir === 'wheel' && live.wheel.mode !== 'lucky'} disabled={onAir === 'wheel'} onClick={() => openWheel('chance')} hint="H" />
           <WinnerButton />
         </div>
       )}

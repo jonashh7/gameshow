@@ -30,13 +30,16 @@ export const START_PERKS: PowerupKind[] = ['free', 'time', 'second']
 /** Hvor meget Ekstra tid lægger til uret. Gælder i alle holdets ture og bliver ikke brugt op. */
 export const EXTRA_TIME_MS = 10_000
 
-/** 'chance' er Lykkehjulet, der er en fast del af showet: ét minus, én skål, resten gevinst. 'lucky' er Taberhjulet, som hosten tager frem, når et hold er langt bagud. */
-export type WheelMode = 'lucky' | 'chance'
-export const WHEEL_NAME: Record<WheelMode, string> = { lucky: 'Taberhjul', chance: 'Lykkehjul' }
+/** 'chance' er Lykkehjulet, der er en fast del af showet: ét minus, én skål, resten gevinst. 'lucky' er Taberhjulet, som hosten tager frem, når et hold er langt bagud. 'buzzer' er et Lykkehjul uden minus til holdet med den bedste buzzerlyd. */
+export type WheelMode = 'lucky' | 'chance' | 'buzzer'
+export const WHEEL_NAME: Record<WheelMode, string> = { lucky: 'Taberhjul', chance: 'Lykkehjul', buzzer: 'Lykkehjul' }
 
 /** Ét felt er Minus 1, og ét er Skål! Resten er 1 point, 2 point og to af hver fordel; uden power-ups kun point. */
 const chanceFields = (powerups: boolean): WheelField[] =>
   powerups ? ['minus', 'second', 'point', 'free', 'time', 'cheers', 'second', 'point2', 'free', 'time'] : ['minus', 'point', 'point2', 'cheers', 'point2', 'point']
+
+/** Præmiehjulet for den bedste buzzerlyd. Rækkefølgen holder ens felter fra hinanden. */
+const BUZZER_FIELDS: WheelField[] = ['free', 'point', 'cheers', 'free', 'point2', 'point', 'cheers']
 
 export type WheelSpin = {
   /** Bruges også som id på pointhændelsen, så et resultat aldrig kan give point to gange. */
@@ -80,6 +83,7 @@ export const initialWheel = (): WheelState => ({ mode: 'lucky', enabled: ALL_FIE
 
 export function wheelFields(mode: WheelMode, enabled: WheelField[], powerupsAllowed: boolean): WheelField[] {
   if (mode === 'chance') return chanceFields(powerupsAllowed)
+  if (mode === 'buzzer') return BUZZER_FIELDS.filter((f) => powerupsAllowed || !WHEEL_FIELDS[f].powerup)
   const on = enabledFields(enabled)
   return ALL_FIELDS.filter((f) => on.includes(f) && (powerupsAllowed || !WHEEL_FIELDS[f].powerup))
 }

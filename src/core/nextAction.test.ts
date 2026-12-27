@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { publishBoard, publishQuestion, questionSchema, roundSchema, type LiveTimer, type Round } from './content'
 import { publishMap } from './map'
-import { NEWS, NEWS_AT } from './music'
+import { NEWS, NEWS_AT, PRIZE_INTRO_SECONDS } from './music'
 import { nextAction, TRAVEL_MS, travelMs } from './nextAction'
 import { emptySnapshot, type LiveState, type Snapshot } from './types'
 
@@ -42,14 +42,28 @@ describe('Næste-knappen', () => {
     expect(next({ content: ask('a', 1, true) }).run).toMatchObject({ do: 'question', question: { id: 'b' } })
     expect(next({ content: ask('b', 0, true) }).label).toBe('Næste runde: plade')
   })
-  it('giver alle hold en tur i en opgave uden svar og går så til første spørgsmål', () => {
+  it('giver alle hold en tur i en opgave uden svar, lader vinderen spinne og går så til første spørgsmål', () => {
     const [quiz, ...rest] = content.rounds
     const task = question('lyd', 'quiz', -1, { answer: '' })
     const withTask = { rounds: [quiz, ...rest], questions: [task, ...content.questions] }
     const at = (turn: string | null) => next({ content: publishQuestion(task, quiz, { number: 0, total: 2, step: 0, answered: false, turn }) }, { content: withTask })
     expect(at(null).run).toMatchObject({ do: 'task-team', teamId: 'Rød' })
     expect(at('Rød').run).toMatchObject({ do: 'task-team', teamId: 'Blå' })
-    expect(at('Blå')).toMatchObject({ label: 'Første spørgsmål', run: { do: 'question', question: { id: 'a' } } })
+    expect(at('Blå')).toMatchObject({ label: 'Vælg det bedste hold nedenfor', run: null })
+
+    const lq = { ...publishQuestion(task, quiz, { number: 0, total: 2, step: 0, answered: false, turn: 'Rød' }), winner: 'Rød' }
+    const intro = (seconds: number) =>
+      next({ content: { kind: 'wheel-intro', roundId: 'quiz', teamId: 'Rød', startedAt: 100_000 - seconds * 1000, task: lq } }, { content: withTask })
+    expect(intro(1)).toMatchObject({ label: 'Spring introen over', run: { do: 'prize-wheel' } })
+    expect(intro(PRIZE_INTRO_SECONDS + 0.5).run).toBeNull()
+    expect(intro(PRIZE_INTRO_SECONDS + 1)).toMatchObject({ label: 'Start Lykkehjulet', run: { do: 'prize-wheel' } })
+
+    const first = { label: 'Første spørgsmål', run: { do: 'question', question: { id: 'a' } } }
+    const onWheel = (patch: Partial<LiveState['wheel']>) => next({ scene: 'wheel', content: lq, wheel: wheel({ mode: 'buzzer', teamId: 'Rød', ...patch }) }, { content: withTask })
+    expect(onWheel({}).label).toBe('Tryk SPIN nedenfor')
+    // Kun vinderen spinner, så der er ikke et næste hold.
+    expect(onWheel({ spin, spun: ['Rød'] })).toMatchObject(first)
+    expect(next({ content: lq }, { content: withTask })).toMatchObject(first)
   })
   it('går fra introen gennem breaking news til opgaven', () => {
     const buzz = round('buzz', 0, 'sequence', { introVideo: 'aftraekker', breakingNews: true })

@@ -28,6 +28,6 @@ export function questionSound(prev: LiveQuestion | null, next: LiveQuestion | nu
 /** Point og fordele står fast nederst under selve spillet og på spillepladen, men ikke under introer (heller ikke Lykkehjulets på pladen), på pointtavlen eller før vinderen er kåret. */
 export function showsScoreBar(live: LiveState, teams: Team[]): boolean {
   if (!live.isLive || teams.length === 0) return false
-  if (live.scene === 'content') return live.content !== null && live.content.kind !== 'round-intro' && !(live.content.kind === 'map' && live.content.surprise)
+  if (live.scene === 'content') return live.content !== null && live.content.kind !== 'round-intro' && live.content.kind !== 'wheel-intro' && !(live.content.kind === 'map' && live.content.surprise)
   return live.scene === 'wheel' || live.scene === 'pause'
 }

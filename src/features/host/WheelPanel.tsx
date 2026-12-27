@@ -91,7 +91,7 @@ export function WheelPanel() {
         </button>
       ) : (
         <button className="btn tone c-green solid min-h-24 text-3xl font-black" disabled={turning || !spinner || wheel.fields.length === 0} onClick={spinWheel}>
-          <RotateCw size={32} /> {turning ? 'Bremser…' : allSpun && !spinner ? 'Alle har spinnet' : spinner && spinner.id !== wheel.teamId ? `SPIN: ${spinner.name}` : 'SPIN'}
+          <RotateCw size={32} /> {turning ? 'Bremser…' : allSpun && !spinner ? 'Alle har spinnet' : wheel.mode === 'buzzer' && result ? 'Holdet har spinnet' : spinner && spinner.id !== wheel.teamId ? `SPIN: ${spinner.name}` : 'SPIN'}
         </button>
       )}
       {!team && teams.length > 0 && <p className="text-sm text-white/60">Vælg det hold, der skal spille.</p>}
@@ -103,7 +103,9 @@ export function WheelPanel() {
         </p>
       )}
 
-      {wheel.mode === 'chance' ? (
+      {wheel.mode === 'buzzer' ? (
+        <p className="text-sm text-white/60">Præmien for den bedste buzzerlyd: ét spin. {noPowerups ? '' : 'Gratis gæt, '}1 point og Skål! er der to gange, 2 point én gang. Ingen minus.</p>
+      ) : wheel.mode === 'chance' ? (
         <p className="text-sm text-white/60">
           Ét felt med Minus 1 og ét med Skål!, resten gevinst: {noPowerups ? '1 eller 2 point (runden tillader ikke power-ups).' : '1 point, 2 point og power-ups.'}
         </p>
