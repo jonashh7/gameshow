@@ -74,7 +74,7 @@ export type Fx = 'rigtigt' | 'forkert' | 'minus' | 'afsloer' | 'foering' | 'var-
 /** Speakerens stemme til VAR-tjekket. Skærmen virker også uden. */
 export type VarVoice = 'var-tjek-stemme' | 'var-medhold-stemme' | 'var-afvist-stemme'
 /** Stemmefilerne, der ligger i public/audio/fx/. */
-const VAR_VOICES: VarVoice[] = []
+const VAR_VOICES: VarVoice[] = ['var-tjek-stemme']
 const FX: Fx[] = ['rigtigt', 'forkert', 'minus', 'afsloer', 'foering', 'var-tjek', 'var-medhold', 'var-afvist', ...VAR_VOICES]
 const buffers = new Map<Fx, AudioBuffer>()
 
@@ -107,8 +107,8 @@ export function playFx(name: Fx) {
 /** Skal passe med scripts/make-var-sounds.py: åbningen, og derefter fire takter ved 120 BPM, der gentages. */
 const VAR_LOOP_AT = 2.5
 const VAR_LOOP_SECONDS = 8
-/** Stemmen begynder, når åbningen eller slaget er faldet til ro. */
-const VAR_VOICE_AT = { tjek: 2.2, medhold: 1.9, afvist: 1.9 }
+/** Stemmen begynder, når fløjten er færdig, eller når afgørelsens slag er faldet til ro. LINE_2_AT i VarScene.tsx følger med. */
+const VAR_VOICE_AT = { tjek: 1, medhold: 1.9, afvist: 1.9 }
 
 /** Lyden til VAR-tjekket: spændingsmusik i loop, mens dommeren kigger, eller afgørelsen. Dæmpes under stemmen. Returnerer stop. */
 export function startVarSound(part: keyof typeof VAR_VOICE_AT): () => void {

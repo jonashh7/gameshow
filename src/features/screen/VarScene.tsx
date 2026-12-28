@@ -37,8 +37,17 @@ const CAMERAS = [
 const REPLAY = 4
 const REWIND = 0.8 // så stor en del af turen, før der spoles
 
+/** Her siger stemmen "Dommeren gennemgår nu situationen": VAR_VOICE_AT.tjek i sound.ts + 3,8 sekunder inde i filen. */
+const LINE_2_AT = 4.8
+const LINE_SECONDS = 4.2
+
 function Check() {
   const [n, setN] = useState(0)
+  const [line, setLine] = useState(0)
+  useEffect(() => {
+    const timer = setTimeout(() => setLine((x) => x + 1), (line === 0 ? LINE_2_AT : LINE_SECONDS) * 1000)
+    return () => clearTimeout(timer)
+  }, [line])
   useEffect(() => {
     const id = setInterval(() => setN((x) => x + 1), REPLAY * 1000)
     return () => clearInterval(id)
@@ -84,8 +93,8 @@ function Check() {
         <Meter />
         <div className="absolute inset-x-[80px] bottom-[50px] flex h-[110px] items-center justify-center rounded-2xl border-4 border-[#39ff88] bg-black/80">
           <AnimatePresence mode="wait">
-            <motion.div key={n % LINES.length} className="text-[54px] whitespace-nowrap text-white" initial={{ opacity: 0, y: 26 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -26 }} transition={{ duration: 0.2 }}>
-              {LINES[n % LINES.length]}
+            <motion.div key={line} className="text-[54px] whitespace-nowrap text-white" initial={{ opacity: 0, y: 26 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -26 }} transition={{ duration: 0.2 }}>
+              {LINES[line % LINES.length]}
             </motion.div>
           </AnimatePresence>
         </div>
