@@ -36,6 +36,10 @@ describe('Næste-knappen', () => {
     expect(next({ scene: 'intro', introStartedAt: 0, content: map }).run).toEqual({ do: 'goto', stop: 0 })
     expect(next({ content: map })).toMatchObject({ label: 'Næste runde: quiz', run: { do: 'goto', stop: 0 } })
   })
+  it('venter på afgørelsen i VAR-tjekket og fortsætter så showet', () => {
+    expect(next({ scene: 'var', resumeScene: 'content', content: ask('a', 0, false) }).run).toBeNull()
+    for (const scene of ['var-medhold', 'var-afvist'] as const) expect(next({ scene, resumeScene: 'content', content: ask('a', 0, false) }).run).toEqual({ do: 'resume' })
+  })
   it('viser ledetråde, så svaret, så næste spørgsmål og næste runde', () => {
     expect(next({ content: ask('a', 0, false) }).label).toBe('Vis ledetråd 1')
     expect(next({ content: ask('a', 1, false) }).run).toEqual({ do: 'answer' })

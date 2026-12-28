@@ -12,8 +12,9 @@ import { ScreenPanel } from './ScreenPanel'
 import { LoginForm } from './LoginForm'
 import { NextButton } from './NextButton'
 import { RoundsPanel } from './RoundsPanel'
-import { currentLiveQuestion, goBack, mediaControl, markWrong, revealAnswer, showQuestion, toggleOverlay, toggleTimer } from './liveContent'
+import { currentLiveQuestion, goBack, mediaControl, markWrong, revealAnswer, showQuestion, toggleOverlay, toggleTimer, toggleVar } from './liveContent'
 import { usePrepared } from './prepared'
+import { isVar } from '../../core/varCheck'
 import { timerLeft } from '../../core/content'
 import { useContent } from '../../core/contentStore'
 import { undoMutation } from './score'
@@ -117,7 +118,7 @@ function HostPanel({ showId }: { showId: string }) {
               </div>
             </div>
             <p className="mt-4 text-center text-xs text-white/40">
-              Genveje: L gå live (med intro) · I spil intro · R vis runde · S pointtavle · P pause/fortsæt · B sort skærm · Ctrl+Z fortryd · N send
+              Genveje: L gå live (med intro) · I spil intro · R vis runde · S pointtavle · P pause/fortsæt · B sort skærm · V VAR-tjek · Ctrl+Z fortryd · N send
               forberedt spørgsmål · Mellemrum/→ den store Næste-knap · ← et skridt tilbage · A afslør svar · F forkert svar · H lykkehjul · J taberhjul · M afspil/pause · T ur og hjul: start/stop
             </p>
             <div className="mt-4 flex justify-center gap-2">
@@ -222,8 +223,9 @@ function useShortcuts() {
         const t = live.content?.kind === 'timer' ? live.content : null
         if (live.scene === 'content' && t && timerLeft(t, Date.now()) > 0) toggleTimer()
       }
-      if (live.scene === 'wheel') {
-        // Spørgsmålet ligger skjult bag hjulet, så dets genveje er slået fra.
+      if (key === 'v' && !e.repeat) return toggleVar()
+      if (live.scene === 'wheel' || isVar(live.scene)) {
+        // Spørgsmålet ligger skjult bag hjulet eller VAR-tjekket, så dets genveje er slået fra.
         if (['a', 'm', 'n', 'f'].includes(key)) return
       }
       if (live.scene === 'winner' && ['arrowleft', 'a', 'm', 'n', 'f'].includes(key)) return // afslutningen afbrydes ikke ved et uheld

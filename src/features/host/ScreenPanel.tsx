@@ -18,6 +18,9 @@ const SCENE_LABEL: Record<Scene, string> = {
   intro: 'Intro',
   wheel: 'Hjul',
   winner: 'Vinderfejring',
+  var: 'VAR-tjek',
+  'var-medhold': 'VAR: medhold',
+  'var-afvist': 'VAR: afvist',
 }
 
 /** Reserven: knapperne, der skifter billede uden om planen. */

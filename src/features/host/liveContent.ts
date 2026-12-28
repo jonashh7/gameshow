@@ -1,11 +1,12 @@
 import { boardTurn, isTask, roundTimerMs, timerLeft, configUsed, introVideo, guessHint, hasNews, publishGuess, nextTeam, publishBoard, publishQuestion, snippetsOf, usedTiles, type LiveContent, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { publishMap, route } from '../../core/map'
-import { NEWS_AT, PRIZE_INTRO_SECONDS } from '../../core/music'
+import { NEWS_AT, PRIZE_INTRO_SECONDS, WINNER_SECONDS } from '../../core/music'
 import { travelMs } from '../../core/nextAction'
 import { atRest, restore, stepBefore } from '../../core/stepBack'
 import { useShow } from '../../core/store'
 import type { Team } from '../../core/types'
+import { isInterruption, isVar, type Verdict } from '../../core/varCheck'
 import { EXTRA_TIME_MS, powerupsOf } from '../../core/wheel'
 import { usePrepared } from './prepared'
 import { useStepHistory } from './stepHistory'
@@ -257,18 +258,31 @@ export function revealAnswer() {
 }
 
 /**
- * Lægger et andet billede over det, der er i gang: stillingen, pausen eller sort skærm.
+ * Lægger et andet billede over det, der er i gang: stillingen, pausen, sort skærm eller VAR-tjekket.
  * Ur og musik stopper, så intet løber videre imens. Er billedet der allerede, fjernes det igen.
  */
-export function toggleOverlay(scene: 'scoreboard' | 'pause' | 'black') {
+export function toggleOverlay(scene: 'scoreboard' | 'pause' | 'black' | 'var') {
   const { live } = useShow.getState().snapshot
   if (!live.isLive) return
-  const interrupted = live.scene === 'pause' || live.scene === 'black'
-  const under = interrupted ? (live.resumeScene ?? 'scoreboard') : live.scene
+  const under = isInterruption(live.scene) ? (live.resumeScene ?? 'scoreboard') : live.scene
   const content = atRest(live.content, Date.now())
   if (scene === 'scoreboard') return dispatch({ type: 'live.set', patch: { scene: live.scene === 'scoreboard' && content ? 'content' : 'scoreboard', resumeScene: null, content } })
   if (live.scene === scene) return dispatch({ type: 'live.set', patch: { scene: under, resumeScene: null } })
   dispatch({ type: 'live.set', patch: { scene, resumeScene: under, content } })
+}
+
+/** Starter VAR-tjekket. Er det i gang, fortsætter showet, hvor det slap. */
+export function toggleVar() {
+  const { live } = useShow.getState().snapshot
+  if (!live.isLive || (live.scene === 'wheel' && isTurning(live.wheel))) return
+  if (live.scene === 'winner' && Date.now() < (live.winnerAt ?? 0) + WINNER_SECONDS * 1000) return // vindersangen får lov at blive færdig
+  if (isVar(live.scene)) dispatch({ type: 'live.set', patch: { scene: live.resumeScene ?? 'scoreboard', resumeScene: null } })
+  else toggleOverlay('var')
+}
+
+/** Dommerens afgørelse. Den kan laves om, så længe den står på skærmen. */
+export function decideVar(verdict: Verdict) {
+  if (isVar(useShow.getState().snapshot.live.scene)) dispatch({ type: 'live.set', patch: { scene: `var-${verdict}` } })
 }
 
 /** Fører skærmen et skridt tilbage i showet, uanset hvad der var der før. Point røres ikke. */

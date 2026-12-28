@@ -62,6 +62,11 @@ export function nextAction(input: NextInput): NextAction {
     case 'pause':
     case 'black':
       return { label: 'Fortsæt showet', hint: live.scene === 'pause' ? 'Pauseskærmen er fremme' : 'Skærmen er sort', color: 'green', run: { do: 'resume' } }
+    case 'var':
+      return wait('Vælg Medhold eller Afvist', 'Tryk på VAR igen for at droppe det')
+    case 'var-medhold':
+    case 'var-afvist':
+      return { label: 'Fortsæt showet', hint: 'Hvor I slap', color: 'green', run: { do: 'resume' } }
     case 'waiting':
       return live.progress < 0
         ? { label: 'Start introen', color: 'purple', run: { do: 'intro' } }

@@ -1,6 +1,7 @@
 import type { LiveRoundIntro } from './content'
 import news from './news.json'
 import type { LiveState } from './types'
+import { isVar } from './varCheck'
 
 /** Længden (sek.) på de ting, der selv har lyd. Baggrundsmusikken kommer ind, når de er færdige. */
 export const INTRO_SECONDS = 24
@@ -38,6 +39,7 @@ export function musicLevel(live: LiveState, now: number): { level: number; reche
   if (live.musicOff) return level(0)
   if (!live.isLive) return level(1) // venteskærmen, mens gæsterne kommer
   if (live.scene === 'black') return level(0)
+  if (isVar(live.scene)) return level(0) // har sin egen musik
   if (live.scene === 'intro') return after(live.introStartedAt, INTRO_SECONDS)
   if (live.scene === 'winner') return after(live.winnerAt, WINNER_SECONDS)
   if (live.scene === 'wheel') return level(0.5)

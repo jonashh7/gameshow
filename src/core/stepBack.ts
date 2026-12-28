@@ -16,7 +16,7 @@ export type Step = Pick<LiveState, 'scene' | 'content' | 'progress' | 'defaultPo
 export type StepHistory = {
   /** Det seneste rigtige sted i showet. */
   now: Step | null
-  /** Skærmen viser noget midlertidigt lige nu: pause, sort skærm eller en rejse på spillepladen. */
+  /** Skærmen viser noget midlertidigt lige nu: pause, sort skærm, VAR-tjek eller en rejse på spillepladen. */
   away: boolean
   past: Step[]
 }
@@ -60,6 +60,9 @@ function placeKey({ scene, content, wheel }: Place): string | null {
     case 'pause':
     case 'black':
     case 'waiting':
+    case 'var':
+    case 'var-medhold':
+    case 'var-afvist':
       return null
     case 'intro':
       return 'map undefined' // introen ender på spillepladen

@@ -70,8 +70,12 @@ export const bang = () => noise(500, 0.9, 0.35)
 
 // Lydene til svar og point er indspillet i introsangens toneart og tempo. De ligger i public/audio/fx/.
 
-export type Fx = 'rigtigt' | 'forkert' | 'minus' | 'afsloer' | 'foering'
-const FX: Fx[] = ['rigtigt', 'forkert', 'minus', 'afsloer', 'foering']
+export type Fx = 'rigtigt' | 'forkert' | 'minus' | 'afsloer' | 'foering' | 'var-tjek' | 'var-medhold' | 'var-afvist' | VarVoice
+/** Speakerens stemme til VAR-tjekket. Skærmen virker også uden. */
+export type VarVoice = 'var-tjek-stemme' | 'var-medhold-stemme' | 'var-afvist-stemme'
+/** Stemmefilerne, der ligger i public/audio/fx/. */
+const VAR_VOICES: VarVoice[] = []
+const FX: Fx[] = ['rigtigt', 'forkert', 'minus', 'afsloer', 'foering', 'var-tjek', 'var-medhold', 'var-afvist', ...VAR_VOICES]
 const buffers = new Map<Fx, AudioBuffer>()
 
 /** Hentes, når skærmen åbnes, så lydene er klar og virker, selv hvis nettet ryger. */
@@ -98,6 +102,46 @@ export function playFx(name: Fx) {
   src.buffer = buffer
   src.connect(ctx.destination)
   src.start()
+}
+
+/** Skal passe med scripts/make-var-sounds.py: åbningen, og derefter fire takter ved 120 BPM, der gentages. */
+const VAR_LOOP_AT = 2.5
+const VAR_LOOP_SECONDS = 8
+/** Stemmen begynder, når åbningen eller slaget er faldet til ro. */
+const VAR_VOICE_AT = { tjek: 2.2, medhold: 1.9, afvist: 1.9 }
+
+/** Lyden til VAR-tjekket: spændingsmusik i loop, mens dommeren kigger, eller afgørelsen. Dæmpes under stemmen. Returnerer stop. */
+export function startVarSound(part: keyof typeof VAR_VOICE_AT): () => void {
+  const buffer = buffers.get(`var-${part}`)
+  if (!ctx || !buffer) return () => {}
+  const c = ctx
+  void c.resume()
+  const now = c.currentTime
+  const out = c.createGain()
+  out.connect(c.destination)
+  const music = c.createGain()
+  music.connect(out)
+  const src = c.createBufferSource()
+  src.buffer = buffer
+  if (part === 'tjek') Object.assign(src, { loop: true, loopStart: VAR_LOOP_AT, loopEnd: VAR_LOOP_AT + VAR_LOOP_SECONDS })
+  src.connect(music)
+  src.start(now)
+  const sources = [src]
+  const voice = buffers.get(`var-${part}-stemme`)
+  if (voice) {
+    const speak = c.createBufferSource()
+    speak.buffer = voice
+    speak.connect(out)
+    const at = now + VAR_VOICE_AT[part]
+    speak.start(at)
+    music.gain.setTargetAtTime(0.35, at - 0.2, 0.1)
+    music.gain.setTargetAtTime(1, at + voice.duration, 0.4)
+    sources.push(speak)
+  }
+  return () => {
+    out.gain.setTargetAtTime(0, c.currentTime, 0.08)
+    for (const s of sources) s.stop(c.currentTime + 0.6)
+  }
 }
 
 // Baggrundsmusikken. Looper og fader: hurtigt ned, når noget andet skal høres, og langsomt op igen.

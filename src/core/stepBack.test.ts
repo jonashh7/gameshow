@@ -53,6 +53,15 @@ describe('Tilbage', () => {
     t.back()
     expect(t.live().content).toMatchObject({ questionId: 'a' })
   })
+  it('går fra VAR-tjekket tilbage til det, der var i gang', () => {
+    const t = host()
+    t.show(on(question('a')))
+    t.show(on(question('b')))
+    t.show({ scene: 'var', resumeScene: 'content' })
+    t.show({ scene: 'var-afvist' })
+    t.back()
+    expect(t.live()).toMatchObject({ scene: 'content', resumeScene: null, content: { questionId: 'b' } })
+  })
   it('springer rejsen på spillepladen over og husker, hvor langt showet var', () => {
     const t = host()
     t.show({ ...on(question('a', 'JA')), progress: 0 })
