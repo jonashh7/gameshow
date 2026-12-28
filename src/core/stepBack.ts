@@ -46,6 +46,8 @@ function contentKey(c: LiveContent | null): string | null {
       const step = c.snippet === undefined ? c.step : ''
       return ['question', c.questionId, step, c.answer !== null, c.task ? c.turn : '', c.winner].join(' ')
     }
+    case 'round-intro':
+      return `round-intro ${c.roundId} ${c.rules ? 'regler' : ''}`
     case 'timer':
       return `timer ${c.roundId} ${c.turn ?? 1}`
     default:

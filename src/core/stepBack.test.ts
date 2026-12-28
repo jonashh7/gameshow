@@ -71,6 +71,17 @@ describe('Tilbage', () => {
     t.back()
     expect(t.live()).toMatchObject({ progress: 0, content: { questionId: 'a' } })
   })
+  it('går fra reglerne efter opgaven tilbage til opgaven og ikke forbi introen', () => {
+    const t = host()
+    const intro = { kind: 'round-intro', roundId: 'r', number: 1, title: '', subtitle: '' } as const
+    t.show(on(intro))
+    t.show(on(question('opgave', null, { task: true, turn: 'h1' })))
+    t.show(on({ ...intro, rules: true }))
+    t.back()
+    expect(t.live().content).toMatchObject({ questionId: 'opgave' })
+    t.back()
+    expect(t.live().content).toEqual(intro)
+  })
   it('gør feltet på kategoripladen ledigt igen og husker valget', () => {
     const t = host()
     const board = (used: string[]) => on({ kind: 'board', roundId: 'k', roundTitle: '', tiles: [], used, turn: 'h1' } as never)

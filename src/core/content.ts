@@ -231,6 +231,8 @@ export type LiveRoundIntro = {
   videoKey?: string
   /** Breaking news afbryder introen (NEWS_AT sekunder inde). */
   news?: true
+  /** Tilbage efter opgaven og hjulet: slutbilledet står uden lyd, mens hosten forklarer reglerne. Næste er første rigtige spørgsmål. */
+  rules?: true
 }
 
 /** Introvideoer, der kan vælges med config.introVideo. 'mixtape' er MixtapeIntro, jinglerne er JingleIntroView, og 'finale' er en side i public/. */

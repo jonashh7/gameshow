@@ -46,7 +46,7 @@ describe('Næste-knappen', () => {
     expect(next({ content: ask('a', 1, true) }).run).toMatchObject({ do: 'question', question: { id: 'b' } })
     expect(next({ content: ask('b', 0, true) }).label).toBe('Næste runde: plade')
   })
-  it('giver alle hold en tur i en opgave uden svar, lader vinderen spinne og går så til første spørgsmål', () => {
+  it('giver alle hold en tur i en opgave uden svar, lader vinderen spinne og viser så rundens skærm før første spørgsmål', () => {
     const [quiz, ...rest] = content.rounds
     const task = question('lyd', 'quiz', -1, { answer: '' })
     const withTask = { rounds: [quiz, ...rest], questions: [task, ...content.questions] }
@@ -62,12 +62,14 @@ describe('Næste-knappen', () => {
     expect(intro(PRIZE_INTRO_SECONDS + 0.5).run).toBeNull()
     expect(intro(PRIZE_INTRO_SECONDS + 1)).toMatchObject({ label: 'Start Lykkehjulet', run: { do: 'prize-wheel' } })
 
-    const first = { label: 'Første spørgsmål', run: { do: 'question', question: { id: 'a' } } }
+    const rules = { label: 'Forklar reglerne', run: { do: 'rules', round: { id: 'quiz' } } }
     const onWheel = (patch: Partial<LiveState['wheel']>) => next({ scene: 'wheel', content: lq, wheel: wheel({ mode: 'buzzer', teamId: 'Rød', ...patch }) }, { content: withTask })
     expect(onWheel({}).label).toBe('Tryk SPIN nedenfor')
     // Kun vinderen spinner, så der er ikke et næste hold.
-    expect(onWheel({ spin, spun: ['Rød'] })).toMatchObject(first)
-    expect(next({ content: lq }, { content: withTask })).toMatchObject(first)
+    expect(onWheel({ spin, spun: ['Rød'] })).toMatchObject(rules)
+    expect(next({ content: lq }, { content: withTask })).toMatchObject(rules)
+    const shown = { kind: 'round-intro' as const, roundId: 'quiz', number: 1, title: '', subtitle: '', rules: true as const }
+    expect(next({ content: shown }, { content: withTask })).toMatchObject({ label: 'Første spørgsmål', run: { do: 'question', question: { id: 'a' } } })
   })
   it('går fra introen gennem breaking news til opgaven', () => {
     const buzz = round('buzz', 0, 'sequence', { introVideo: 'aftraekker', breakingNews: true })
