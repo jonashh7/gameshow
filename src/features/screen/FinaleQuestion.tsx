@@ -1,80 +1,55 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
-import type { LiveQuestion } from '../../core/content'
-import { useShow } from '../../core/store'
+import { gain, type LiveQuestion } from '../../core/content'
 import { drawChaos, H, LEVELS, W } from './finaleChaos'
 import { BAR_H } from './ScoreBar'
-import { bang, heartbeat, playFx } from './sound'
+import { playFx } from './sound'
 import { STAGE_H } from './Stage'
-import { Stakes } from './Stakes'
 
-/** "Sidste spørgsmål" fylder hele skærmen først. Slaget i lyden rammer efter 1 sekund (scripts/make-lead-sound.py). */
+/** Overgangen til et nyt spørgsmål. Den sidste får lidt længere tid. Slaget i lyden rammer efter 1 sekund (scripts/make-lead-sound.py). */
+const TRANSITION_MS = 2500
 const LAST_MS = 3300
-const LAST_HIT = 1
-/** Tid mellem hjerteslagene på hvert trin. Det går hurtigere, jo tættere showet er på slutningen. */
-const BEAT_MS = [1500, 1250, 1000, 800, 620]
-/** Hvor meget nummeret ryster (px). */
-const SHAKE = [0, 0, 1.5, 3.5, 6]
+const HIT = 1
+/** Spørgsmålet, der sidst fik sin overgang, så den ikke spiller igen, når stillingen eller et VAR-tjek har været fremme. */
+let introduced = ''
 
-/** Hvor vildt er det? Fra det første spørgsmål til det sidste. */
+/** Hvor vild er overgangen? Fra det første spørgsmål til det sidste. */
 const levelOf = (n: number, total: number) => (total < 2 ? LEVELS.length - 1 : Math.round(((n - 1) / (total - 1)) * (LEVELS.length - 1)))
 
 /**
  * Spørgsmål, som hosten selv læser op. Teksten er slet ikke sendt til skærmen, så ingen kan læse sig til et forspring.
- * I stedet ses spørgsmålets nummer og vejen mod det sidste, mens det hele bliver vildere og vildere.
+ * Først en kort, vild overgang. Bagefter står skærmen helt stille med pointene, så alle kan koncentrere sig om at lytte.
  */
 export function FinaleQuestion({ q }: { q: LiveQuestion }) {
   const last = q.number >= q.total
-  const level = levelOf(q.number, q.total)
-  const [begun, setBegun] = useState(!last)
-  useEffect(() => {
-    if (!last) return
-    playFx('foering')
-    const t = setTimeout(() => {
-      setBegun(true)
-      bang()
-    }, LAST_MS)
-    return () => clearTimeout(t)
-  }, [last])
   const answered = q.answer !== null
   const answer = q.answer || '—'
-  const { canvas, number } = useChaos(level, begun && !answered)
-  // Hvidt ville drukne i ilden til sidst.
-  const color = last ? '#ff2b4d' : LEVELS[level].colors[0]
+  const [calm, setCalm] = useState(() => answered || introduced === q.questionId)
+  useEffect(() => {
+    introduced = q.questionId
+    if (calm) return
+    playFx('foering')
+    const t = setTimeout(() => setCalm(true), last ? LAST_MS : TRANSITION_MS)
+    return () => clearTimeout(t)
+  }, [q.questionId, calm, last])
 
   return (
-    <motion.div className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}>
-      {/* Indholdet er gjort mindre af hensyn til pointbjælken. Lærredet gøres tilsvarende større, så det når helt ud til kanten. */}
-      <canvas
-        ref={canvas}
-        width={W}
-        height={H}
-        className="absolute inset-0 h-full w-full origin-top transition-opacity duration-500"
-        style={{ transform: `scale(${STAGE_H / (STAGE_H - BAR_H)})`, opacity: answered ? 0.3 : 1 }}
-      />
+    <motion.div className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+      {/* Går ud over kanten, fordi indholdet er gjort mindre af hensyn til pointbjælken. */}
+      <div className="absolute -inset-[200px]" style={{ background: 'radial-gradient(ellipse at 50% 42%, #2a1152, #0b0614 70%)' }} />
 
-      <AnimatePresence>
-        {!answered && begun && (
-          <motion.div className="absolute inset-0 flex flex-col items-center font-retro font-black" exit={{ opacity: 0, scale: 1.2 }} transition={{ duration: 0.25 }}>
-            <div className="mt-[30px] rounded-full bg-black/65 px-14 py-3 text-[84px] leading-none text-white" style={{ textShadow: `0 0 12px ${color}, 0 0 40px ${color}` }}>
-              {last ? 'SIDSTE SPØRGSMÅL' : 'SPØRGSMÅL'}
-            </div>
-            <motion.div initial={{ scale: 5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 17, delay: 0.15 }}>
-              <div ref={number}>
-                <div className={SHAKE[level] ? 'finale-rattle' : ''} style={{ ['--shake' as string]: `${SHAKE[level]}px` }}>
-                  <div className="text-[540px] leading-[1.03] text-white" style={{ WebkitTextStroke: `10px ${color}`, paintOrder: 'stroke', textShadow: `0 0 30px ${color}, 0 0 110px ${color}` }}>
-                    {q.number}
-                  </div>
-                </div>
-              </div>
-            </motion.div>
+      {!answered && (
+        <div className="absolute inset-0 flex flex-col items-center font-retro font-black">
+          <div className={`mt-[40px] text-[76px] leading-none ${last ? 'neon-pink' : 'neon-cyan'}`}>{last ? 'SIDSTE SPØRGSMÅL' : `SPØRGSMÅL ${q.number} AF ${q.total}`}</div>
+          <div className="mt-[34px]">
             <Road number={q.number} total={q.total} />
-            <div className="mt-[40px] origin-top scale-[1.35]">
-              <Stakes q={q} />
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+          <div className="mt-[56px] flex gap-[70px]">
+            <Big label="RIGTIGT" value={`+${gain(q)}`} color="#39ff88" />
+            {q.penalty ? <Big label="FORKERT" value={`−${q.penalty}`} color="#ff4d6d" /> : null}
+          </div>
+        </div>
+      )}
 
       <AnimatePresence>
         {answered && (
@@ -95,48 +70,63 @@ export function FinaleQuestion({ q }: { q: LiveQuestion }) {
         )}
       </AnimatePresence>
 
-      <AnimatePresence>{!begun && !answered && <LastQuestion />}</AnimatePresence>
+      <AnimatePresence>{!calm && !answered && <Transition number={q.number} level={levelOf(q.number, q.total)} last={last} />}</AnimatePresence>
     </motion.div>
   )
 }
 
-/** Tegner effekterne og slår hjerteslaget: lyden, chokbølgen og nummeret, der hopper, kommer i samme øjeblik. */
-function useChaos(level: number, beating: boolean) {
+/** Lys, lyn og ild over hele skærmen, og så lander nummeret med et brag. */
+function Transition({ number, level, last }: { number: number; level: number; last: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  const number = useRef<HTMLDivElement>(null)
-  const beatAt = useRef(-Infinity)
-  const silent = useShow((s) => s.snapshot.live.musicOff)
-
   useEffect(() => {
     const g = canvas.current?.getContext('2d')
     if (!g) return
+    const start = performance.now()
     let raf = 0
-    const frame = (ts: number) => {
-      drawChaos(g, level, ts / 1000, (ts - beatAt.current) / 1000)
+    const frame = () => {
+      const t = (performance.now() - start) / 1000
+      drawChaos(g, level, t + 5, t - HIT)
       raf = requestAnimationFrame(frame)
     }
     raf = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(raf)
   }, [level])
-
-  useEffect(() => {
-    if (!beating) return
-    const beat = setInterval(() => {
-      beatAt.current = performance.now()
-      const big = 1.04 + level * 0.03
-      number.current?.animate({ transform: ['scale(1)', `scale(${big})`, 'scale(1)'] }, { duration: 320, easing: 'ease-out' })
-      if (!silent) heartbeat()
-    }, BEAT_MS[level])
-    return () => clearInterval(beat)
-  }, [level, beating, silent])
-
-  return { canvas, number }
+  // Hvidt ville drukne i ilden til sidst.
+  const color = last ? '#ff2b4d' : LEVELS[level].colors[0]
+  const glow = { WebkitTextStroke: `10px ${color}`, paintOrder: 'stroke', textShadow: `0 0 30px ${color}, 0 0 110px ${color}` } as const
+  const slam = { type: 'spring', stiffness: 320, damping: 24, delay: HIT - 0.12 } as const
+  return (
+    <motion.div className="absolute inset-0 font-retro font-black text-white" exit={{ opacity: 0 }} transition={{ duration: 0.45 }} data-transition>
+      <canvas ref={canvas} width={W} height={H} className="absolute inset-0 h-full w-full origin-top" style={{ transform: `scale(${STAGE_H / (STAGE_H - BAR_H)})` }} />
+      {last ? (
+        <div className="absolute inset-0 flex flex-col items-center justify-center pb-[80px]">
+          <motion.div className="text-[270px] leading-[1.1]" style={glow} initial={{ x: -2200 }} animate={{ x: 0 }} transition={slam}>
+            SIDSTE
+          </motion.div>
+          <motion.div className="text-[200px] leading-[1.1]" style={glow} initial={{ x: 2200 }} animate={{ x: 0 }} transition={slam}>
+            SPØRGSMÅL
+          </motion.div>
+        </div>
+      ) : (
+        <motion.div
+          className="absolute inset-0 flex items-center justify-center pb-[220px]"
+          initial={{ scale: 7, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ ...slam, opacity: { delay: HIT - 0.12, duration: 0.1 } }}
+        >
+          <span className="text-[720px] leading-none" style={glow}>
+            {number}
+          </span>
+        </motion.div>
+      )}
+    </motion.div>
+  )
 }
 
 /** Vejen mod det sidste spørgsmål, som er størst og rødt. */
 function Road({ number, total }: { number: number; total: number }) {
   return (
-    <div className="flex items-center rounded-full bg-black/65 px-8 py-3">
+    <div className="flex items-center">
       {Array.from({ length: total }, (_, i) => i + 1).map((n) => {
         const goal = n === total
         const here = n === number
@@ -166,32 +156,15 @@ function Road({ number, total }: { number: number; total: number }) {
   )
 }
 
-/** Slås op over hele skærmen, før det sidste spørgsmål begynder. */
-function LastQuestion() {
-  const slam = { type: 'spring', stiffness: 320, damping: 28 } as const
+/** Står helt stille. */
+function Big({ label, value, color }: { label: string; value: string; color: string }) {
   return (
-    <motion.div
-      className="absolute -inset-[200px] flex flex-col items-center justify-center bg-[#07030d] font-retro font-black"
-      exit={{ opacity: 0, scale: 1.15 }}
-      transition={{ duration: 0.4 }}
-      data-last-question
-    >
-      <motion.div
-        className="absolute inset-0"
-        style={{ background: 'radial-gradient(circle at 50% 50%, #ff2b4d, #7a0b2c 45%, #1c0210 80%)' }}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: [0, 0.25, 1, 0.75] }}
-        transition={{ duration: LAST_HIT + 0.6, times: [0, 0.6, 0.63, 1] }}
-      />
-      <motion.div className="relative text-[250px] leading-[1.1] neon-pink" initial={{ x: -2200 }} animate={{ x: 0 }} transition={{ ...slam, delay: LAST_HIT - 0.12 }}>
-        SIDSTE
-      </motion.div>
-      <motion.div className="relative text-[190px] leading-[1.1] text-neon-yellow" initial={{ x: 2200 }} animate={{ x: 0 }} transition={{ ...slam, delay: LAST_HIT - 0.12 }}>
-        SPØRGSMÅL
-      </motion.div>
-      <motion.div className="relative mt-8 text-[64px] text-white" initial={{ opacity: 0, y: 60 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: LAST_HIT + 0.7 }}>
-        NU AFGØRES DET HELE
-      </motion.div>
-    </motion.div>
+    <div className="flex h-[560px] w-[660px] flex-col items-center justify-center rounded-[50px] border-[7px] bg-black/85" style={{ borderColor: color }}>
+      <span className="text-[56px] tracking-[0.12em] text-white">{label}</span>
+      <span className="text-[340px] leading-[1.05]" style={{ color }}>
+        {value}
+      </span>
+      <span className="text-[50px] tracking-[0.12em] text-white/80">POINT</span>
+    </div>
   )
 }

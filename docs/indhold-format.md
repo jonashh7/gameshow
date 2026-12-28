@@ -41,7 +41,7 @@ Kontrolpanel → **Redigér indhold** → **Importér JSON** erstatter alt indho
 - `config.breakingNews`: `true` lader breaking news afbryde rundens intro. Virker sammen med de fire jingle-introer. Tekst og tider står i `src/core/news.json`; lyden laves med `python3 scripts/make-news.py stemme.mp3`.
 - `config.maxPoints` (2-4): hosten giver fra 1 til så mange point efter, hvor godt svaret er. Gælder ikke spørgsmål med egne `points` eller `snippets`.
 - `config.penalty`: hvad et forkert svar koster. Et tal (`1`) eller `"less1"` for spørgsmålets point minus 1, dog mindst 1. Gælder ikke opgaver og spørgsmål med `phoneAnswer`.
-- `config.readAloud`: `true` skjuler spørgsmålsteksten på skærmen, indtil svaret afsløres, fordi værten læser op. Skærmen viser spørgsmålets nummer, vejen mod det sidste, pointene og effekter, der bliver vildere for hvert spørgsmål (`FinaleQuestion.tsx`).
+- `config.readAloud`: `true` skjuler spørgsmålsteksten på skærmen, indtil svaret afsløres, fordi værten læser op. Skærmen viser pointene og vejen mod det sidste spørgsmål. Overgangen til hvert spørgsmål bliver vildere og vildere (`FinaleQuestion.tsx`).
 - `config.guessHint`: et hint, som holdene gætter rundens emne ud fra, før introen afslører det. Holdene kan skrive gættet på telefonen, medmindre `config.phoneQr` er `false`. Udelad det for at springe gættelynen over.
 - `media.kind`: `image`, `video`, `audio` eller `youtube`. Lyd, video og YouTube kan have `start`/`end` i sekunder.
 - `media.snippets` (musikquiz): op til 4 bidder, der spilles i loop fra `start`, f.eks. `[{ "seconds": 1, "points": 3 }, { "seconds": null, "points": 2 }]`. `null` = hele sangen. Bidens point gælder i stedet for spørgsmålets.

@@ -1,5 +1,5 @@
 /**
- * Baggrunden i finalen: den samme scene, der bliver vildere for hvert spørgsmål. Tegnes på et lærred, så det ikke hakker.
+ * Overgangen til et nyt spørgsmål i finalen. Den bliver vildere for hvert spørgsmål. Tegnes på et lærred, så det ikke hakker.
  * Den må hverken røbe spørgsmål eller svar, så her er kun lys, lyn og ild.
  */
 export const W = 1920
@@ -38,10 +38,10 @@ function emberSprite() {
   return ember
 }
 
-/** `t` er sekunder, og `beat` er sekunder siden seneste hjerteslag. */
+/** `t` er sekunder, og `beat` er sekunder siden slaget, hvor nummeret lander (negativt før). */
 export function drawChaos(g: CanvasRenderingContext2D, level: number, t: number, beat: number) {
   const l = LEVELS[level]
-  const pulse = Math.exp(-beat * 5)
+  const pulse = beat < 0 ? 0 : Math.exp(-beat * 3)
   g.globalCompositeOperation = 'source-over'
   g.globalAlpha = 1
   const sky = g.createRadialGradient(CX, CY, 40, CX, CY, 1150)
@@ -83,7 +83,7 @@ export function drawChaos(g: CanvasRenderingContext2D, level: number, t: number,
     g.stroke()
   }
 
-  // Chokbølgen fra hvert hjerteslag
+  // Chokbølgen, når nummeret lander
   for (let i = 0; i <= Math.min(level, 3); i++) {
     const age = beat - i * 0.09
     if (age < 0 || age > 1) continue

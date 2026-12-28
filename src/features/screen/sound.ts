@@ -68,14 +68,6 @@ function noise(cutoff: number, seconds: number, volume: number, delay = 0, out?:
 
 export const bang = () => noise(500, 0.9, 0.35)
 
-/** Et dæmpet hjerteslag til finalen. Hosten taler imens, så det må aldrig fylde. */
-export const heartbeat = () => {
-  for (const [delay, volume] of [[0, 0.32], [0.17, 0.2]]) {
-    beep(62, 0.2, 'sine', volume, delay)
-    beep(124, 0.09, 'triangle', volume / 3, delay)
-  }
-}
-
 // Lydene til svar og point er indspillet i introsangens toneart og tempo. De ligger i public/audio/fx/.
 
 export type Fx = 'rigtigt' | 'forkert' | 'minus' | 'afsloer' | 'foering' | 'var-tjek' | 'var-medhold' | 'var-afvist' | VarVoice

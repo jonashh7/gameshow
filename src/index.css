@@ -171,17 +171,3 @@ select.input option {
     transform: rotate(360deg);
   }
 }
-
-/* Nummeret i finalen dirrer mere og mere. */
-.finale-rattle {
-  animation: finale-rattle 0.13s linear infinite;
-}
-@keyframes finale-rattle {
-  0%,
-  100% {
-    transform: translate(calc(var(--shake) * -1), var(--shake));
-  }
-  50% {
-    transform: translate(var(--shake), calc(var(--shake) * -1));
-  }
-}
