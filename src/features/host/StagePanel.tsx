@@ -1,4 +1,4 @@
-import { Pause, Play, QrCode, RotateCcw, Trophy, X } from 'lucide-react'
+import { Check, Pause, Play, QrCode, RotateCcw, Trophy, X } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import {
@@ -7,9 +7,10 @@ import {
 import { NEWS } from '../../core/music'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { useShow } from '../../core/store'
+import { isVar, verdictOf, type Verdict } from '../../core/varCheck'
 import { useIntroOver } from '../../core/useIntroOver'
 import { formatTimer, useTimerLeft } from '../../core/useTimerLeft'
-import { crownTask, currentLiveQuestion, goToStep, markWrong, mediaControl, roundNumber, routeNow, setQr, setTurn, showTimer, teamOrder, toggleTimer } from './liveContent'
+import { crownTask, currentLiveQuestion, decideVar, goToStep, markWrong, mediaControl, roundNumber, routeNow, setQr, setTurn, showTimer, teamOrder, toggleTimer } from './liveContent'
 import { usePrepared } from './prepared'
 import { PerksPicker } from './PerksPicker'
 import { Note, QuestionDetails } from './QuestionDetails'
@@ -72,6 +73,7 @@ function Now({ round }: { round?: Round }) {
     )
   if (live.scene === 'pause') return <Stage title="Pause"><Text>Pauseskærmen er fremme.</Text></Stage>
   if (live.scene === 'black') return <Stage title="Skærmen er sort" />
+  if (isVar(live.scene)) return <VarPanel verdict={verdictOf(live.scene)} />
   if (live.scene === 'intro' && introOver) return <Rules />
   if (live.scene === 'intro') return <Stage title="Introen"><Text>Når sangen er slut, kommer spillepladen frem, så du kan forklare reglerne.</Text></Stage>
   if (live.scene === 'winner') return <Stage title="Vinderen kåres 🏆" />
@@ -114,6 +116,23 @@ function Now({ round }: { round?: Round }) {
   return (
     <Stage title="Spillepladen">
       <Text>Holdene står ved {stop.round?.title || stop.title}.</Text>
+    </Stage>
+  )
+}
+
+/** VAR-tjekket kører, til hosten afgør det. */
+function VarPanel({ verdict }: { verdict: Verdict | null }) {
+  return (
+    <Stage title="VAR-tjek" note={verdict ? 'Afgjort' : 'Dommeren kigger'}>
+      <div className="grid grid-cols-2 gap-2">
+        <button className={`btn tone c-green min-h-20 min-w-0 px-2 text-xl font-black ${verdict !== 'afvist' ? 'solid' : ''}`} aria-pressed={verdict === 'medhold'} onClick={() => decideVar('medhold')}>
+          <Check size={24} className="shrink-0" /> Medhold
+        </button>
+        <button className={`btn tone c-red min-h-20 min-w-0 px-2 text-xl font-black ${verdict !== 'medhold' ? 'solid' : ''}`} aria-pressed={verdict === 'afvist'} onClick={() => decideVar('afvist')}>
+          <X size={24} className="shrink-0" /> Afvist
+        </button>
+      </div>
+      <Text>{verdict ? 'Skal det ændre stillingen, så ret pointene nedenfor.' : 'Træk den, så længe det er sjovt. Showet står stille imens.'}</Text>
     </Stage>
   )
 }

@@ -7,6 +7,7 @@ import type { LiveState, Mutation, Team } from '../../core/types'
 import {
   drawResult, enabledFields, givePowerup, isDoubled, nextSpinner, powerupsOf, spendPowerup, WHEEL_FIELDS, WHEEL_NAME, wheelFields, type PowerupKind, type Powerups, type WheelField, type WheelMode, type WheelState,
 } from '../../core/wheel'
+import { isInterruption } from '../../core/varCheck'
 import { standings } from '../../core/scores'
 import { scoreMutation } from './score'
 
@@ -34,7 +35,7 @@ export function openWheel(mode: WheelMode, winner?: string) {
   // Taberhjulet er til holdet, der er bagud. Lykkehjulet begynder med holdet, der har turen.
   const last = standings(teams, state().events).at(-1)
   const teamId = winner ?? (mode === 'lucky' ? (last?.team.id ?? null) : (turn ?? [...teams].sort((a, b) => a.sort - b.sort)[0]?.id ?? null))
-  const interrupted = live.scene === 'pause' || live.scene === 'black'
+  const interrupted = isInterruption(live.scene)
   // Blev skjult midt i et spin: vis det igen. Et vundet spin får altid sit eget hjul.
   const unfinished = isTurning(live.wheel) && (mode !== 'buzzer' || live.wheel.mode === 'buzzer')
   // Lykkehjulet har sit eget felt på spillepladen.

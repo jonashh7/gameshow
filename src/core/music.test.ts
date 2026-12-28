@@ -15,6 +15,9 @@ describe('musicLevel', () => {
     expect(musicLevel(live({ scene: 'black' }), 0).level).toBe(0)
     expect(musicLevel(live({ musicOff: true }), 0).level).toBe(0)
   })
+  it('leaves the sound to the VAR check', () => {
+    for (const scene of ['var', 'var-medhold', 'var-afvist'] as const) expect(musicLevel(live({ scene }), 0).level).toBe(0)
+  })
   it('is silent on the board only while the wheel song plays', () => {
     const map: LiveMap = { kind: 'map', roundId: '', stops: [], from: 1, at: 1.5, startedAt: 1000, surprise: { place: 1.5, title: 'x' } }
     const end = 1000 + WHEEL_INTRO_SECONDS * 1000

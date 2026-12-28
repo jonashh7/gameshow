@@ -1,9 +1,12 @@
-import { ArrowLeft, LifeBuoy, Music, Pause, Play, Trophy, Undo2, VolumeX, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, LifeBuoy, MonitorPlay, Music, Pause, Play, Trophy, Undo2, VolumeX, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { lastUndoable, scoresByTeam } from '../../core/scores'
 import { stepBefore } from '../../core/stepBack'
+import { isVar } from '../../core/varCheck'
+import { WINNER_SECONDS } from '../../core/music'
+import { useSongOver } from '../../core/useIntroOver'
 import { useShow } from '../../core/store'
-import { goBack, toggleOverlay } from './liveContent'
+import { goBack, toggleOverlay, toggleVar } from './liveContent'
 import { fmt, undoMutation } from './score'
 import { scrollToStage } from './scrollToStage'
 import { useStepHistory } from './stepHistory'
@@ -44,14 +47,17 @@ function QuickBar() {
   const interrupted = live.scene === 'pause' || live.scene === 'black'
   // Afslutningen og hjulet må ikke blive afbrudt af et tryk ved siden af.
   const ending = live.scene === 'winner'
+  const winnerSongOver = useSongOver(ending ? live.winnerAt : null, WINNER_SECONDS)
+  const celebrating = ending && !winnerSongOver
   const wheel = live.scene === 'wheel'
+  const checking = isVar(live.scene)
 
   const undoable = lastUndoable(events)
   const undoTeam = undoable && teams.find((t) => t.id === undoable.teamId)
 
   const scores = scoresByTeam(teams, events)
   const totals = teams.map((t) => scores.get(t.id) ?? 0)
-  const behind = !wheel && !ending && Math.max(...totals) - Math.min(...totals) >= FAR_BEHIND
+  const behind = !wheel && !ending && !checking && Math.max(...totals) - Math.min(...totals) >= FAR_BEHIND
 
   const back = () => {
     goBack()
@@ -79,13 +85,25 @@ function QuickBar() {
           </span>
         )}
       </Quick>
-      <Quick icon={Trophy} label="Stilling" color="c-yellow" on={live.scene === 'scoreboard'} disabled={ending || wheel || live.scene === 'intro'} onClick={() => toggleOverlay('scoreboard')} title="Genvej: S" />
+      <Quick icon={Trophy} label="Stilling" color="c-yellow" on={live.scene === 'scoreboard'} disabled={ending || wheel || checking || live.scene === 'intro'} onClick={() => toggleOverlay('scoreboard')} title="Genvej: S" />
       {behind && <Quick icon={LifeBuoy} label="Taberhjul" color="c-pink" onClick={() => openWheel('lucky')} title="Hjælp til holdet, der er langt bagud. Genvej: J" />}
       {interrupted ? (
         <Quick icon={Play} label="Fortsæt" color="c-green" on onClick={() => toggleOverlay(live.scene === 'black' ? 'black' : 'pause')} title="Genvej: P" />
       ) : (
-        <Quick icon={Pause} label="Pause" color="c-purple" disabled={ending} onClick={() => toggleOverlay('pause')} title="Genvej: P" />
+        <Quick icon={Pause} label="Pause" color="c-purple" disabled={ending || checking} onClick={() => toggleOverlay('pause')} title="Genvej: P" />
       )}
+      <Quick
+        icon={MonitorPlay}
+        label="VAR"
+        color="c-green"
+        on={checking}
+        disabled={celebrating || (wheel && isTurning(live.wheel))}
+        onClick={() => {
+          toggleVar()
+          scrollToStage()
+        }}
+        title="VAR-tjek, når nogen brokker sig. Genvej: V"
+      />
       <Quick
         icon={live.musicOff ? VolumeX : Music}
         label={live.musicOff ? 'Musik fra' : 'Musik'}
@@ -113,7 +131,7 @@ type QuickProps = {
 
 function Quick({ icon: Icon, label, color, on = false, children, ...button }: QuickProps) {
   return (
-    <button className={`btn tone ${color} ${on ? 'is-on' : ''} min-h-12 min-w-0 flex-col gap-0.5 px-0 py-1 text-[11px] leading-tight whitespace-nowrap sm:text-xs`} {...button}>
+    <button className={`btn tone ${color} ${on ? 'is-on' : ''} min-h-12 min-w-0 flex-col gap-0.5 px-0 py-1 text-[11px] leading-tight tracking-tight whitespace-nowrap max-[380px]:text-[10px] sm:text-xs`} {...button}>
       <span className="flex items-center gap-1">
         <Icon size={18} />
         {children}

@@ -29,13 +29,13 @@ export type ScoreEvent = {
 import type { LiveContent } from './content'
 import { initialWheel, type Powerups, type WheelState } from './wheel'
 
-export type Scene = 'waiting' | 'intro' | 'scoreboard' | 'pause' | 'black' | 'content' | 'wheel' | 'winner'
+export type Scene = 'waiting' | 'intro' | 'scoreboard' | 'pause' | 'black' | 'content' | 'wheel' | 'winner' | 'var' | 'var-medhold' | 'var-afvist'
 
 export type LiveState = {
   /** Før showet går live, viser skærmen altid venteskærmen. */
   isLive: boolean
   scene: Scene
-  /** Scenen der var før pause/sort skærm, så "Fortsæt" kan vende tilbage. */
+  /** Scenen der var før pause, sort skærm eller VAR-tjek, så "Fortsæt" kan vende tilbage. */
   resumeScene: Scene | null
   /** Standardpoint for +N-knappen. Sættes automatisk fra runden/spørgsmålet, der er live. */
   defaultPoints: number
