@@ -61,4 +61,21 @@ export function neon(g: G, color: string, width: number, light: number, path: ()
   g.restore()
 }
 
+const sprites = new Map<string, HTMLCanvasElement>()
+
+/** Tegner en figur på `size` × `size` én gang (`sharp` gange så skarpt) og viser den med midten i 0,0, så introen kører jævnt. */
+export function sprite(g: G, key: string, size: number, sharp: number, paint: (g: G) => void) {
+  let c = sprites.get(key)
+  if (!c) {
+    c = document.createElement('canvas')
+    c.width = c.height = size * sharp
+    const own = c.getContext('2d')!
+    own.scale(sharp, sharp)
+    own.translate(size / 2, size / 2)
+    paint(own)
+    sprites.set(key, c)
+  }
+  g.drawImage(c, -size / 2, -size / 2, size, size)
+}
+
 export const RETRO = (size: number) => `900 ${size}px Orbitron, system-ui, sans-serif`
