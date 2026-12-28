@@ -231,7 +231,7 @@ function RoundEditor({ round, index, prev, next }: { round: Round; index: number
           <div className="flex flex-wrap gap-4">
             <Check label="Runden er med i showet" checked={round.enabled} onChange={(v) => save({ enabled: v })} />
             <Check label="Power-ups må bruges" checked={round.powerupsAllowed} onChange={(v) => save({ powerupsAllowed: v })} />
-            {questions.some(hasPhoneAnswer) && <Check label="Vis QR-koden til svar på mobilen" checked={qrOn(round)} onChange={(v) => save({ config: { ...round.config, phoneQr: v } })} />}
+            {(guessHint(round) || questions.some(hasPhoneAnswer)) && <Check label="Vis QR-koden til svar på mobilen" checked={qrOn(round)} onChange={(v) => save({ config: { ...round.config, phoneQr: v } })} />}
           </div>
 
           {(round.kind === 'sequence' || isBoard) && (

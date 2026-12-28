@@ -15,7 +15,7 @@ const MAX_SIZE = 260
  */
 export function AnswerPage() {
   // Uden net, eller før det første spørgsmål, er der bare et skrivefelt.
-  const [question, setQuestion] = useState<PhoneQuestion>({ questionId: '', kind: 'text' })
+  const [question, setQuestion] = useState<PhoneQuestion>({ id: '', kind: 'text' })
 
   useEffect(() => {
     document.title = 'Jeres svar'
@@ -23,11 +23,11 @@ export function AnswerPage() {
   useEffect(() => {
     if (!supabase) return
     // Samme spørgsmål igen må ikke tegne noget om, mens der skrives.
-    return followPhoneQuestion(supabase, SHOW_ID, (q) => setQuestion((old) => (old.questionId === q.questionId && old.kind === q.kind ? old : q)))
+    return followPhoneQuestion(supabase, SHOW_ID, (q) => setQuestion((old) => (old.id === q.id && old.kind === q.kind ? old : q)))
   }, [])
 
   // Et nyt spørgsmål begynder med et tomt skilt.
-  return question.kind === 'yesno' ? <YesNo key={question.questionId} /> : <Written key={question.questionId} />
+  return question.kind === 'yesno' ? <YesNo key={question.id} /> : <Written key={question.id} />
 }
 
 const YES_NO = [

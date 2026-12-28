@@ -64,6 +64,7 @@ const Text = ({ children }: { children: ReactNode }) => <p className="text-sm te
 function Now({ round }: { round?: Round }) {
   const live = useShow((s) => s.snapshot.live)
   const c = live.content
+  const hasPhoneQuestions = useContent((s) => !!round && questionsOf(s.content, round.id).some(hasPhoneAnswer))
   const introOver = useIntroOver(live.scene === 'intro' ? live.introStartedAt : null)
   if (!live.isLive)
     return (
@@ -87,6 +88,7 @@ function Now({ round }: { round?: Round }) {
         <Stage title={title} note="Gæt emnet · 1 point">
           <p className="text-xl font-bold">”{guessHint(round!)}”</p>
           <Text>Lad holdene gætte, hvad runden handler om. Introen afslører det.</Text>
+          <QrToggle round={round!} />
         </Stage>
       )
     case 'round-intro':
@@ -106,7 +108,7 @@ function Now({ round }: { round?: Round }) {
               {!NEWS.voice && <p className="text-lg font-bold">”{NEWS.lines.map((l) => l.text).join(' ')}”</p>}
             </>
           )}
-          <QrToggle round={round!} />
+          {hasPhoneQuestions && <QrToggle round={round!} />}
         </Stage>
       )
     case 'question':
@@ -177,10 +179,8 @@ function LiveQuestion({ title }: { title: string }) {
   )
 }
 
-/** Slår QR-koden til svar på mobilen til og fra for runden. Ses kun i runder, der har den. */
+/** Slår QR-koden til svar på mobilen til og fra for runden. */
 function QrToggle({ round, short }: { round: Round; short?: boolean }) {
-  const content = useContent((s) => s.content)
-  if (!questionsOf(content, round.id).some(hasPhoneAnswer)) return null
   const on = qrOn(round)
   return (
     <button className={`btn tone ${on ? 'c-cyan' : 'c-slate'}`} role="switch" aria-checked={on} onClick={() => setQr(round, !on)}>

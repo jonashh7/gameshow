@@ -248,12 +248,19 @@ export type LiveGuess = {
   kind: 'guess'
   roundId: string
   hint: string
+  /** Skrivefelt på telefonen og QR-kode på skærmen. */
+  phoneAnswer?: PhoneAnswer
 }
 
 /** Hintet, der vises før rundens intro. Tomt = ingen gættelyn. */
 export const guessHint = (r: Round) => (typeof r.config.guessHint === 'string' ? r.config.guessHint.trim() : '')
 
-export const publishGuess = (r: Round): LiveGuess => ({ kind: 'guess', roundId: r.id, hint: guessHint(r) })
+export const publishGuess = (r: Round): LiveGuess => ({
+  kind: 'guess',
+  roundId: r.id,
+  hint: guessHint(r),
+  ...(qrOn(r) && { phoneAnswer: 'text' as const }),
+})
 
 /** Nedtælling til fysiske runder. Kører, når endsAt er sat; ellers står den stille på remainingMs. */
 export type LiveTimer = {

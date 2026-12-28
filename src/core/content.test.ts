@@ -64,6 +64,12 @@ describe('publishQuestion', () => {
     expect(publishQuestion(q, round, at)).not.toHaveProperty('phoneAnswer')
   })
 
+  it('giver også gættelynen et skrivefelt, medmindre QR-koden er slået fra', () => {
+    const secret = { ...round, config: { guessHint: 'Hint' } }
+    expect(publishGuess(secret).phoneAnswer).toBe('text')
+    expect(publishGuess({ ...secret, config: { ...secret.config, phoneQr: false } })).not.toHaveProperty('phoneAnswer')
+  })
+
   it('zooms out gradually', () => {
     const scales = [0, 1, 2, 3].map((step) => publishQuestion(q, round, { number: 1, total: 1, step, answered: false }).zoom!.scale)
     expect(scales[0]).toBe(5)
@@ -103,7 +109,7 @@ describe('introvideo', () => {
 describe('gættelyn', () => {
   it('publishes the hint but never the secret topic', () => {
     const r: Round = { ...round, title: 'HEMMELIG', subtitle: 'OGSÅ HEMMELIG', config: { guessHint: ' Et hint ' } }
-    expect(publishGuess(r)).toEqual({ kind: 'guess', roundId: 'r', hint: 'Et hint' })
+    expect(publishGuess(r)).toEqual({ kind: 'guess', roundId: 'r', hint: 'Et hint', phoneAnswer: 'text' })
     expect(guessHint(round)).toBe('')
   })
 })
