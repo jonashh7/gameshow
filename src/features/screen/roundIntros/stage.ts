@@ -98,7 +98,7 @@ function sky(g: G, t: number, beat: number, accent: string, seconds: number) {
 }
 
 /** Lysring, der breder sig fra slaget. */
-function ring(g: G, s: number, color: string) {
+export function ring(g: G, s: number, color: string) {
   for (const delay of [0, 0.12]) {
     const k = clamp((s - delay) / 0.8)
     if (k <= 0 || k >= 1) continue
@@ -114,7 +114,7 @@ function ring(g: G, s: number, color: string) {
 
 const SPARKS = [PINK, CYAN, YELLOW, PURPLE, '#fff']
 
-function sparks(g: G, s: number) {
+export function sparks(g: G, s: number) {
   if (s < 0 || s > 3.5) return
   for (let i = 0; i < 80; i++) {
     const a = rnd(i) * TAU

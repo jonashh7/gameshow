@@ -17,7 +17,7 @@ export const PRIZE_INTRO_SECONDS = PRIZE_LEAD_SECONDS + WHEEL_SONG_SECONDS
 export const JINGLE_INTROS = ['var-det', 'fri-kategori', 'kort-sagt', 'aftraekker'] as const
 export type JingleIntro = (typeof JINGLE_INTROS)[number]
 export const isJingleIntro = (video?: string): video is JingleIntro => JINGLE_INTROS.some((j) => j === video)
-export const VIDEO_SECONDS: Record<string, number> & Record<JingleIntro, number> = { finale: 42.5, mixtape: 15, 'var-det': 8.4, 'fri-kategori': 13, 'kort-sagt': 9.4, aftraekker: 8.4 }
+export const VIDEO_SECONDS: Record<string, number> & Record<JingleIntro, number> = { finale: 42.5, mixtape: 15, 'var-det': 8.3, 'fri-kategori': 13, 'kort-sagt': 9.4, aftraekker: 8.4 }
 /** Breaking news: sætningerne og deres tider i lyden. Skrives af scripts/make-news.py, så længden følger oplæserens stemme. */
 export const NEWS = news
 /** Så længe får rundens intro lov at spille, før breaking news bryder ind. */

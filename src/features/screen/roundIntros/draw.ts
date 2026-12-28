@@ -63,19 +63,21 @@ export function neon(g: G, color: string, width: number, light: number, path: ()
 
 const sprites = new Map<string, HTMLCanvasElement>()
 
-/** Tegner en figur på `size` × `size` én gang (`sharp` gange så skarpt) og viser den med midten i 0,0, så introen kører jævnt. */
-export function sprite(g: G, key: string, size: number, sharp: number, paint: (g: G) => void) {
+/** Tegner en figur på `size` (kvadrat eller [bredde, højde]) én gang (`sharp` gange så skarpt) og viser den med midten i 0,0, så introen kører jævnt. */
+export function sprite(g: G, key: string, size: number | [number, number], sharp: number, paint: (g: G) => void) {
+  const [w, h] = typeof size === 'number' ? [size, size] : size
   let c = sprites.get(key)
   if (!c) {
     c = document.createElement('canvas')
-    c.width = c.height = size * sharp
+    c.width = w * sharp
+    c.height = h * sharp
     const own = c.getContext('2d')!
     own.scale(sharp, sharp)
-    own.translate(size / 2, size / 2)
+    own.translate(w / 2, h / 2)
     paint(own)
     sprites.set(key, c)
   }
-  g.drawImage(c, -size / 2, -size / 2, size, size)
+  g.drawImage(c, -w / 2, -h / 2, w, h)
 }
 
 export const RETRO = (size: number) => `900 ${size}px Orbitron, system-ui, sans-serif`
