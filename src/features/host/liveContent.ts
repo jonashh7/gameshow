@@ -324,7 +324,10 @@ export function setQr(round: Round, on: boolean) {
   const { content, saveRounds } = useContent.getState()
   const r = content.rounds.find((x) => x.id === round.id) ?? round
   saveRounds([{ ...r, config: { ...r.config, phoneQr: on } }])
-  if (liveNow()?.roundId === round.id) republish({})
+  const live = liveNow()
+  if (live?.roundId !== round.id) return
+  if (live.kind === 'guess') dispatch({ type: 'live.set', patch: { content: publishGuess({ ...r, config: { ...r.config, phoneQr: on } }) } })
+  else republish({})
 }
 
 /** Et hold svarede forkert: rødt kryds og lyd på skærmen. Point og spørgsmål røres ikke. */

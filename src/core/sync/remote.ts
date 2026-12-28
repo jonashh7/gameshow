@@ -216,7 +216,7 @@ export function subscribeRemote(db: SupabaseClient, showId: string, onChange: (c
 }
 
 /** Det spørgsmål, telefonerne kan svare på lige nu. */
-export type PhoneQuestion = { questionId: string; kind: PhoneAnswer }
+export type PhoneQuestion = { id: string; kind: PhoneAnswer }
 
 /** Så ofte spørger telefonen selv, hvis live-opdateringerne ikke når frem. */
 const PHONE_POLL_MS = 10_000
@@ -226,10 +226,11 @@ export function followPhoneQuestion(db: SupabaseClient, showId: string, onQuesti
   let latest = 0
   const load = async () => {
     const mine = ++latest
-    const { data } = await db.from('live_state').select('questionId:content->>questionId, kind:content->>phoneAnswer').eq('show_id', showId).maybeSingle()
-    const now = data as { questionId: string | null; kind: string | null } | null
+    const { data } = await db.from('live_state').select('questionId:content->>questionId, roundId:content->>roundId, kind:content->>phoneAnswer').eq('show_id', showId).maybeSingle()
+    const now = data as { questionId: string | null; roundId: string | null; kind: string | null } | null
+    const id = now?.questionId ?? now?.roundId // gættelynen før en runde er ikke et rigtigt spørgsmål
     // Et ældre svar må ikke lande oven på et nyere. Uden net bliver telefonen bare stående.
-    if (mine === latest && now?.questionId && (now.kind === 'yesno' || now.kind === 'text')) onQuestion({ questionId: now.questionId, kind: now.kind })
+    if (mine === latest && id && (now?.kind === 'yesno' || now?.kind === 'text')) onQuestion({ id, kind: now.kind })
   }
   const onVisible = () => {
     if (document.visibilityState === 'visible') void load()

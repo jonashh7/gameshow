@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import type { LiveBoard, LiveContent, LiveGuess, LiveQuestion, LiveRoundIntro } from '../../core/content'
+import type { LiveBoard, LiveContent, LiveGuess, LiveQuestion, LiveRoundIntro, PhoneAnswer } from '../../core/content'
 import { loadSealed, unseal } from '../../core/sealedVideo'
 import { isJingleIntro } from '../../core/music'
 import { useShow } from '../../core/store'
@@ -51,11 +51,28 @@ export function ContentScene({ content, teams }: { content: LiveContent | null; 
   )
 }
 
+/** QR-koden til svarskiltet på telefonen. */
+function PhoneQr({ kind }: { kind: PhoneAnswer }) {
+  return (
+    <div className="flex items-center gap-12 text-left">
+      <div className="rounded-[28px] bg-white p-7 shadow-[0_0_70px_#00f0ffaa]">
+        <QRCodeSVG value={`${window.location.origin}${import.meta.env.BASE_URL}svar`} size={360} level="M" />
+      </div>
+      <p className="font-retro text-[48px] leading-tight font-black neon-cyan">
+        {kind === 'yesno' ? 'Scan, svar JA eller NEJ,' : 'Scan, skriv jeres svar,'}
+        <br />
+        og hold mobilen op
+      </p>
+    </div>
+  )
+}
+
 /** Lynrunden før en hemmelig runde: et hint og ét point på spil. */
 function GuessView({ g }: { g: LiveGuess }) {
+  const qr = g.phoneAnswer // med QR-koden bliver alt andet mindre, så det hele kan være der
   return (
     <motion.div
-      className="absolute inset-0 flex flex-col items-center justify-center gap-12 px-[120px] text-center"
+      className={`absolute inset-0 flex flex-col items-center justify-center px-[120px] text-center ${qr ? 'gap-7' : 'gap-12'}`}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, scale: 1.05 }}
@@ -70,7 +87,7 @@ function GuessView({ g }: { g: LiveGuess }) {
         ⚡ LYNRUNDE ⚡
       </motion.div>
       <motion.h1
-        className="font-retro text-[104px] leading-[1.1] font-black neon-pink"
+        className={`font-retro leading-[1.1] font-black neon-pink ${qr ? 'text-[70px]' : 'text-[104px]'}`}
         initial={{ scale: 0.3, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 100, damping: 13, delay: 0.35 }}
@@ -78,13 +95,13 @@ function GuessView({ g }: { g: LiveGuess }) {
         Hvad handler næste runde om?
       </motion.h1>
       <motion.div
-        className="max-w-[1500px] rounded-[40px] border-4 border-neon-yellow bg-black/80 px-20 py-12"
+        className={`max-w-[1500px] rounded-[40px] border-4 border-neon-yellow bg-black/80 px-20 ${qr ? 'py-6' : 'py-12'}`}
         initial={{ rotateX: 90, opacity: 0 }}
         animate={{ rotateX: 0, opacity: 1, boxShadow: ['0 0 40px #ffe14d55', '0 0 110px #ffe14dbb', '0 0 40px #ffe14d55'] }}
         transition={{ delay: 1.2, duration: 0.5, boxShadow: { delay: 1.2, duration: 2.4, repeat: Infinity } }}
       >
-        <div className="mb-4 font-retro text-[32px] font-bold tracking-[0.4em] text-neon-yellow">HINT</div>
-        <div className="font-sans leading-tight font-extrabold text-white" style={{ fontSize: g.hint.length > 70 ? 64 : 84 }}>
+        <div className="mb-3 font-retro text-[32px] font-bold tracking-[0.4em] text-neon-yellow">HINT</div>
+        <div className="font-sans leading-tight font-extrabold text-white" style={{ fontSize: (g.hint.length > 70 ? 64 : 84) * (qr ? 0.75 : 1) }}>
           {g.hint}
         </div>
       </motion.div>
@@ -96,6 +113,11 @@ function GuessView({ g }: { g: LiveGuess }) {
       >
         1 POINT FOR RIGTIGT GÆT
       </motion.div>
+      {qr && (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.8 }}>
+          <PhoneQr kind={qr} />
+        </motion.div>
+      )}
     </motion.div>
   )
 }
@@ -408,18 +430,7 @@ function QuestionView({ q, turn }: { q: LiveQuestion; turn: Team | null }) {
           </h2>
         )}
         {hasMedia && <MediaView key={q.media!.url} q={q} width={bigImage ? 1600 : q.answer !== null ? 1000 : q.clues.length ? 1100 : 1300} height={bigImage ? 720 : q.answer !== null ? 500 : q.clues.length ? (ladder ? 400 : 560) : ladder ? 480 : 620} />}
-        {q.phoneAnswer && q.answer === null && (
-          <div className="flex items-center gap-12">
-            <div className="rounded-[28px] bg-white p-7 shadow-[0_0_70px_#00f0ffaa]">
-              <QRCodeSVG value={`${window.location.origin}${import.meta.env.BASE_URL}svar`} size={360} level="M" />
-            </div>
-            <p className="font-retro text-[48px] leading-tight font-black neon-cyan">
-              {q.phoneAnswer === 'yesno' ? 'Scan, svar JA eller NEJ,' : 'Scan, skriv jeres svar,'}
-              <br />
-              og hold mobilen op
-            </p>
-          </div>
-        )}
+        {q.phoneAnswer && q.answer === null && <PhoneQr kind={q.phoneAnswer} />}
         {ladder && <SnippetLadder snippets={ladder} active={q.snippet!} />}
         {q.clues.length > 0 && q.answer === null && (
           <div className="flex flex-wrap justify-center gap-5">
