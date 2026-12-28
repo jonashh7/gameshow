@@ -19,7 +19,7 @@ function iconOf({ run, color }: NextAction): LucideIcon {
   if (color === 'slate') return SkipForward
   switch (run.do) {
     case 'live': return Radio
-    case 'intro': case 'round-intro': case 'news': return Clapperboard
+    case 'intro': case 'round-intro': case 'news': case 'rules': return Clapperboard
     case 'answer': return Eye
     case 'question': return Send
     case 'winner': return Crown

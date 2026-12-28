@@ -22,7 +22,7 @@ export type NextRun =
   /** Rejs til et felt på spillepladen, eller åbn det, holdene allerede står på. */
   | { do: 'goto' | 'open'; stop: number }
   | { do: 'winner'; stop: number }
-  | { do: 'round-intro' | 'news' | 'board' | 'timer-ready'; round: Round; turn?: number }
+  | { do: 'round-intro' | 'news' | 'rules' | 'board' | 'timer-ready'; round: Round; turn?: number }
   | { do: 'question'; round: Round; question: Question }
   | { do: 'step'; step: number }
   | { do: 'wheel-team'; teamId: string }
@@ -135,6 +135,10 @@ function onContent(input: NextInput): NextAction {
     case 'round-intro': {
       const round = roundOf(input, c)
       if (!round) return toStop(input, live.progress + 1)
+      if (c.rules) {
+        const first = questionsIn(input, round).find((q) => !isTask(q))
+        return first ? { label: 'Første spørgsmål', hint: 'Når reglerne er forklaret', color: 'pink', run: { do: 'question', round, question: first } } : afterRound(input, round.id)
+      }
       const played = input.now - (c.startedAt ?? 0)
       const playing = !!c.video && played < introSeconds(c) * 1000
       const start = startRound(input, round)
@@ -198,6 +202,8 @@ function onQuestion(input: NextInput, lq: LiveQuestion): NextAction {
     if (team && !lq.winner) return { label: `${lq.turn ? 'Næste hold' : 'Første hold'}: ${team.name}`, color: 'cyan', run: { do: 'task-team', round, teamId: team.id } }
     if (teams.length > 0 && !lq.winner) return wait('Vælg det bedste hold nedenfor', `Holdet vinder et spin på ${WHEEL_NAME.buzzer}et`)
     const next = qs[i + 1]
+    // Efter hjulet er der ro til reglerne, før det går løs.
+    if (next && lq.winner && qs.slice(0, i).every(isTask) && !isTask(next)) return { label: 'Forklar reglerne', hint: 'Viser rundens skærm igen', color: 'purple', run: { do: 'rules', round } }
     return next ? { label: i === 0 ? 'Første spørgsmål' : 'Næste spørgsmål', color: 'pink', run: { do: 'question', round, question: next } } : afterRound(input, round.id)
   }
 

@@ -51,6 +51,21 @@ export function showRoundIntro(round: Round, skipMs = 0) {
 /** Springer rundens intro over og går direkte til breaking news. */
 export const showNews = (round: Round) => showRoundIntro(round, NEWS_AT * 1000)
 
+/** Rundens skærm igen efter opgaven, så hosten kan forklare reglerne. Introen er for længst slut, så hverken jingle eller nyhed spiller. */
+export function showRules(round: Round) {
+  const video = introVideo(round)
+  dispatch({
+    type: 'live.set',
+    patch: {
+      ...progressOf(round),
+      scene: 'content',
+      resumeScene: null,
+      defaultPoints: round.defaultPoints,
+      content: { kind: 'round-intro', roundId: round.id, number: roundNumber(round.id), title: round.title, subtitle: round.subtitle, ...(video && { video, startedAt: Date.now() - 60_000 }), rules: true },
+    },
+  })
+}
+
 /** Lynrunden, hvor holdene gætter emnet, før introen afslører det. */
 export function showGuess(round: Round) {
   dispatch({ type: 'live.set', patch: { ...progressOf(round), scene: 'content', resumeScene: null, defaultPoints: 1, content: publishGuess(round) } })
