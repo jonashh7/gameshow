@@ -1,4 +1,4 @@
-import { audioContext, isSilent } from './sound'
+import { audioContext } from './sound'
 
 export const FINALE_LOOP_SRC = `${import.meta.env.BASE_URL}audio/finale-loop.mp3`
 
@@ -30,7 +30,6 @@ export function startFinaleLoop(song: () => HTMLMediaElement | null | undefined,
   let easedAt = 0
   let stopped = false
   let frame = 0
-  if (isSilent()) return { setVolume: () => {}, stop: () => {} }
 
   void fetch(FINALE_LOOP_SRC)
     .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status}`))))

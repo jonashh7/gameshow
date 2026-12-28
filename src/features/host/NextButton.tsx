@@ -8,6 +8,7 @@ import { useShow } from '../../core/store'
 import { useTimerLeft } from '../../core/useTimerLeft'
 import { usePrepared } from './prepared'
 import { runNext } from './runNext'
+import { scrollToStage } from './scrollToStage'
 import { WinnerDialog } from './WinnerDialog'
 
 /** Et hurtigt dobbelttryk må ikke springe det næste skridt over. */
@@ -67,7 +68,11 @@ export function NextButton() {
     if (t - lastPress.current < GUARD_MS) return
     lastPress.current = t
     if (run.do === 'winner') setConfirmWinner(true)
-    else runNext(run)
+    else {
+      runNext(run)
+      // Er der rullet ned, skal det nye skridt være fremme med det samme.
+      if (run.do !== 'pick-tile') scrollToStage()
+    }
     setNow(Date.now())
   }
 
@@ -91,7 +96,7 @@ export function NextButton() {
 
   return (
     <>
-      <div className="sticky top-0 z-40 -mx-3 bg-night px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 sm:-mx-6 sm:px-6">
+      <div className="sticky top-0 z-40 -mx-2 bg-night px-2 pt-[max(0.25rem,env(safe-area-inset-top))] pb-1 sm:-mx-6 sm:px-6 sm:py-2">
         <button
           data-next
           className={`btn tone c-${action.color} ${run ? 'solid' : ''} flex min-h-18 w-full gap-4 disabled:opacity-60`}

@@ -7,7 +7,6 @@ import { WHEEL_FIELDS, WHEEL_NAME, wheelFields, type WheelMode } from '../../cor
 import { Burst } from './Burst'
 import { boardLayout, MapScene, Road, Stop, tokenSize } from './MapScene'
 import { BAR_H } from './ScoreBar'
-import { usePreview } from './preview'
 import { TeamBadge } from './Scenes'
 import { STAGE_H } from './Stage'
 import { tick } from './sound'
@@ -58,10 +57,10 @@ export function WheelIntro(props: Props) {
 }
 
 /** Sangen begynder `lead` sekunder efter starten. */
-function useIntroSong(startedAt: number, lead: number, silent = false) {
+function useIntroSong(startedAt: number, lead: number) {
   // En lille forsinkelse på vejen til skærmen må ikke klippe begyndelsen af sangen.
   const [begin] = useState(() => (Date.now() - startedAt < 1500 ? Date.now() : startedAt) + lead * 1000)
-  return { begin, ...useSongTime(WHEEL_SRC, begin, CUE.end, silent, true) }
+  return { begin, ...useSongTime(WHEEL_SRC, begin, CUE.end, true) }
 }
 
 /**
@@ -105,9 +104,8 @@ function Surprise({ map, startedAt, teams }: Props) {
  * I sangens åbning afsløres vinderen: overskriften på stødene, holdet på braget, og hjulet kommer på trommerne.
  */
 export function PrizeWheelIntro({ startedAt, team }: { startedAt: number; team: Team | null }) {
-  const preview = usePreview()
-  const song = useIntroSong(startedAt, PRIZE_LEAD_SECONDS, preview)
-  const t = preview ? CUE.hint : song.t
+  const song = useIntroSong(startedAt, PRIZE_LEAD_SECONDS)
+  const { t } = song
   const shown = t >= CUE.boom
   const pop = (on: boolean, from: number) => ({ initial: false, animate: { opacity: on ? 1 : 0, scale: on ? 1 : from }, transition: { type: 'spring', stiffness: 260, damping: 16 } }) as const
   const winner = (
@@ -129,7 +127,6 @@ export function PrizeWheelIntro({ startedAt, team }: { startedAt: number; team: 
       </motion.div>
     </div>
   )
-  if (preview) return winner
   return (
     <WheelShow {...song} origin={{ x: 960, y: 900 }} mode="buzzer">
       <AnimatePresence>

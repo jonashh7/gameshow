@@ -3,9 +3,9 @@ import { useShow } from '../../core/store'
 import type { Scene } from '../../core/types'
 import { useState } from 'react'
 import { WHEEL_NAME } from '../../core/wheel'
-import { ScreenPreview } from './ScreenPreview'
 import { useContent } from '../../core/contentStore'
-import { introPatch, nextStop, routeNow, showMap } from './liveContent'
+import { ConfirmDialog } from './ConfirmDialog'
+import { introPatch, nextStop, routeNow, showMap, toggleOverlay } from './liveContent'
 import { openWheel } from './wheelActions'
 import { WinnerDialog } from './WinnerDialog'
 
@@ -20,23 +20,15 @@ const SCENE_LABEL: Record<Scene, string> = {
   winner: 'Vinderfejring',
 }
 
-/** Reserven: et lille preview og knapperne, der skifter billede uden om planen. */
-export function ScreenPanel({ showId }: { showId: string }) {
+/** Reserven: knapperne, der skifter billede uden om planen. */
+export function ScreenPanel() {
   const live = useShow((s) => s.snapshot.live)
   const dispatch = useShow((s) => s.dispatch)
   const onAir: Scene = live.isLive ? live.scene : 'waiting'
 
   const show = (scene: Scene) => dispatch({ type: 'live.set', patch: { scene, resumeScene: null } })
-  const interrupt = (scene: 'pause' | 'black') =>
-    dispatch({
-      type: 'live.set',
-      patch: {
-        scene,
-        resumeScene: live.scene === 'pause' || live.scene === 'black' ? live.resumeScene : live.scene,
-      },
-    })
   const playIntro = () => dispatch({ type: 'live.set', patch: introPatch() })
-  const resume = () => show(live.resumeScene ?? 'scoreboard')
+  const [ending, setEnding] = useState(false)
 
   const off = !live.isLive
   const onMap = onAir === 'content' && live.content?.kind === 'map'
@@ -53,30 +45,27 @@ export function ScreenPanel({ showId }: { showId: string }) {
           {onAir === 'wheel' ? WHEEL_NAME[live.wheel.mode] : onMap ? 'Spilleplade' : SCENE_LABEL[onAir]}
         </div>
         {live.isLive && (
-          <button className="btn tone c-slate min-h-9 px-3 text-xs" onClick={() => dispatch({ type: 'live.set', patch: { isLive: false } })}>
+          <button className="btn tone c-slate min-h-9 px-3 text-xs" onClick={() => setEnding(true)}>
             <Square size={14} /> Afslut live
           </button>
         )}
       </div>
 
-      <div className="grid grid-cols-[46%_minmax(0,1fr)] items-center gap-3 lg:grid-cols-1">
-        <ScreenPreview showId={showId} />
-        <div className="grid grid-cols-3 gap-1.5 lg:grid-cols-6">
-          <SceneButton icon={Clapperboard} label="Runde" color="c-cyan" on={onAir === 'content'} disabled={off || !live.content} onClick={() => show('content')} hint="R" />
-          <SceneButton icon={Trophy} label="Stilling" color="c-yellow" on={onAir === 'scoreboard'} disabled={off} onClick={() => show('scoreboard')} hint="S" />
-          {onAir === 'pause' ? (
-            <SceneButton icon={Play} label="Fortsæt" color="c-green" on onClick={resume} hint="P" />
-          ) : (
-            <SceneButton icon={Pause} label="Pause" color="c-orange" on={false} disabled={off} onClick={() => interrupt('pause')} hint="P" />
-          )}
-          {onAir === 'black' ? (
-            <SceneButton icon={Play} label="Vis igen" color="c-green" on onClick={resume} hint="B" />
-          ) : (
-            <SceneButton icon={MonitorOff} label="Sort" color="c-red" on={false} disabled={off} onClick={() => interrupt('black')} hint="B" />
-          )}
-          <SceneButton icon={Sparkles} label="Intro" color="c-purple" on={onAir === 'intro'} disabled={off} onClick={playIntro} hint="I" />
-          <SceneButton icon={Hourglass} label="Vent" color="c-slate" on={live.isLive && onAir === 'waiting'} disabled={off} onClick={() => show('waiting')} />
-        </div>
+      <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+        <SceneButton icon={Clapperboard} label="Runde" color="c-cyan" on={onAir === 'content'} disabled={off || !live.content} onClick={() => show('content')} hint="R" />
+        <SceneButton icon={Trophy} label="Stilling" color="c-yellow" on={onAir === 'scoreboard'} disabled={off} onClick={() => show('scoreboard')} hint="S" />
+        {onAir === 'pause' ? (
+          <SceneButton icon={Play} label="Fortsæt" color="c-green" on onClick={() => toggleOverlay('pause')} hint="P" />
+        ) : (
+          <SceneButton icon={Pause} label="Pause" color="c-orange" on={false} disabled={off} onClick={() => toggleOverlay('pause')} hint="P" />
+        )}
+        {onAir === 'black' ? (
+          <SceneButton icon={Play} label="Vis igen" color="c-green" on onClick={() => toggleOverlay('black')} hint="B" />
+        ) : (
+          <SceneButton icon={MonitorOff} label="Sort" color="c-red" on={false} disabled={off} onClick={() => toggleOverlay('black')} hint="B" />
+        )}
+        <SceneButton icon={Sparkles} label="Intro" color="c-purple" on={onAir === 'intro'} disabled={off} onClick={playIntro} hint="I" />
+        <SceneButton icon={Hourglass} label="Vent" color="c-slate" on={live.isLive && onAir === 'waiting'} disabled={off} onClick={() => show('waiting')} />
       </div>
 
       <SkipRoundButton />
@@ -90,6 +79,20 @@ export function ScreenPanel({ showId }: { showId: string }) {
           <ExtraButton icon={FerrisWheel} label="Lykkehjul" color="c-pink" on={onAir === 'wheel' && live.wheel.mode !== 'lucky'} disabled={onAir === 'wheel'} onClick={() => openWheel('chance')} hint="H" />
           <WinnerButton />
         </div>
+      )}
+
+      {ending && (
+        <ConfirmDialog
+          title="Afslut live?"
+          confirmLabel="Ja, afslut"
+          onCancel={() => setEnding(false)}
+          onConfirm={() => {
+            dispatch({ type: 'live.set', patch: { isLive: false } })
+            setEnding(false)
+          }}
+        >
+          <p>Skærmen går tilbage til venteskærmen. Point og hold bliver gemt.</p>
+        </ConfirmDialog>
       )}
     </section>
   )

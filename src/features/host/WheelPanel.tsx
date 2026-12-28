@@ -55,17 +55,17 @@ export function WheelPanel() {
 
   if (!open) return null
   return (
-    <section className="card flex flex-col gap-3 border-yellow-400/50">
+    <section className="card flex flex-col gap-2 border-yellow-400/50 p-3 sm:gap-3 sm:p-4" data-stage>
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-lg font-extrabold">
           <FerrisWheel size={22} /> {WHEEL_NAME[wheel.mode]}et
         </h2>
-        <button className="btn tone c-slate" onClick={closeWheel} title={`Genvej: ${wheel.mode === 'chance' ? 'H' : 'J'}`}>
+        <button className="btn tone c-slate min-h-10 px-3 text-sm" onClick={closeWheel} title={`Genvej: ${wheel.mode === 'chance' ? 'H' : 'J'}`}>
           <X size={18} /> Luk hjulet
         </button>
       </div>
 
-      {wheel.mode === 'lucky' && <p className="text-sm text-white/70">Hjælp til et hold, der er langt bagud. Der er kun gode ting på hjulet, og holdet med færrest point er valgt.</p>}
+      {wheel.mode === 'lucky' && <p className="hidden text-sm text-white/70 sm:block">Hjælp til et hold, der er langt bagud. Der er kun gode ting på hjulet, og holdet med færrest point er valgt.</p>}
       {teams.length === 0 && <p className="text-white/60">Tilføj et hold først.</p>}
       <div className="flex flex-wrap gap-2" role="group" aria-label="Hvilket hold spiller?">
         {[...teams]
@@ -104,9 +104,9 @@ export function WheelPanel() {
       )}
 
       {wheel.mode === 'buzzer' ? (
-        <p className="text-sm text-white/60">Præmien for den bedste buzzerlyd: ét spin. {noPowerups ? '' : 'Gratis gæt, '}1 point og Skål! er der to gange, 2 point én gang. Ingen minus.</p>
+        <p className="hidden text-sm text-white/60 sm:block">Præmien for den bedste buzzerlyd: ét spin. {noPowerups ? '' : 'Gratis gæt, '}1 point og Skål! er der to gange, 2 point én gang. Ingen minus.</p>
       ) : wheel.mode === 'chance' ? (
-        <p className="text-sm text-white/60">
+        <p className="hidden text-sm text-white/60 sm:block">
           Ét felt med Minus 1 og ét med Skål!, resten gevinst: {noPowerups ? '1 eller 2 point (runden tillader ikke power-ups).' : '1 point, 2 point og power-ups.'}
         </p>
       ) : (

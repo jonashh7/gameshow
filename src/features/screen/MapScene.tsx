@@ -5,7 +5,6 @@ import type { Team } from '../../core/types'
 import { Burst } from './Burst'
 import { Cassette } from './Cassette'
 import { PerkGiven } from './PerkGiven'
-import { usePreview } from './preview'
 import { TeamBadge } from './Scenes'
 import { powerUp, tick } from './sound'
 
@@ -67,7 +66,7 @@ export function boardLayout(n: number) {
 }
 
 /** Vejen mellem felterne. */
-export function Road({ d, still }: { d: string; still: boolean }) {
+export function Road({ d, still = false }: { d: string; still?: boolean }) {
   return (
     <svg className="absolute inset-0" width={1920} height={1080} viewBox="0 0 1920 1080">
       <path d={d} fill="none" stroke="#000" strokeOpacity={0.5} strokeWidth={46} strokeLinecap="round" transform="translate(0 18)" />
@@ -112,7 +111,6 @@ const newTrip = ({ at, startedAt }: LiveMap, origin?: number) => ({
 export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
   const { stops } = map
   const n = stops.length
-  const preview = usePreview()
   const [loop, setLoop] = useState(0)
   const looping = map.at === undefined
   const [trip, setTrip] = useState(() => newTrip(map))
@@ -181,7 +179,7 @@ export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
         <h1 className="absolute inset-x-0 top-[42px] text-center font-display text-[96px] leading-none neon-pink">Vejen til sejren</h1>
       )}
 
-      <Road d={road} still={preview} />
+      <Road d={road} />
 
       {/* Bagerste række tegnes først, så den forreste ligger ovenpå. */}
       {stops
@@ -193,8 +191,7 @@ export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
             stop={stop}
             number={stops.slice(0, i + 1).filter((s) => s.art !== 'chance').length}
             p={p}
-            active={i === at && !preview}
-            still={preview}
+            active={i === at}
             picked={picked && i === target}
             done={!looping && i < target}
             dimmed={picked && i !== target}
@@ -214,7 +211,7 @@ export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
             exit={{ scale: 0, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 120, damping: 11 }}
           >
-            <Stop stop={{ art: 'chance', title: surprise.title }} number={0} p={{ x: 0, y: 0, s: wheelSpot.s }} active={!preview} still={preview} picked done={false} dimmed={false} />
+            <Stop stop={{ art: 'chance', title: surprise.title }} number={0} p={{ x: 0, y: 0, s: wheelSpot.s }} active picked done={false} dimmed={false} />
           </motion.div>
         )}
       </AnimatePresence>
@@ -240,7 +237,7 @@ export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
         </motion.div>
       )}
       {/* Valget: ringe, der breder sig fra feltet, et lysglimt og konfetti */}
-      {picked && travel && !preview && (
+      {picked && travel && (
         <>
           {[0, 0.25, 0.5].map((delay) => (
             <motion.div
@@ -262,9 +259,9 @@ export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
   )
 }
 
-type StopProps = { stop: MapStop; number: number; p: { x: number; y: number; s: number }; active: boolean; picked: boolean; done: boolean; dimmed: boolean; still: boolean; /** Feltet dukker op på pladen for første gang. */ pop?: boolean }
+type StopProps = { stop: MapStop; number: number; p: { x: number; y: number; s: number }; active: boolean; picked: boolean; done: boolean; dimmed: boolean; /** Uden bevægelse, når pladen kun er bagtæppe. */ still?: boolean; /** Feltet dukker op på pladen for første gang. */ pop?: boolean }
 
-export function Stop({ stop, number, p, active, picked, done, dimmed, still, pop = false }: StopProps) {
+export function Stop({ stop, number, p, active, picked, done, dimmed, still = false, pop = false }: StopProps) {
   const color = COLORS[stop.art]
   const big = stop.art === 'chance' // hjulet skal kunne ses
   return (

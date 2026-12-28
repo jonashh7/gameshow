@@ -1,57 +1,32 @@
-import { ImageOff, LifeBuoy, Pencil, Plus, QrCode, Trash2, Undo2 } from 'lucide-react'
+import { ImageOff, Pencil, Plus, QrCode, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { newId, nextColor, TEAM_COLORS } from '../../core/ids'
-import { lastUndoable, scoresByTeam } from '../../core/scores'
+import { scoresByTeam } from '../../core/scores'
 import { useShow } from '../../core/store'
 import { isDoubled, powerupsOf } from '../../core/wheel'
 import { canSignUp, MAX_TEAMS, type Team } from '../../core/types'
 import { PowerupRow } from './PowerupRow'
-import { fmt, scoreMutation, undoMutation } from './score'
-import { givePoints, openWheel } from './wheelActions'
+import { scoreMutation } from './score'
+import { givePoints } from './wheelActions'
 
-/** Så mange point bagud, før Taberhjulet bliver tilbudt. */
-const FAR_BEHIND = 3
-
+/** Holdene. Under showet kun navn, point og knapperne til at give dem, så det fylder så lidt som muligt. */
 export function TeamsPanel() {
   const { teams, events, live } = useShow((s) => s.snapshot)
   const dispatch = useShow((s) => s.dispatch)
   const scores = scoresByTeam(teams, events)
-  const undoable = lastUndoable(events)
-  const undoTeam = undoable && teams.find((t) => t.id === undoable.teamId)
   const n = live.defaultPoints
   const max = live.isLive && live.content?.kind === 'question' ? live.content.maxPoints : undefined
-  // Taberhjulet kommer først frem, når et hold er kommet langt bagud.
-  const totals = teams.map((t) => scores.get(t.id) ?? 0)
-  const behind = live.isLive && live.scene !== 'wheel' && live.scene !== 'winner' && Math.max(...totals) - Math.min(...totals) >= FAR_BEHIND
 
   return (
-    <section className="card flex flex-col gap-2 p-3">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="shrink-0 font-extrabold">{live.isLive ? 'Giv point' : 'Hold'}</h2>
-        {behind && (
-          <button className="btn tone c-yellow ml-auto min-h-9 px-3 text-xs" onClick={() => openWheel('lucky')} title="Genvej: J">
-            <LifeBuoy size={16} className="shrink-0" /> Taberhjul
-          </button>
-        )}
-        <button
-          className="btn tone c-orange min-h-9 min-w-0 px-3 text-xs"
-          disabled={!undoable}
-          onClick={() => {
-            const m = undoMutation(events)
-            if (m) dispatch(m)
-          }}
-          title="Genvej: Ctrl+Z"
-        >
-          <Undo2 size={16} className="shrink-0" />
-          <span className="truncate">Fortryd{undoable && undoTeam ? ` ${fmt(undoable.delta)} ${undoTeam.name}` : ''}</span>
-        </button>
-      </div>
-
-      {!live.isLive && <SignupSwitch />}
+    <section className={live.isLive ? 'flex flex-col gap-2' : 'card flex flex-col gap-2 p-3'}>
+      {!live.isLive && (
+        <>
+          <h2 className="font-extrabold">Hold</h2>
+          <SignupSwitch />
+        </>
+      )}
 
       {teams.length === 0 && <p className="text-white/60">Ingen hold endnu.</p>}
-
-      {max && <p className="text-sm text-white/60">1 point for det, du tænkte på. Op til {max}, hvis de kan fortælle meget om det.</p>}
 
       <div className="grid grid-cols-2 items-start gap-2">
         {[...teams]
@@ -109,56 +84,35 @@ function TeamRow({ team, score, n, max, doubled, onDelta }: { team: Team; score:
   const [exact, setExact] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
 
+  // Ét tryk på hver mulighed: 1, 2 eller 3 point, hvor hosten selv vurderer, ellers 1 og spørgsmålets point.
+  const gives = max ? Array.from({ length: max }, (_, i) => i + 1) : doubled || n === 1 ? [n] : [1, n]
+
   return (
-    <div className={`min-w-0 rounded-xl border-l-8 bg-black/30 p-2.5 ${editing ? 'col-span-2' : ''}`} style={{ borderColor: team.color }}>
+    <div className={`min-w-0 rounded-xl border-l-8 bg-white/5 p-1.5 sm:p-2.5 ${editing ? 'col-span-2' : ''}`} style={{ borderColor: team.color }} data-editing={editing || undefined}>
       <div className="flex items-center gap-2 sm:gap-3">
         {team.photoUrl && <img src={team.photoUrl} alt="" className="hidden size-11 shrink-0 rounded-lg object-cover sm:block" />}
-        <button className="min-w-0 flex-1 truncate text-left font-bold sm:text-lg" onClick={() => setEditing((e) => !e)}>
-          {team.name} <Pencil size={14} className="inline text-white/40" />
+        <button className="min-h-8 min-w-0 flex-1 text-left font-bold sm:text-lg" aria-expanded={editing} onClick={() => setEditing((e) => !e)}>
+          <span className="line-clamp-2 text-sm leading-tight break-words sm:text-lg">
+            {team.name} <Pencil size={12} className="inline text-white/40" />
+          </span>
         </button>
-        <div className="shrink-0 text-right text-3xl sm:text-4xl font-black tabular-nums">{score}</div>
+        <div className="shrink-0 text-right text-3xl leading-none font-black tabular-nums sm:text-4xl">{score}</div>
       </div>
 
-      {max ? (
-        // Ét tryk giver 1, 2 eller 3 point. På telefon ligger minus nedenunder, så knapperne er store nok.
-        <div className="mt-2 flex flex-wrap gap-2 sm:flex-nowrap">
-          <button className="btn tone c-red order-last min-h-9 w-full px-0 text-lg sm:order-none sm:min-h-12 sm:w-1/5" onClick={() => onDelta(-1)}>
-            −1
+      <div className="mt-1 flex gap-1.5 sm:mt-1.5 sm:gap-2">
+        <button className="btn tone c-red min-h-11 w-9 shrink-0 sm:min-h-12 px-0 text-base sm:w-14 sm:text-lg" onClick={() => onDelta(-1)}>
+          −1
+        </button>
+        {gives.map((points) => (
+          <button
+            key={points}
+            className={`btn tone ${doubled ? 'c-yellow' : 'c-green'} ${max || points === n ? 'solid' : ''} min-h-11 min-w-0 flex-1 px-0 text-xl whitespace-nowrap sm:min-h-12`}
+            onClick={() => (doubled || max ? givePoints(team, points) : onDelta(points))}
+          >
+            +{doubled ? points * 2 : points}
           </button>
-          {Array.from({ length: max }, (_, i) => (i + 1) * (doubled ? 2 : 1)).map((points, i) => (
-            <button key={i} className={`btn tone ${doubled ? 'c-yellow' : 'c-green'} solid min-h-14 min-w-0 flex-1 px-0 text-xl sm:min-h-12`} onClick={() => givePoints(team, i + 1)}>
-              +{points}
-            </button>
-          ))}
-        </div>
-      ) : (
-        <div className="mt-2 grid grid-cols-4 gap-2">
-          <button className="btn tone c-red px-0 text-lg" onClick={() => onDelta(-1)}>
-            −1
-          </button>
-          {doubled ? (
-            <button
-              className="btn tone c-yellow solid col-span-3 px-1 text-lg whitespace-nowrap"
-              onClick={() => givePoints(team)}
-            >
-              +{n * 2} dobbelt
-            </button>
-          ) : n === 1 ? (
-            <button className="btn tone c-green solid col-span-3 text-xl" onClick={() => onDelta(1)}>
-              +1
-            </button>
-          ) : (
-            <>
-              <button className="btn tone c-green px-0 text-lg" onClick={() => onDelta(1)}>
-                +1
-              </button>
-              <button className="btn tone c-green solid col-span-2 px-0 text-xl" onClick={() => onDelta(n)}>
-                +{n}
-              </button>
-            </>
-          )}
-        </div>
-      )}
+        ))}
+      </div>
 
       <PowerupRow team={team} doubled={doubled} editing={editing} />
 

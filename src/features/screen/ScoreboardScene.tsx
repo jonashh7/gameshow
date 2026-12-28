@@ -4,7 +4,6 @@ import type { ScoreEvent, Team } from '../../core/types'
 import { POWERUP_KINDS, powerupsOf, WHEEL_FIELDS } from '../../core/wheel'
 import { AnimatedNumber } from './AnimatedNumber'
 import { Burst } from './Burst'
-import { usePreview } from './preview'
 import { TeamBadge } from './Scenes'
 import { useScorePops } from './useScorePops'
 
@@ -15,7 +14,6 @@ const PILLAR_MAX = 330
 
 /** Pointtavlen: holdenes billeder står på neonsøjler, og førerholdet har kronen på. */
 export function ScoreboardScene({ teams, events }: { teams: Team[]; events: ScoreEvent[] }) {
-  const preview = usePreview()
   const pops = useScorePops(teams, events)
   const rows = standings(teams, events)
   const n = rows.length
@@ -32,7 +30,7 @@ export function ScoreboardScene({ teams, events }: { teams: Team[]; events: Scor
         <div className="synth-grid opacity-40" />
       </div>
       <Spotlights color={leader?.color} />
-      {!preview && <Confetti />}
+      <Confetti />
 
       <div className="absolute inset-x-0 top-[38px] flex items-center justify-center gap-10">
         <Bulbs />
@@ -58,7 +56,7 @@ export function ScoreboardScene({ teams, events }: { teams: Team[]; events: Scor
           ))}
         </AnimatePresence>
       </div>
-      {!preview && n > 0 && <Burst />}
+      {n > 0 && <Burst />}
     </div>
   )
 }

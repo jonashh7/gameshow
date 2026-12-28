@@ -16,10 +16,10 @@ function fadeOut(a: HTMLAudioElement) {
 }
 
 /**
- * En sangs position i sekunder, fra `startedAt` (ms). Uden lyd (preview eller blokeret) følger den uret.
+ * En sangs position i sekunder, fra `startedAt` (ms). Er lyden blokeret, følger den uret.
  * Med `cued` må `startedAt` ligge lidt ude i fremtiden: tiden er negativ, til sangen begynder, og den tones ud til sidst.
  */
-export function useSongTime(src: string, startedAt: number, end: number, silent: boolean, cued = false) {
+export function useSongTime(src: string, startedAt: number, end: number, cued = false) {
   const [t, setT] = useState(() => (Date.now() - startedAt) / 1000)
   const [blocked, setBlocked] = useState(false)
   const audio = useRef<HTMLAudioElement | null>(null)
@@ -31,21 +31,18 @@ export function useSongTime(src: string, startedAt: number, end: number, silent:
   useEffect(() => {
     const offset = (Date.now() - startedAt) / 1000
     if (offset >= end) return
-    let a: HTMLAudioElement | null = null
     let cue: ReturnType<typeof setTimeout> | undefined
-    if (!silent) {
-      a = audio.current = new Audio(src)
-      a.currentTime = Math.max(0, offset)
-      const play = () =>
-        void a!.play().catch((e: DOMException) => {
-          if (e.name === 'NotAllowedError') setBlocked(true)
-        })
-      if (cued && offset < 0) cue = setTimeout(play, -offset * 1000)
-      else play()
-    }
+    const a = (audio.current = new Audio(src))
+    a.currentTime = Math.max(0, offset)
+    const play = () =>
+      void a.play().catch((e: DOMException) => {
+        if (e.name === 'NotAllowedError') setBlocked(true)
+      })
+    if (cued && offset < 0) cue = setTimeout(play, -offset * 1000)
+    else play()
     let raf = 0
     const frame = () => {
-      const now = a && !a.paused ? a.currentTime : (Date.now() - startedAt) / 1000
+      const now = !a.paused ? a.currentTime : (Date.now() - startedAt) / 1000
       setT(Math.min(end, Math.round(now * 20) / 20))
       if (now < end) raf = requestAnimationFrame(frame)
     }
@@ -53,9 +50,9 @@ export function useSongTime(src: string, startedAt: number, end: number, silent:
     return () => {
       cancelAnimationFrame(raf)
       clearTimeout(cue)
-      if (cued && a && !a.paused) fadeOut(a)
-      else a?.pause()
+      if (cued && !a.paused) fadeOut(a)
+      else a.pause()
     }
-  }, [src, startedAt, end, silent, cued])
+  }, [src, startedAt, end, cued])
   return { t, now, blocked }
 }

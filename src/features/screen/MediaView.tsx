@@ -4,7 +4,6 @@ import { snippetLabel, youtubeId, type LiveQuestion, type Media, type Snippet } 
 import { canUseSongFile } from '../../core/songMatch'
 import { useSongUrl } from '../../core/songFiles'
 import { Cassette } from './Cassette'
-import { usePreview } from './preview'
 import { listenTo } from './sound'
 import { createBars } from './spectrum'
 import { LOOP_GAP_MS, startSnippetLoop, startSong, type YouTubeInfo } from './youtubeLoop'
@@ -13,9 +12,8 @@ type Props = { q: LiveQuestion; width: number; height: number }
 
 /** Viser spørgsmålets medie. Afspilning styres helt fra kontrolpanelet. */
 export function MediaView({ q, width, height }: Props) {
-  const preview = usePreview()
   // Ligger sangen som fil på computeren, spilles den i stedet for YouTube.
-  const file = useSongUrl(!preview && canUseSongFile(q.media) ? q.questionId : null)
+  const file = useSongUrl(canUseSongFile(q.media) ? q.questionId : null)
   const [badFile, setBadFile] = useState<string | null>(null)
   const [analyser, setAnalyser] = useState<AnalyserNode | null>(null)
   const m: Media | null = q.media && file && file !== badFile ? { ...q.media, kind: 'audio', url: file } : q.media
@@ -42,15 +40,6 @@ export function MediaView({ q, width, height }: Props) {
           className="h-full w-full object-contain transition-transform duration-[1200ms] ease-out"
           style={q.zoom ? { transform: `scale(${q.zoom.scale})`, transformOrigin: `${q.zoom.x}% ${q.zoom.y}%` } : undefined}
         />
-      </div>
-    )
-  }
-
-  if (preview) {
-    return (
-      <div className="relative rounded-3xl border-4 border-neon-pink/70 bg-[#0b0614]" style={box}>
-        <Equalizer playing={q.mediaPlaying} tape={tape} />
-        <div className="absolute inset-x-0 bottom-6 text-center font-retro text-[52px] font-bold">{q.mediaPlaying ? 'AFSPILLER' : 'PÅ PAUSE'}</div>
       </div>
     )
   }

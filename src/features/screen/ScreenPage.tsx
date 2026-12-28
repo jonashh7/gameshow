@@ -14,6 +14,7 @@ import { FINALE_LOOP_SRC } from './finaleLoop'
 import { WHEEL_SRC } from './WheelIntro'
 import { loadFx, unlockSound } from './sound'
 import { Stage } from './Stage'
+import { useWakeLock } from '../useWakeLock'
 
 /** Deltagerskærmen. Viser KUN det, hosten har sendt live. Ingen knapper, ingen svar. */
 export function ScreenPage() {
@@ -34,6 +35,7 @@ export function ScreenPage() {
   const [started, setStarted] = useState(false)
 
   useEffect(() => connect(showId), [connect, showId])
+  useWakeLock(true) // styres showet fra en telefon, rører ingen ved computeren hele aftenen
   useEffect(() => {
     document.title = 'Skærm · Gameshow'
   }, [])

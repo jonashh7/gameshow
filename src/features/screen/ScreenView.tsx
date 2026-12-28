@@ -13,12 +13,14 @@ import { PowerupPop } from './PowerupPop'
 import { WaitingScene } from './WaitingScene'
 import { ScoreBar } from './ScoreBar'
 import { ScorePops } from './ScorePops'
+import { useScreenLive } from './useScreenLive'
 import { WheelScene } from './WheelScene'
 import { WinnerScene } from './WinnerScene'
 
-/** Alt, deltagerskærmen viser lige nu. Bruges både på storskærmen og i kontrolpanelets preview. */
+/** Alt, deltagerskærmen viser lige nu. */
 export function ScreenView({ showId }: { showId: string }) {
-  const { teams, events, live, title } = useShow((s) => s.snapshot)
+  const { teams, events, title } = useShow((s) => s.snapshot)
+  const live = useScreenLive()
   const introOver = useIntroOver(live.scene === 'intro' ? live.introStartedAt : null)
   const chosen = !live.isLive || (live.scene === 'intro' && live.introStartedAt === null) ? 'waiting' : live.scene
   // Efter introen kommer spillepladen af sig selv, så hosten kan forklare reglerne.

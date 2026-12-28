@@ -8,7 +8,7 @@ export function TurnPicker({ label, active, onPick }: { label: string; active: s
   if (teams.length === 0) return <p className="text-sm text-white/50">Tilføj hold for at vise, hvis tur det er.</p>
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-xs font-semibold tracking-widest text-white/50 uppercase">{label}</span>
+      <span className="text-[11px] leading-none font-semibold tracking-widest sm:text-xs text-white/50 uppercase">{label}</span>
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {teamOrder(teams).map((id) => {
           const t = teams.find((x) => x.id === id)!
@@ -16,7 +16,7 @@ export function TurnPicker({ label, active, onPick }: { label: string; active: s
             <button
               key={id}
               aria-pressed={id === active}
-              className={`btn tone min-w-0 ${id === active ? 'is-on' : ''}`}
+              className={`btn tone min-h-11 min-w-0 sm:min-h-12 ${id === active ? 'is-on' : ''}`}
               style={{ '--c': t.color } as CSSProperties}
               onClick={() => onPick(id)}
             >

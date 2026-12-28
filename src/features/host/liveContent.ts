@@ -1,13 +1,15 @@
-import { boardTurn, isTask, roundTimerMs, timerLeft, configUsed, introVideo, guessHint, hasNews, publishGuess, nextTeam, publishBoard, publishQuestion, snippetsOf, usedTiles, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
+import { boardTurn, isTask, roundTimerMs, timerLeft, configUsed, introVideo, guessHint, hasNews, publishGuess, nextTeam, publishBoard, publishQuestion, snippetsOf, usedTiles, type LiveContent, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { publishMap, route } from '../../core/map'
 import { NEWS_AT, PRIZE_INTRO_SECONDS } from '../../core/music'
 import { travelMs } from '../../core/nextAction'
+import { atRest, restore, stepBefore } from '../../core/stepBack'
 import { useShow } from '../../core/store'
 import type { Team } from '../../core/types'
 import { EXTRA_TIME_MS, powerupsOf } from '../../core/wheel'
 import { usePrepared } from './prepared'
-import { bindDoubleUp, openWheel } from './wheelActions'
+import { useStepHistory } from './stepHistory'
+import { bindDoubleUp, isTurning, openWheel } from './wheelActions'
 
 /** Handlinger der sender rundeindhold til skærmen. Al publicering går gennem publishQuestion. */
 
@@ -252,6 +254,40 @@ export function revealAnswer() {
   if (!cur || cur.live.answer !== null || cur.live.task) return
   // Er sangen spillet i udsnit, får gæsterne hele sangen sammen med svaret.
   republish({ answered: true, ...(snippetsOf(cur.q).length > 0 && { mediaPlaying: true, mediaNonce: cur.live.mediaNonce + 1 }) })
+}
+
+/**
+ * Lægger et andet billede over det, der er i gang: stillingen, pausen eller sort skærm.
+ * Ur og musik stopper, så intet løber videre imens. Er billedet der allerede, fjernes det igen.
+ */
+export function toggleOverlay(scene: 'scoreboard' | 'pause' | 'black') {
+  const { live } = useShow.getState().snapshot
+  if (!live.isLive) return
+  const interrupted = live.scene === 'pause' || live.scene === 'black'
+  const under = interrupted ? (live.resumeScene ?? 'scoreboard') : live.scene
+  const content = atRest(live.content, Date.now())
+  if (scene === 'scoreboard') return dispatch({ type: 'live.set', patch: { scene: live.scene === 'scoreboard' && content ? 'content' : 'scoreboard', resumeScene: null, content } })
+  if (live.scene === scene) return dispatch({ type: 'live.set', patch: { scene: under, resumeScene: null } })
+  dispatch({ type: 'live.set', patch: { scene, resumeScene: under, content } })
+}
+
+/** Fører skærmen et skridt tilbage i showet, uanset hvad der var der før. Point røres ikke. */
+export function goBack() {
+  const { live } = useShow.getState().snapshot
+  if (!live.isLive || live.scene === 'winner' || (live.scene === 'wheel' && isTurning(live.wheel))) return
+  const step = stepBefore(useStepHistory.getState().history)
+  if (!step) return prevStep() // panelet er lige åbnet og kender kun det, der er på skærmen
+  dispatch({ type: 'live.set', patch: restore(step, live, mapAt(-1), Date.now()) })
+  rememberBoard(step.content)
+  if (step.content?.roundId) usePrepared.getState().select(step.content.roundId, step.tile)
+}
+
+/** Kategoripladens brugte felter og tur følger med tilbage. */
+function rememberBoard(c: LiveContent | null) {
+  const round = useContent.getState().content.rounds.find((r) => r.id === c?.roundId)
+  if (round?.kind !== 'board') return
+  if (c?.kind === 'board') saveBoard(round, { used: c.used, turn: c.turn })
+  if (c?.kind === 'question') saveBoard(round, { used: c.used, turn: nextTeam(teamIds(), c.opener ?? null) })
 }
 
 /** QR-koden til svarskiltet slås til og fra for hele runden, også mens et spørgsmål er på skærmen. */

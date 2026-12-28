@@ -23,7 +23,7 @@ const BARS = 32
 export function MixtapeIntro({ startedAt, number, subtitle }: { startedAt: number; number: number; subtitle: string }) {
   // Genindlæses skærmen senere, vises slutbilledet med det samme uden lyd.
   const [late] = useState(() => Date.now() - startedAt > CUE.end * 1000)
-  const song = useSongTime(MIXTAPE_SRC, startedAt, CUE.end, false)
+  const song = useSongTime(MIXTAPE_SRC, startedAt, CUE.end)
   const t = late ? CUE.end : song.t
   const phase = t >= CUE.title[0] ? 'title' : t >= CUE.now[0] ? 'now' : t >= CUE.rewind ? 'rewind' : 'ask'
 

@@ -7,27 +7,27 @@ import { togglePerk } from './wheelActions'
 export function PerksPicker() {
   const teams = useShow((s) => s.snapshot.teams)
   return (
-    <div className="flex flex-col gap-3">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-1 sm:gap-3">
       {[...teams]
         .sort((a, b) => a.sort - b.sort)
         .map((t) => {
           const owned = powerupsOf(t)
           return (
-            <div key={t.id} className="flex flex-col gap-2 rounded-xl border-l-8 bg-black/30 p-3" style={{ borderColor: t.color }}>
-              <div className="flex items-center gap-3">
-                <TeamBadge team={t} size={56} />
-                <span className="min-w-0 text-lg font-extrabold break-words">{t.name}</span>
+            <div key={t.id} className="flex min-w-0 flex-col gap-1.5 rounded-xl border-l-8 bg-black/30 p-1.5 sm:gap-2 sm:p-3" style={{ borderColor: t.color }}>
+              <div className="flex items-center gap-2 sm:gap-3">
+                <TeamBadge team={t} size={28} />
+                <span className="min-w-0 truncate text-sm font-extrabold sm:text-lg">{t.name}</span>
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid gap-1.5 sm:grid-cols-3 sm:gap-2">
                 {START_PERKS.map((k) => (
                   <button
                     key={k}
-                    className={`btn tone c-purple min-h-18 min-w-0 flex-col gap-0 px-1 text-sm ${owned[k] > 0 ? 'solid' : ''}`}
+                    className={`btn tone c-purple min-h-11 min-w-0 justify-start gap-1.5 px-2 py-1 text-xs whitespace-nowrap sm:min-h-18 sm:flex-col sm:justify-center sm:gap-0 sm:text-sm ${owned[k] > 0 ? 'solid' : ''}`}
                     aria-pressed={owned[k] > 0}
                     title={WHEEL_FIELDS[k].text}
                     onClick={() => togglePerk(t, k)}
                   >
-                    <span className="text-2xl leading-tight">{WHEEL_FIELDS[k].icon}</span>
+                    <span className="text-lg leading-tight sm:text-2xl">{WHEEL_FIELDS[k].icon}</span>
                     {WHEEL_FIELDS[k].name}
                     {owned[k] > 0 && ' ✓'}
                   </button>

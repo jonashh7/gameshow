@@ -1,4 +1,4 @@
-import { ChevronDown, LifeBuoy, LogOut, Settings, Tv, type LucideIcon } from 'lucide-react'
+import { ChevronDown, Home, LifeBuoy, LogOut, Settings, Tv, type LucideIcon } from 'lucide-react'
 import { introPatch } from './liveContent'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
@@ -12,14 +12,17 @@ import { ScreenPanel } from './ScreenPanel'
 import { LoginForm } from './LoginForm'
 import { NextButton } from './NextButton'
 import { RoundsPanel } from './RoundsPanel'
-import { currentLiveQuestion, mediaControl, prevStep, markWrong, revealAnswer, showQuestion, toggleTimer } from './liveContent'
+import { currentLiveQuestion, goBack, mediaControl, markWrong, revealAnswer, showQuestion, toggleOverlay, toggleTimer } from './liveContent'
 import { usePrepared } from './prepared'
 import { timerLeft } from '../../core/content'
 import { useContent } from '../../core/contentStore'
 import { undoMutation } from './score'
 import { SettingsPanel } from './SettingsPanel'
 import { SongFiles } from './SongFiles'
-import { AddTeam, TeamsPanel } from './TeamsPanel'
+import { AddTeam } from './TeamsPanel'
+import { ControlDock } from './ControlDock'
+import { useStepTracker } from './stepHistory'
+import { useWakeLock } from '../useWakeLock'
 import { StagePanel } from './StagePanel'
 import { LuckyFields } from './WheelPanel'
 import { closeWheel, openWheel, spinWheel, stopWheel } from './wheelActions'
@@ -53,27 +56,24 @@ function HostPanel({ showId }: { showId: string }) {
     void loadContent(showId)
   }, [loadContent, showId])
   useShortcuts()
+  useStepTracker(showId)
+  useWakeLock(live.isLive)
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-3 p-3 pb-10 sm:px-6">
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="flex items-center gap-3 font-black sm:text-lg">
+    <div className="mx-auto flex max-w-4xl flex-col gap-2 p-2 pb-10 sm:gap-3 sm:px-6 sm:py-3" data-host>
+      {/* På telefon er pladsen til knapperne. Linjen kommer kun frem under showet, hvis noget er galt med forbindelsen. */}
+      <header className={`flex flex-wrap items-center justify-between gap-2 ${live.isLive && status === 'online' && !pending ? 'max-sm:hidden' : ''}`}>
+        <h1 className="flex w-full items-center gap-2 text-sm font-black sm:w-auto sm:gap-3 sm:text-lg">
           Kontrolpanel {live.isLive && <span className="rounded bg-red-600 px-2 py-0.5 text-xs tracking-wider">● LIVE</span>}
           <StatusPill status={status} pending={pending} />
         </h1>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            className="btn tone c-cyan hidden min-h-10 text-sm sm:inline-flex"
-            onClick={() => window.open(`${import.meta.env.BASE_URL}screen/${showId}`, `screen-${showId}`, 'popup,width=1280,height=720')}
-          >
-            <Tv size={18} /> Åbn skærm
-          </button>
-          {supabase && (
-            <button className="btn tone c-slate min-h-10" onClick={() => void supabase!.auth.signOut()} title="Log ud">
-              <LogOut size={18} />
-            </button>
-          )}
-        </div>
+        {/* Skærmen åbnes på computeren. På telefon og tablet ville den bare lægge sig oven på panelet. */}
+        <button
+          className="btn tone c-cyan hidden min-h-10 text-sm sm:inline-flex pointer-coarse:hidden"
+          onClick={() => window.open(`${import.meta.env.BASE_URL}screen/${showId}`, `screen-${showId}`, 'popup,width=1280,height=720')}
+        >
+          <Tv size={18} /> Åbn skærm
+        </button>
       </header>
 
       {lastError && (
@@ -88,15 +88,19 @@ function HostPanel({ showId }: { showId: string }) {
         <CreateShow showId={showId} />
       ) : (
         <>
-          {/* Midten: det, der skal bruges lige nu, og Næste-knappen øverst. Resten er reserve. */}
+          {/* Næste øverst, det, der sker lige nu, i midten, og point og nødknapper nederst. Resten er reserve. */}
           <NextButton />
-          <StagePanel showId={showId} />
-          <TeamsPanel />
+          {/* Med fingrene skal pointene altid ligge samme sted: nederst på skærmen. */}
+          <div className={`flex flex-col gap-2 sm:gap-3 ${live.isLive ? 'pointer-coarse:min-h-[calc(100dvh-5.75rem)]' : ''}`}>
+            <StagePanel showId={showId} />
+            <div className="grow" />
+            <ControlDock />
+          </div>
 
           <Fold title="Hvis noget går galt" icon={LifeBuoy}>
             <p className="mb-3 text-sm text-white/60">Skift billede på skærmen, gå et skridt tilbage, eller spring til en anden runde.</p>
             <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
-              <ScreenPanel showId={showId} />
+              <ScreenPanel />
               <RoundsPanel showId={showId} />
             </div>
           </Fold>
@@ -114,14 +118,19 @@ function HostPanel({ showId }: { showId: string }) {
             </div>
             <p className="mt-4 text-center text-xs text-white/40">
               Genveje: L gå live (med intro) · I spil intro · R vis runde · S pointtavle · P pause/fortsæt · B sort skærm · Ctrl+Z fortryd · N send
-              forberedt spørgsmål · Mellemrum/→ den store Næste-knap · ← tilbage · A afslør svar · F forkert svar · H lykkehjul · J taberhjul · M afspil/pause · T ur og hjul: start/stop
+              forberedt spørgsmål · Mellemrum/→ den store Næste-knap · ← et skridt tilbage · A afslør svar · F forkert svar · H lykkehjul · J taberhjul · M afspil/pause · T ur og hjul: start/stop
             </p>
+            <div className="mt-4 flex justify-center gap-2">
+              <Link to="/" className="btn tone c-slate text-sm">
+                <Home size={18} /> Forside
+              </Link>
+              {supabase && (
+                <button className="btn tone c-slate text-sm" onClick={() => void supabase!.auth.signOut()}>
+                  <LogOut size={18} /> Log ud
+                </button>
+              )}
+            </div>
           </Fold>
-          <p className="flex justify-center gap-4 text-center text-xs text-white/40">
-            <Link to="/" className="underline">
-              Forside
-            </Link>
-          </p>
         </>
       )}
     </div>
@@ -206,8 +215,6 @@ function useShortcuts() {
         dispatch({ type: 'live.set', patch: { isLive: true, ...introPatch() } })
       if (!live.isLive) return
       if (key === 'i') dispatch({ type: 'live.set', patch: introPatch() })
-      const interrupted = live.scene === 'pause' || live.scene === 'black'
-      const resumeTo = live.resumeScene ?? 'scoreboard'
       if (key === 'h' || key === 'j') return live.scene === 'wheel' ? closeWheel() : openWheel(key === 'h' ? 'chance' : 'lucky')
       if (key === 't' && !e.repeat) {
         const { spin } = live.wheel
@@ -217,11 +224,11 @@ function useShortcuts() {
       }
       if (live.scene === 'wheel') {
         // Spørgsmålet ligger skjult bag hjulet, så dets genveje er slået fra.
-        if (['arrowleft', 'a', 'm', 'n', 'f'].includes(key)) return
+        if (['a', 'm', 'n', 'f'].includes(key)) return
       }
       if (live.scene === 'winner' && ['arrowleft', 'a', 'm', 'n', 'f'].includes(key)) return // afslutningen afbrydes ikke ved et uheld
       if (key === 'r' && live.content) dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null } })
-      if (key === 'arrowleft') prevStep()
+      if (key === 'arrowleft') goBack()
       if (key === 'a') revealAnswer()
       if (key === 'f' && !e.repeat) markWrong()
       if (key === 'm') {
@@ -236,19 +243,8 @@ function useShortcuts() {
         if (r && q) showQuestion(r, q)
       }
       if (key === 's') dispatch({ type: 'live.set', patch: { scene: 'scoreboard', resumeScene: null } })
-      if (key === 'p')
-        dispatch({
-          type: 'live.set',
-          patch: interrupted ? { scene: resumeTo, resumeScene: null } : { scene: 'pause', resumeScene: live.scene },
-        })
-      if (key === 'b')
-        dispatch({
-          type: 'live.set',
-          patch:
-            live.scene === 'black'
-              ? { scene: resumeTo, resumeScene: null }
-              : { scene: 'black', resumeScene: interrupted ? live.resumeScene : live.scene },
-        })
+      if (key === 'p') toggleOverlay(live.scene === 'black' ? 'black' : 'pause') // P fører også væk fra den sorte skærm
+      if (key === 'b') toggleOverlay('black')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

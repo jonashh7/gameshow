@@ -10,7 +10,7 @@ import { useSongTime } from './useSongTime'
 
 /** Rundens intro med jingle. Bagefter bliver slutbilledet stående og bevæger sig roligt, til hosten går videre, eller breaking news bryder ind. */
 export function JingleIntroView({ name, startedAt, title, news }: { name: JingleIntro; startedAt: number; title: string; news?: boolean }) {
-  const { now, blocked } = useSongTime(jingleSrc(name), startedAt, VIDEO_SECONDS[name], false)
+  const { now, blocked } = useSongTime(jingleSrc(name), startedAt, VIDEO_SECONDS[name])
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const g = canvas.current?.getContext('2d')

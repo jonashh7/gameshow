@@ -28,7 +28,7 @@ const TICKER = ['Neonlysene var på tilbud', 'Det var introsangene ikke', 'Vært
 
 /** Falsk nyhedsudsendelse, der bryder ind i rundens intro. Bliver stående med det sidste billede, til hosten går videre. */
 export function BreakingNews({ startedAt }: { startedAt: number }) {
-  const { t, now, blocked } = useSongTime(NEWS_SRC, startedAt, NEWS.seconds, false, true)
+  const { t, now, blocked } = useSongTime(NEWS_SRC, startedAt, NEWS.seconds, true)
   // Genindlæses skærmen senere, vises slutbilledet uden den røde forside.
   const [late] = useState(() => Date.now() - startedAt > STUDIO * 1000)
   const [scope, animate] = useAnimate()

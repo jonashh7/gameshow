@@ -14,7 +14,7 @@ export function runNext(run: NextRun) {
   const { snapshot, dispatch } = useShow.getState()
   const { live } = snapshot
   // Hold panelet på den runde, der er på skærmen, også hvis hosten har kigget på en anden.
-  if ('round' in run && run.round) usePrepared.getState().select(run.round.id, null)
+  if ('round' in run && run.round && usePrepared.getState().roundId !== run.round.id) usePrepared.getState().select(run.round.id, null)
 
   switch (run.do) {
     case 'live':

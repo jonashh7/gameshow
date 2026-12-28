@@ -5,7 +5,6 @@ import { standings } from '../../core/scores'
 import type { ScoreEvent, Team } from '../../core/types'
 import { Burst } from './Burst'
 import { Fireworks } from './Fireworks'
-import { usePreview } from './preview'
 import { TeamBadge } from './Scenes'
 import { useSongTime } from './useSongTime'
 
@@ -27,17 +26,16 @@ const HITS = [CUE.reveal, CUE.remembered[0], CUE.newYear, CUE.drop]
 /** Showets afslutning i takt med vindersangen. Bliver stående, til hosten skifter. */
 export function WinnerScene({ startedAt, teams, events }: { startedAt: number; teams: Team[]; events: ScoreEvent[] }) {
   // Genindlæses skærmen senere, vises slutbilledet med det samme uden optakt og lyd.
-  const preview = usePreview()
   const [late] = useState(() => Date.now() - startedAt > CUE.end * 1000)
-  const { t, blocked } = useSongTime(WINNER_SRC, startedAt, CUE.end, preview)
+  const { t, blocked } = useSongTime(WINNER_SRC, startedAt, CUE.end)
   const phase = late || t >= CUE.reveal ? 'reveal' : t >= CUE.dark ? 'dark' : 'roll'
 
   // Kamerarystelse på de tunge slag.
   const [scope, animate] = useAnimate()
   const hits = HITS.filter((h) => t >= h).length
   useEffect(() => {
-    if (hits && !late && !preview && scope.current) void animate(scope.current, { x: [0, -22, 18, -10, 0], y: [0, 12, -10, 5, 0] }, { duration: 0.45 })
-  }, [hits, late, preview, animate, scope])
+    if (hits && !late && scope.current) void animate(scope.current, { x: [0, -22, 18, -10, 0], y: [0, 12, -10, 5, 0] }, { duration: 0.45 })
+  }, [hits, late, animate, scope])
 
   const rows = standings(teams, events)
   const winners = rows.filter((r) => r.rank === 1)
@@ -62,10 +60,10 @@ export function WinnerScene({ startedAt, teams, events }: { startedAt: number; t
                 <motion.div
                   className="absolute inset-0"
                   style={{ background: `radial-gradient(circle at 50% 45%, ${winners[0]?.team.color ?? '#ff2bd6'}77, transparent 65%)` }}
-                  animate={late || preview ? undefined : { opacity: [1, 0.55, 1] }}
+                  animate={late ? undefined : { opacity: [1, 0.55, 1] }}
                   transition={{ duration: 0.47, repeat: Infinity }}
                 />
-                {!preview && <Fireworks colors={winners.map((w) => w.team.color)} sound={false} />}
+                <Fireworks colors={winners.map((w) => w.team.color)} sound={false} />
                 <Winners winners={winners.map((w) => w.team)} score={winners[0]?.score ?? 0} headline={headline} words={CUE.remembered.filter((w) => t >= w).length} />
                 {others.length > 0 && (
                   <motion.div
@@ -81,7 +79,7 @@ export function WinnerScene({ startedAt, teams, events }: { startedAt: number; t
                     ))}
                   </motion.div>
                 )}
-                {!late && !preview && t >= CUE.drop && <Burst />}
+                {!late && t >= CUE.drop && <Burst />}
                 <motion.div className="pointer-events-none absolute inset-0 bg-white" initial={{ opacity: late ? 0 : 1 }} animate={{ opacity: 0 }} transition={{ duration: 0.7 }} />
               </motion.div>
             )}

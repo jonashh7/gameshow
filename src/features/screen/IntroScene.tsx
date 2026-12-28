@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react'
 import { INTRO_CUES as cues } from '../../core/introCues'
 import type { Team } from '../../core/types'
 import { FaceOff } from './FaceOff'
-import { usePreview } from './preview'
 
 export const INTRO_SRC = `${import.meta.env.BASE_URL}audio/intro.mp3`
 
@@ -17,7 +16,6 @@ type Phase = 0 | 1 | 2 | 3
  * hvornår slutskærmen med de rigtige hold skal ind. Stikordene ligger i core/introCues.ts.
  */
 export function IntroScene({ startedAt, title, teams }: Props) {
-  const preview = usePreview()
   const frame = useRef<HTMLIFrameElement>(null)
   const [phase, setPhase] = useState<Phase>(0)
   const [blocked, setBlocked] = useState(false)
@@ -25,13 +23,6 @@ export function IntroScene({ startedAt, title, teams }: Props) {
   const [src] = useState(() => `${import.meta.env.BASE_URL}intro/index.html?${new URLSearchParams({ start: String(startedAt), title, cues: JSON.stringify(cues) })}`)
 
   useEffect(() => {
-    if (preview) {
-      // Kontrolpanelets preview har hverken lyd eller video og følger uret.
-      const timers = [cues.teams, cues.end, cues.end + 0.28].map((at, i) =>
-        setTimeout(() => setPhase((i + 1) as Phase), Math.max(0, startedAt + at * 1000 - Date.now())),
-      )
-      return () => timers.forEach(clearTimeout)
-    }
     const onMessage = (e: MessageEvent) => {
       if (e.source !== frame.current?.contentWindow) return
       const intro = (e.data as { intro?: unknown } | null)?.intro
@@ -40,26 +31,14 @@ export function IntroScene({ startedAt, title, teams }: Props) {
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [preview, startedAt])
+  }, [])
 
   return (
     <div className="absolute inset-0 overflow-hidden bg-black">
-      {preview ? (
-        <div className="synth-bg">
-          <div className="synth-grid" />
-        </div>
-      ) : (
-        <iframe ref={frame} className="absolute inset-0 h-full w-full border-0" src={src} allow="autoplay" title="Intro" />
-      )}
-
-      {preview && phase === 0 && (
-        <div className="absolute inset-x-[100px] inset-y-0 flex items-center justify-center text-center">
-          <TitleText title={title} />
-        </div>
-      )}
+      <iframe ref={frame} className="absolute inset-0 h-full w-full border-0" src={src} allow="autoplay" title="Intro" />
 
       {/* Slutskærmen: holdene mod hinanden. Bliver stående, til hosten går videre. */}
-      {phase >= 1 && <FaceOff teams={teams} title={<TitleText title={title} max={120} />} showTitle={phase >= 2} />}
+      {phase >= 1 && <FaceOff teams={teams} title={<TitleText title={title} />} showTitle={phase >= 2} />}
 
       <AnimatePresence>
         {phase >= 3 && (
@@ -84,9 +63,9 @@ export function IntroScene({ startedAt, title, teams }: Props) {
   )
 }
 
-function TitleText({ title, max = 150 }: { title: string; max?: number }) {
+function TitleText({ title, }: { title: string }) {
   const perLine = Math.max(8, Math.ceil(title.length / (title.length > 14 ? 2 : 1)))
-  const size = Math.min(max, Math.floor(1700 / (perLine * 0.9)))
+  const size = Math.min(120, Math.floor(1700 / (perLine * 0.9)))
   return (
     <motion.h1
       className="font-display leading-[1.1] text-balance neon-pink"

@@ -25,6 +25,11 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Kontrolpanelet på telefon: et træk nedad må ikke genindlæse siden midt i showet. */
+html:has([data-host]) {
+  overscroll-behavior-y: none;
+}
+
 /* Monoton har et meget smalt mellemrum */
 .font-display {
   word-spacing: 0.35em;
@@ -104,6 +109,7 @@ body {
    I components-laget, så klasser som min-h-10 og px-3 på den enkelte knap vinder. */
 @layer components {
   .btn {
+    touch-action: manipulation; /* to hurtige tryk må ikke zoome */
     @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-2 font-semibold select-none transition active:scale-95 disabled:opacity-35 disabled:active:scale-100;
   }
   .card {
@@ -136,8 +142,11 @@ select.input option {
   color: color-mix(in srgb, var(--c) 80%, white);
   border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
 }
-.tone:hover:not(:disabled, .is-on, .solid) {
-  background: color-mix(in srgb, var(--c) 26%, transparent);
+/* Kun med mus. På en telefon bliver knappen ellers ved med at se trykket ud. */
+@media (hover: hover) {
+  .tone:hover:not(:disabled, .is-on, .solid) {
+    background: color-mix(in srgb, var(--c) 26%, transparent);
+  }
 }
 .tone.is-on,
 .tone.solid {

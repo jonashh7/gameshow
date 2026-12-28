@@ -12,13 +12,11 @@ import { JingleIntroView } from './JingleIntroView'
 import { MapScene } from './MapScene'
 import { MixtapeIntro } from './MixtapeIntro'
 import { PrizeWheelIntro, WheelIntro } from './WheelIntro'
-import { usePreview } from './preview'
 import { AboveScoreBar } from './ScoreBar'
 import { TeamBadge } from './Scenes'
 import { TimerView } from './TimerView'
 
 export function ContentScene({ content, teams }: { content: LiveContent | null; teams: Team[] }) {
-  const preview = usePreview() // previewet viser den almindelige rundeintro uden lyd
   const turnId = content?.kind === 'board' || content?.kind === 'question' ? content.turn : null
   const turn = teams.find((t) => t.id === turnId) ?? null
   return (
@@ -28,17 +26,17 @@ export function ContentScene({ content, teams }: { content: LiveContent | null; 
       </div>
       <AnimatePresence mode="wait">
         {content?.kind === 'round-intro' &&
-          (content.video === 'mixtape' && !preview ? (
+          (content.video === 'mixtape' ? (
             <MixtapeIntro key={`mixtape-${content.startedAt}`} startedAt={content.startedAt ?? 0} number={content.number} subtitle={content.subtitle} />
-          ) : isJingleIntro(content.video) && !preview ? (
+          ) : isJingleIntro(content.video) ? (
             <JingleIntroView key={`jingle-${content.startedAt}`} name={content.video} startedAt={content.startedAt ?? 0} title={content.title} news={content.news} />
-          ) : content.video && !preview ? (
+          ) : content.video ? (
             <IntroVideo key={`video-${content.startedAt}`} video={content.video} sealKey={content.videoKey} startedAt={content.startedAt ?? 0} />
           ) : (
             <RoundIntro key={`intro-${content.roundId}`} c={content} />
           ))}
         {content?.kind === 'map' &&
-          (content.startedAt !== undefined && content.surprise?.place === content.at && !preview ? (
+          (content.startedAt !== undefined && content.surprise?.place === content.at ? (
             <WheelIntro key={`map-${content.startedAt}`} map={content} startedAt={content.startedAt} teams={teams} />
           ) : (
             <AboveScoreBar key="map"><MapScene map={content} teams={teams} /></AboveScoreBar>

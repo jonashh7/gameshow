@@ -147,10 +147,16 @@ export const useShow = create<ShowStore>((set, get) => {
         })
         const onOnline = () => void refresh()
         window.addEventListener('online', onOnline)
+        // En telefon lukker forbindelsen, når den låses. Hent det nyeste, så snart den er fremme igen.
+        const onVisible = () => {
+          if (document.visibilityState === 'visible') void refresh()
+        }
+        document.addEventListener('visibilitychange', onVisible)
         void refresh()
         disconnect = () => {
           unsubRemote()
           window.removeEventListener('online', onOnline)
+          document.removeEventListener('visibilitychange', onVisible)
           clearTimeout(retry)
         }
       }

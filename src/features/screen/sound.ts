@@ -4,17 +4,9 @@
 
 let ctx: AudioContext | null = null
 
-/** Kontrolpanelets preview skal være lydløst. Kun skærmvinduet spiller lyd. */
-let silent = false
-export const setSilent = (v: boolean) => {
-  silent = v
-}
-
-export const isSilent = () => silent
 export const audioContext = () => (ctx ??= new AudioContext())
 
 function beep(freq: number, seconds: number, type: OscillatorType, volume: number, delay = 0, out?: AudioNode) {
-  if (silent) return
   try {
     ctx ??= new AudioContext()
     void ctx.resume()
@@ -52,7 +44,6 @@ export const powerUp = () => [392, 523, 659, 784, 1047].forEach((f, i) => beep(f
 
 /** Kort støjslag: lilletromme eller fyrværkeribrag, alt efter tonehøjde og længde. */
 function noise(cutoff: number, seconds: number, volume: number, delay = 0, out?: AudioNode) {
-  if (silent) return
   try {
     ctx ??= new AudioContext()
     void ctx.resume()
@@ -101,7 +92,7 @@ export async function loadFx() {
 
 export function playFx(name: Fx) {
   const buffer = buffers.get(name)
-  if (silent || !ctx || !buffer) return
+  if (!ctx || !buffer) return
   void ctx.resume()
   const src = ctx.createBufferSource()
   src.buffer = buffer
