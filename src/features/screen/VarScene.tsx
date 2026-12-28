@@ -1,14 +1,19 @@
 import { AnimatePresence, motion, useIsPresent } from 'motion/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { Verdict } from '../../core/varCheck'
 import { startVarSound } from './sound'
 
 const GREEN = '#39ff88'
 const RED = '#ff3b5c'
-const SKIN = '#e8a987'
+const CYAN = '#00f0ff'
+const PINK = '#ff2bd6'
+const YELLOW = '#ffe14d'
 const INK = '#0b0614'
 
-/** Værtens nødknap mod brok: dommeren ser situationen igennem, til hosten trykker Medhold eller Afvist. */
+/**
+ * Værtens nødknap mod brok: VAR-rummet undersøger sagen, til hosten trykker Medhold eller Afvist.
+ * Værten er selv dommeren, så der er med vilje ingen personer på skærmen.
+ */
 export function VarScene({ verdict }: { verdict: Verdict | null }) {
   const present = useIsPresent()
   useEffect(() => (present ? startVarSound(verdict ?? 'tjek') : undefined), [verdict, present])
@@ -20,43 +25,48 @@ export function VarScene({ verdict }: { verdict: Verdict | null }) {
   )
 }
 
-/** Teksterne følger stemmens manuskript først. Trækker det ud, kommer resten. */
-const LINES = [
-  'DER ER REGISTRERET BROK I STUEN',
-  'DOMMEREN GENNEMGÅR NU SITUATIONEN',
-  'DER TEGNES STREGER, INGEN FORSTÅR',
-  'BROKKET MÅLES I DECIBEL',
-  'DOMMEREN RINGER TIL SIN MOR',
-]
-const CAMERAS = [
-  { name: 'KAMERA 1 · SOFAEN', zoom: 1, x: 0, y: 0 },
-  { name: 'KAMERA 2 · TÆTTERE PÅ', zoom: 1.55, x: 0, y: 120 },
-  { name: 'KAMERA 3 · KØLESKABET', zoom: 1.2, x: -90, y: 30 },
-]
-/** Én gennemspilning med tilbagespoling. */
-const REPLAY = 4
-const REWIND = 0.8 // så stor en del af turen, før der spoles
+const VarSign = () => <div className="rounded-2xl border-8 border-white bg-[#0b0614] px-8 py-1 text-[84px] leading-tight text-white shadow-[0_0_50px_#39ff88]">VAR</div>
 
-/** Her siger stemmen "Dommeren gennemgår nu situationen": VAR_VOICE_AT.tjek i sound.ts + 3,8 sekunder inde i filen. */
+/** Teksten nederst. Skifter, når `id` skifter. */
+const Caption = ({ id, color = GREEN, children }: { id: string | number; color?: string; children: ReactNode }) => (
+  <div className="absolute inset-x-[80px] bottom-[50px] flex h-[110px] items-center justify-center rounded-2xl border-4 bg-black/80" style={{ borderColor: color }}>
+    <AnimatePresence mode="wait">
+      <motion.div key={id} className="text-[54px] whitespace-nowrap text-white" initial={{ opacity: 0, y: 26 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -26 }} transition={{ duration: 0.12 }}>
+        {children}
+      </motion.div>
+    </AnimatePresence>
+  </div>
+)
+
+// ---------- Undersøgelsen ----------
+
+/** De to første følger stemmen. Trækker det ud, kommer resten på skift. */
+const STEPS = [
+  { text: 'DER ER REGISTRERET BROK I STUEN', camera: 'OVERVÅGNING · STUEN', Picture: Radar },
+  { text: 'DOMMEREN GENNEMGÅR NU SITUATIONEN', camera: 'GENTAGELSE · 0,25x', Picture: Replay },
+  { text: 'DER TEGNES STREGER, INGEN FORSTÅR', camera: 'TEKNISK ANALYSE', Picture: Lines },
+  { text: 'BROKKET MÅLES I DECIBEL', camera: 'BROKMÅLER', Picture: Gauge },
+  { text: 'DER SLÅS OP I REGELBOGEN', camera: 'REGLERNE', Picture: Rules },
+]
+/** Her siger stemmen "brok i stuen": VAR_VOICE_AT.tjek i sound.ts + 2,7 sekunder inde i filen. */
+const FOUND_AT = 3.7
+/** Og her "Dommeren gennemgår nu situationen", 3,8 sekunder inde. */
 const LINE_2_AT = 4.8
-const LINE_SECONDS = 4.2
+const STEP_SECONDS = 4.4
+/** Så længe står VAR-skiltet alene. */
+const SIGN = 1.45
 
 function Check() {
   const [n, setN] = useState(0)
-  const [line, setLine] = useState(0)
   useEffect(() => {
-    const timer = setTimeout(() => setLine((x) => x + 1), (line === 0 ? LINE_2_AT : LINE_SECONDS) * 1000)
+    const timer = setTimeout(() => setN((x) => (x + 1 === STEPS.length ? 1 : x + 1)), (n === 0 ? LINE_2_AT : STEP_SECONDS) * 1000)
     return () => clearTimeout(timer)
-  }, [line])
-  useEffect(() => {
-    const id = setInterval(() => setN((x) => x + 1), REPLAY * 1000)
-    return () => clearInterval(id)
-  }, [])
-  const camera = CAMERAS[n % CAMERAS.length]
+  }, [n])
+  const { text, camera, Picture } = STEPS[n]
   return (
     <motion.div className="absolute inset-0" exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
       <motion.div
-        className="absolute top-[42px] left-[80px] flex items-center gap-8"
+        className="absolute top-[42px] left-[80px]"
         initial={{ scale: 3.4, x: 390, y: 280, opacity: 0 }}
         animate={{ scale: [3.4, 2.6, 2.6, 1], x: [390, 503, 503, 0], y: [280, 330, 330, 0], opacity: 1 }}
         transition={{ duration: 1.7, times: [0, 0.15, 0.72, 1], ease: 'easeInOut', opacity: { duration: 0.1 } }}
@@ -64,222 +74,318 @@ function Check() {
       >
         <VarSign />
       </motion.div>
-      <motion.div className="absolute top-[62px] left-[420px] text-[52px] text-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.7 }}>
-        DOMMEREN KIGGER
+      <motion.div className="absolute inset-x-[80px] top-[62px] flex items-center justify-between pl-[340px] text-[46px] text-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.7 }}>
+        SAGEN UNDERSØGES
+        <span className="flex items-center gap-4 text-[32px]" style={{ color: YELLOW }}>
+          <motion.span className="size-[24px] rounded-full" style={{ background: RED }} animate={{ opacity: [1, 0.15, 1] }} transition={{ duration: 1, repeat: Infinity }} />
+          {camera}
+        </span>
       </motion.div>
 
-      <motion.div className="absolute inset-0" initial={{ opacity: 0, y: 60 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.45, duration: 0.4 }}>
-        <div className="absolute top-[180px] left-[80px] h-[690px] w-[1160px] overflow-hidden rounded-3xl border-[10px] border-[#0b0614] bg-[#241038] shadow-[0_0_70px_#39ff8866]">
-          <div className="absolute inset-0" style={{ transform: `translate(${camera.x}px, ${camera.y}px) scale(${camera.zoom})` }}>
-            <Situation lines={n % CAMERAS.length === 1} ring={n % CAMERAS.length === 2} />
-          </div>
-          {/* Tilbagespoling */}
-          <motion.div
-            className="absolute inset-0 flex items-center justify-center text-[190px] text-white"
-            style={{ background: 'repeating-linear-gradient(0deg, #ffffff38 0 6px, transparent 6px 26px)' }}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: [0, 0, 1, 1] }}
-            transition={{ duration: REPLAY, times: [0, REWIND, REWIND, 1], repeat: Infinity, ease: 'linear' }}
-          >
-            ◀◀
+      <motion.div className="absolute inset-0" initial={{ opacity: 0, y: 60 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: SIGN, duration: 0.4 }}>
+        <div className="absolute inset-x-[80px] top-[180px] h-[690px] overflow-hidden rounded-3xl border-[10px] border-[#0b0614] bg-[#140a28] shadow-[0_0_70px_#39ff8866]">
+          <div className="absolute inset-0" style={{ background: 'linear-gradient(#ffffff0d 2px, transparent 2px) 0 0 / 60px 60px, linear-gradient(90deg, #ffffff0d 2px, transparent 2px) 0 0 / 60px 60px' }} />
+          <motion.div key={n} className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
+            <Picture />
           </motion.div>
-          <div className="absolute bottom-5 left-6 flex items-center gap-4 rounded-lg bg-black/75 px-5 py-2 text-[30px] text-white">
-            <motion.span className="size-[22px] rounded-full" style={{ background: RED }} animate={{ opacity: [1, 0.15, 1] }} transition={{ duration: 1, repeat: Infinity }} />
-            {camera.name}
-          </div>
-          <div className="absolute right-6 bottom-5 rounded-lg bg-black/75 px-5 py-2 text-[30px] text-neon-yellow">GENNEMSYN {n + 1}</div>
         </div>
-        <Referee />
-        <Meter />
-        <div className="absolute inset-x-[80px] bottom-[50px] flex h-[110px] items-center justify-center rounded-2xl border-4 border-[#39ff88] bg-black/80">
-          <AnimatePresence mode="wait">
-            <motion.div key={line} className="text-[54px] whitespace-nowrap text-white" initial={{ opacity: 0, y: 26 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -26 }} transition={{ duration: 0.2 }}>
-              {LINES[line % LINES.length]}
-            </motion.div>
-          </AnimatePresence>
-        </div>
+        <Caption id={n}>{text}</Caption>
       </motion.div>
     </motion.div>
   )
 }
 
-const VarSign = () => <div className="rounded-2xl border-8 border-white bg-[#0b0614] px-8 py-1 text-[84px] leading-tight text-white shadow-[0_0_50px_#39ff88]">VAR</div>
-
-/** Billedet, dommeren ser igen og igen: en gæst springer op af sofaen og brokker sig. */
-function Situation({ lines, ring }: { lines: boolean; ring: boolean }) {
-  // Frem i ro og mag, stå og råb, og så hurtigt baglæns.
-  const loop = { duration: REPLAY, times: [0, 0.22, 0.36, 0.5, 0.64, REWIND, 0.97, 1], repeat: Infinity, ease: 'easeInOut' as const }
-  const arm = (d: number) => ({ animate: { rotate: [0, 0, 150 * d, 105 * d, 155 * d, 110 * d, 0, 0] }, transition: loop })
-  return (
-    <svg viewBox="0 0 1140 670" className="h-full w-full">
-      <rect width={1140} height={470} fill="#3b1a5e" />
-      <rect y={470} width={1140} height={200} fill="#1c0b30" />
-      {/* Vindue med fyrværkeri */}
-      <rect x={80} y={90} width={250} height={210} rx={10} fill="#0b0b2e" stroke="#ffe14d" strokeWidth={8} />
-      {Array.from({ length: 12 }, (_, i) => {
-        const a = (i / 12) * Math.PI * 2
-        return <line key={i} x1={205 + Math.cos(a) * 22} y1={185 + Math.sin(a) * 22} x2={205 + Math.cos(a) * 66} y2={185 + Math.sin(a) * 66} stroke={i % 2 ? '#ff2bd6' : '#00f0ff'} strokeWidth={7} strokeLinecap="round" />
-      })}
-      {/* Køleskab */}
-      <rect x={930} y={150} width={160} height={350} rx={14} fill="#cbd5e1" />
-      <path d="M930 290H1090M950 200V260M950 320V400" stroke="#64748b" strokeWidth={8} strokeLinecap="round" />
-      {/* Sofa */}
-      <rect x={330} y={350} width={540} height={170} rx={40} fill="#be185d" />
-      <rect x={300} y={410} width={90} height={150} rx={34} fill="#9d174d" />
-      <rect x={810} y={410} width={90} height={150} rx={34} fill="#9d174d" />
-      <rect x={370} y={470} width={460} height={80} rx={20} fill="#db2777" />
-      {/* Den anden på sofaen, der bare drikker videre */}
-      <g>
-        <path d="M700 500C700 420 800 420 800 500Z" fill="#0e7490" />
-        <circle cx={750} cy={385} r={42} fill="#c98a66" />
-        <path d="M708 380C708 325 792 325 792 380C770 356 730 356 708 380Z" fill="#1f1300" />
-        <path d="M728 392h14M760 392h14" stroke={INK} strokeWidth={6} strokeLinecap="round" />
-        <path d="M740 412h20" stroke={INK} strokeWidth={5} strokeLinecap="round" />
-        <path d="M800 420h34l-6 50h-22Z" fill="#fde68a" stroke="#fff" strokeWidth={4} />
-      </g>
-      {/* Brokkehovedet */}
-      <motion.g animate={{ y: [60, 60, -70, -40, -80, -40, 60, 60] }} transition={loop}>
-        <path d="M505 560V470M575 560V470" stroke="#1e3a8a" strokeWidth={40} strokeLinecap="round" />
-        <motion.g style={{ transformOrigin: '478px 350px', transformBox: 'view-box' }} {...arm(1)}>
-          <path d="M478 350L440 450" stroke={SKIN} strokeWidth={30} strokeLinecap="round" />
-        </motion.g>
-        <motion.g style={{ transformOrigin: '602px 350px', transformBox: 'view-box' }} {...arm(-1)}>
-          <path d="M602 350L640 450" stroke={SKIN} strokeWidth={30} strokeLinecap="round" />
-        </motion.g>
-        <path d="M468 490V360Q468 320 510 320H570Q612 320 612 360V490Z" fill="#00c2d1" />
-        <circle cx={540} cy={255} r={66} fill={SKIN} />
-        <path d="M486 212L540 90L594 212Z" fill="#ffe14d" stroke="#ff2bd6" strokeWidth={8} />
-        <circle cx={540} cy={88} r={16} fill="#ff2bd6" />
-        <path d="M495 228L528 242M585 228L552 242" stroke={INK} strokeWidth={9} strokeLinecap="round" />
-        <circle cx={518} cy={256} r={7} fill={INK} />
-        <circle cx={562} cy={256} r={7} fill={INK} />
-        <motion.ellipse cx={540} cy={290} rx={20} ry={17} fill="#5b1020" style={{ transformOrigin: '540px 290px', transformBox: 'view-box' }} animate={{ scaleY: [0.2, 0.2, 1, 0.5, 1.2, 0.5, 0.2, 0.2] }} transition={loop} />
-      </motion.g>
-      <motion.g style={{ transformOrigin: '660px 200px', transformBox: 'view-box' }} animate={{ scale: [0, 0, 1, 1.05, 1, 1.05, 0, 0] }} transition={loop}>
-        <path d="M650 60H900Q925 60 925 85V165Q925 190 900 190H705L640 232L660 188Q628 186 628 165V85Q628 60 650 60Z" fill="#fff" />
-        <text x={776} y={116} textAnchor="middle" fontSize={34} fill={INK}>DET TALTE</text>
-        <text x={776} y={162} textAnchor="middle" fontSize={34} fill={INK}>DA IKKE!</text>
-      </motion.g>
-      {/* Dommerens streger */}
-      {lines && (
-        <g strokeWidth={6}>
-          <motion.path d="M610 0L470 670" stroke={RED} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.5, duration: 0.6 }} />
-          <motion.path d="M690 0L550 670" stroke="#00f0ff" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 1, duration: 0.6 }} />
-          <motion.path d="M180 380L980 330" stroke="#ffe14d" strokeDasharray="26 16" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.6 }} />
-        </g>
-      )}
-      {ring && (
-        <motion.circle cx={820} cy={445} r={72} fill="none" stroke="#ffe14d" strokeWidth={10} style={{ transformOrigin: '820px 445px', transformBox: 'view-box' }} initial={{ scale: 3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.5, duration: 0.5 }} />
-      )}
-    </svg>
-  )
-}
-
-/** Dommeren foran skærmen, med fingeren på øresneglen. */
-const Referee = () => (
-  <svg viewBox="0 0 440 560" className="absolute top-[300px] left-[1270px] h-[570px] w-[448px]">
-    <Body />
-    <path d="M330 420C400 400 390 300 318 236" fill="none" stroke="#e6ff3d" strokeWidth={56} strokeLinecap="round" />
-    <motion.g style={{ transformOrigin: '220px 300px', transformBox: 'view-box' }} animate={{ rotate: [-3, 3, -3] }} transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}>
-      <Head look={-12} />
-      <path d="M150 190C150 80 290 80 290 190" fill="none" stroke={INK} strokeWidth={14} />
-      <rect x={278} y={176} width={30} height={56} rx={13} fill={INK} />
-    </motion.g>
-    <circle cx={316} cy={226} r={26} fill={SKIN} />
+const Drawing = ({ children }: { children: ReactNode }) => (
+  <svg viewBox="0 0 1740 670" className="absolute inset-0 h-full w-full">
+    {children}
   </svg>
 )
 
-function Body() {
+/** Stuen set fra oven. */
+function Room() {
+  return (
+    <g fill="none" stroke={CYAN} strokeWidth={6} strokeLinejoin="round" fontSize={26}>
+      <path d="M340 50H1400V620H980M860 620H340V50" strokeWidth={10} />
+      <path d="M980 620A120 120 0 0 0 860 500V620" strokeWidth={4} strokeDasharray="12 10" />
+      {/* Sofa */}
+      <path d="M400 170H500V430H780V530H400Z" fill="#00f0ff22" />
+      <path d="M400 300H500M590 430V530M690 430V530" />
+      <text x={590} y={574} fill={CYAN} stroke="none" textAnchor="middle">SOFAEN</text>
+      {/* Bord med glas */}
+      <rect x={570} y={230} width={230} height={130} rx={20} fill="#00f0ff22" />
+      <circle cx={620} cy={270} r={15} />
+      <circle cx={690} cy={320} r={15} />
+      <circle cx={750} cy={265} r={15} />
+      {/* TV */}
+      <rect x={560} y={66} width={330} height={26} fill={CYAN} />
+      <text x={725} y={132} fill={CYAN} stroke="none" textAnchor="middle">STORSKÆRMEN</text>
+      {/* Køleskab og spisebord */}
+      <rect x={1270} y={66} width={114} height={114} rx={8} fill="#00f0ff22" />
+      <text x={1326} y={220} fill={CYAN} stroke="none" textAnchor="middle">ØL</text>
+      <circle cx={1150} cy={400} r={100} fill="#00f0ff22" />
+      <text x={1150} y={409} fill={CYAN} stroke="none" textAnchor="middle">SNACKS</text>
+    </g>
+  )
+}
+
+/** Radaren leder i stuen og finder brokket, netop som stemmen siger det. */
+function Radar() {
+  const found = { delay: FOUND_AT, duration: 0.25 }
   return (
     <>
-      <path d="M50 560V430Q50 330 160 325H280Q390 330 390 430V560Z" fill="#e6ff3d" />
-      <path d="M170 325L220 390L270 325Z" fill={INK} />
-      <path d="M110 560V430M330 560V430" stroke={INK} strokeWidth={10} />
-      <rect x={250} y={430} width={62} height={70} rx={6} fill={INK} />
-      <text x={281} y={476} textAnchor="middle" fontSize={20} fill="#fff">VAR</text>
-      {/* Fløjten */}
-      <path d="M185 335Q200 430 222 440Q240 430 255 335" fill="none" stroke="#fff" strokeWidth={6} />
-      <path d="M200 440h48v14h-14a18 18 0 1 1 -34 0Z" fill="#cbd5e1" />
+      <Drawing>
+        <Room />
+      </Drawing>
+      <motion.div
+        className="absolute rounded-full"
+        style={{ left: -130, top: -665, width: 2000, height: 2000, background: `conic-gradient(transparent 0 78%, ${GREEN}88 100%)` }}
+        animate={{ rotate: 360 }}
+        transition={{ duration: 2.4, repeat: Infinity, ease: 'linear' }}
+      />
+      <Drawing>
+        {[0, 0.5].map((d) => (
+          <motion.circle key={d} cx={450} cy={380} r={90} fill="none" stroke={RED} strokeWidth={10} initial={{ scale: 0, opacity: 0 }} animate={{ scale: [0.2, 1.6], opacity: [1, 0] }} transition={{ delay: FOUND_AT + d, duration: 1, repeat: Infinity }} />
+        ))}
+        <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={found}>
+          <circle cx={450} cy={380} r={30} fill={RED} />
+          <path d="M480 370L870 300" stroke={RED} strokeWidth={8} />
+          <rect x={860} y={235} width={420} height={120} rx={18} fill={RED} />
+          <text x={1070} y={316} textAnchor="middle" fontSize={60} fill="#fff">BROK!</text>
+        </motion.g>
+      </Drawing>
     </>
   )
 }
 
-function Head({ look = 0, smile = 0 }: { look?: number; smile?: number }) {
+const BUBBLES = [
+  { text: 'DET TALTE DA IKKE!', x: 60, y: 60, w: 860, size: 62, color: '#ffffff', times: [0, 0.03, 0.09, 0.74, 0.9, 1] },
+  { text: 'VI SAGDE DET FØRST!', x: 760, y: 245, w: 900, size: 62, color: YELLOW, times: [0, 0.2, 0.26, 0.74, 0.84, 1] },
+  { text: 'HALLO?!', x: 260, y: 300, w: 420, size: 66, color: PINK, times: [0, 0.38, 0.44, 0.74, 0.79, 1] },
+]
+
+/** Brokket i langsom gengivelse, spolet tilbage, så det kan ses igen. */
+function Replay() {
+  const once = { duration: STEP_SECONDS, ease: 'linear' as const }
   return (
     <>
-      <rect x={192} y={270} width={56} height={76} rx={20} fill="#d0906f" />
-      <path d="M150 190C150 90 290 90 290 190C290 260 262 304 220 304C178 304 150 260 150 190Z" fill={SKIN} />
-      <path d="M146 190C140 80 300 80 294 190C284 150 262 138 220 138C178 138 156 150 146 190Z" fill="#3b2412" />
-      <path d={`M${174 + look} 176h32M${234 + look} 176h32`} stroke="#3b2412" strokeWidth={10} strokeLinecap="round" />
-      <circle cx={190 + look} cy={200} r={8} fill={INK} />
-      <circle cx={250 + look} cy={200} r={8} fill={INK} />
-      <path d={`M${220 + look} 206l-8 28h14`} fill="none" stroke="#b9765a" strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" />
-      <path d={`M${198 + look} 262Q${220 + look} ${262 + smile} ${242 + look} 262`} fill="none" stroke="#7a2a2a" strokeWidth={8} strokeLinecap="round" />
+      <Drawing>
+        {Array.from({ length: 58 }, (_, i) => {
+          const h = 30 + ((i * 47) % 90) * (0.35 + 0.65 * Math.abs(Math.sin(i * 0.33)))
+          return (
+            <motion.rect key={i} x={i * 30 + 6} y={580 - h} width={18} height={h * 2} rx={9} fill={i % 3 === 0 ? CYAN : GREEN} animate={{ scaleY: [0.25, 1, 0.4, 0.9, 0.25] }} transition={{ duration: 0.8 + (i % 5) * 0.12, repeat: Infinity }} />
+          )
+        })}
+        {BUBBLES.map((b) => (
+          <motion.g key={b.text} initial={{ scale: 0 }} animate={{ scale: [0, 0, 1, 1.04, 0, 0] }} transition={{ ...once, times: b.times }}>
+            <path d={`M${b.x + 60} ${b.y + 130}L${b.x + 90} ${b.y + 190}L${b.x + 150} ${b.y + 130}Z`} fill={b.color} />
+            <rect x={b.x} y={b.y} width={b.w} height={140} rx={36} fill={b.color} />
+            <text x={b.x + b.w / 2} y={b.y + 92} textAnchor="middle" fontSize={b.size} fill={INK}>
+              {b.text}
+            </text>
+          </motion.g>
+        ))}
+      </Drawing>
+      <motion.div
+        className="absolute inset-0 flex items-center justify-center gap-8"
+        style={{ background: 'repeating-linear-gradient(0deg, #ffffff38 0 6px, transparent 6px 26px)' }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: [0, 0, 1, 1, 0] }}
+        transition={{ ...once, times: [0, 0.73, 0.74, 0.92, 0.93] }}
+      >
+        <Rewind />
+        <Rewind />
+      </motion.div>
     </>
   )
 }
 
-/** Brokmåleren, der ligger og banker i toppen. */
-function Meter() {
+const Rewind = () => (
+  <svg viewBox="0 0 100 100" className="size-[210px]">
+    <path d="M90 6V94L10 50Z" fill="#fff" stroke={INK} strokeWidth={5} strokeLinejoin="round" />
+  </svg>
+)
+
+const LINES = [
+  ['M300 640L900 20', RED], ['M420 640L1020 20', CYAN], ['M200 420L1540 300', YELLOW], ['M1326 120L450 380', PINK], ['M1150 400L620 270', GREEN],
+  ['M250 90L1500 610', '#ffffff'], ['M725 80V640', RED], ['M700 300A160 160 0 1 1 860 460', YELLOW],
+] as const
+const NOTES = [
+  { text: '47°', x: 960, y: 90, color: YELLOW, at: 1.2 },
+  { text: 'OFFSIDE?', x: 1060, y: 560, color: RED, at: 1.9 },
+  { text: '3,2 METER', x: 100, y: 330, color: CYAN, at: 2.4 },
+  { text: '???', x: 1460, y: 420, color: PINK, at: 2.9 },
+]
+
+/** Streger og mål ud over hele stuen, uden at nogen bliver klogere. */
+function Lines() {
   return (
-    <div className="absolute top-[180px] left-[1730px] h-[690px] w-[110px] rounded-3xl border-[8px] border-[#0b0614] bg-black/70">
-      <div className="absolute inset-x-4 top-4 bottom-[80px] overflow-hidden rounded-xl" style={{ background: `linear-gradient(0deg, ${GREEN}, #ffe14d 55%, ${RED})` }}>
-        <motion.div className="absolute inset-0 origin-top bg-[#0b0614]" animate={{ scaleY: [0.8, 0.8, 0.14, 0.26, 0.04, 0.2, 0.8, 0.8] }} transition={{ duration: REPLAY, times: [0, 0.22, 0.36, 0.5, 0.64, REWIND, 0.97, 1], repeat: Infinity }} />
-      </div>
-      <div className="absolute inset-x-0 bottom-5 text-center text-[24px] text-white">BROK</div>
+    <Drawing>
+      <g opacity={0.45}>
+        <Room />
+      </g>
+      {LINES.map(([d, color], i) => (
+        <motion.path key={d} d={d} fill="none" stroke={color} strokeWidth={9} initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ delay: 0.2 + i * 0.35, duration: 0.45, opacity: { delay: 0.2 + i * 0.35, duration: 0.01 } }} />
+      ))}
+      {NOTES.map((n) => (
+        <motion.g key={n.text} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: n.at, duration: 0.1 }}>
+          <rect x={n.x - 16} y={n.y - 50} width={n.text.length * 43 + 32} height={68} rx={12} fill={INK} stroke={n.color} strokeWidth={5} />
+          <text x={n.x + (n.text.length * 43) / 2} y={n.y} textAnchor="middle" fontSize={46} fill={n.color}>
+            {n.text}
+          </text>
+        </motion.g>
+      ))}
+    </Drawing>
+  )
+}
+
+const LEVELS = [
+  { text: 'PIP', color: GREEN },
+  { text: 'BRUM', color: YELLOW },
+  { text: 'BROK', color: '#ff8a3d' },
+  { text: 'FODBOLDFAR', color: RED },
+]
+const at = (deg: number, r: number) => `${870 - Math.cos((deg * Math.PI) / 180) * r} ${590 - Math.sin((deg * Math.PI) / 180) * r}`
+
+/** Nålen kravler op og ender helt i rødt. */
+function Gauge() {
+  return (
+    <Drawing>
+      {LEVELS.map((l, i) => {
+        const [x, y] = at(i * 45 + 22.5, 515).split(' ').map(Number)
+        return (
+          <g key={l.text}>
+            <path d={`M${at(i * 45 + 1.5, 430)}A430 430 0 0 1 ${at(i * 45 + 43.5, 430)}`} fill="none" stroke={l.color} strokeWidth={90} />
+            <text x={x} y={y + 14} textAnchor={i < 2 ? 'end' : 'start'} fontSize={42} fill={l.color}>
+              {l.text}
+            </text>
+          </g>
+        )
+      })}
+      <motion.g initial={{ rotate: 4 }} animate={{ rotate: [4, 60, 42, 118, 95, 170, 162, 174, 164, 172] }} transition={{ duration: 3.6, ease: 'easeInOut' }}>
+        {/* Motion drejer om figurens midte. Den usynlige cirkel lægger midten i nålens omdrejningspunkt. */}
+        <circle cx={870} cy={590} r={370} fill="none" />
+        <path d="M870 568L500 590L870 612Z" fill="#fff" />
+      </motion.g>
+      <circle cx={870} cy={590} r={42} fill="#fff" />
+      <circle cx={870} cy={590} r={18} fill={INK} />
+    </Drawing>
+  )
+}
+
+const LAW = ['§ 1  Værten har altid ret.', '§ 2  Har værten ikke ret, gælder § 1.', '§ 3  Brok tæller ikke som point.']
+
+/** Regelbogen, hvor det hele i forvejen er afgjort. */
+function Rules() {
+  return (
+    <div className="absolute inset-x-[210px] top-[36px] bottom-[-40px] rounded-t-2xl bg-[#fff7e0] px-[80px] pt-[34px] text-[#0b0614] shadow-[0_0_60px_#000]">
+      <div className="border-b-8 border-[#0b0614] pb-4 text-center text-[62px]">REGELBOGEN</div>
+      {LAW.map((l, i) => (
+        <motion.div key={l} className="relative mt-[44px] w-fit text-[45px] leading-tight whitespace-pre" initial={{ opacity: 0, x: -40 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 + i * 0.8, duration: 0.25 }}>
+          {i === 0 && <motion.span className="absolute -inset-x-3 inset-y-0 origin-left" style={{ background: YELLOW }} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 2.7, duration: 0.5 }} />}
+          <span className="relative">{l}</span>
+        </motion.div>
+      ))}
     </div>
   )
 }
 
-const RULINGS = {
-  medhold: { color: GREEN, dark: '#06281a', word: 'MEDHOLD!', what: 'PROTESTEN ER GODKENDT', small: [], hit: 0.6 },
-  afvist: { color: RED, dark: '#26060f', word: 'AFVIST!', what: 'PROTESTEN ER AFVIST', small: ['Holdet bedes trække vejret dybt', 'og finde det gode humør frem.'], hit: 0.85 },
-}
+// ---------- Afgørelsen ----------
 
-/** Afgørelsen: kortet ryger op samtidig med slaget i lyden (HIT i scripts/make-var-sounds.py). */
+/** Tiderne følger stemmen: hvornår den siger "Protesten er", selve ordet (hit) og resten. Passer med VAR_VOICE_AT i sound.ts og scripts/make-var-sounds.py. */
+const RULINGS = {
+  medhold: { color: GREEN, ink: '#0a8f45', dark: '#06281a', word: 'GODKENDT', small: [], protest: 2.65, hit: 3.92 },
+  afvist: {
+    color: RED, ink: '#d3122f', dark: '#26060f', word: 'AFVIST', protest: 2.92, hit: 4.17,
+    small: [{ text: 'Holdet bedes trække vejret dybt', at: 5.6 }, { text: 'og finde det gode humør frem.', at: 7.43 }],
+  },
+}
+const CASE = [
+  ['SAG', 'Brok i stuen'],
+  ['BEVIS', '”Det talte da ikke!”'],
+  ['DOMMER', 'Værten'],
+]
+
+/** Sagen ligger på bordet, lamperne blinker på skift, og på stemmens ord falder stemplet. Indtil da må intet på skærmen røbe afgørelsen. */
 function Ruling({ verdict }: { verdict: Verdict }) {
-  const { color, dark, word, what, small, hit } = RULINGS[verdict]
-  const pop = { delay: hit, type: 'spring', stiffness: 260, damping: 15, opacity: { delay: hit, duration: 0.05 } } as const
+  const { color, ink, dark, word, small, protest, hit } = RULINGS[verdict]
+  const [phase, setPhase] = useState<'truffet' | 'protesten' | 'afgjort'>('truffet')
+  useEffect(() => {
+    const timers = [setTimeout(() => setPhase('protesten'), protest * 1000), setTimeout(() => setPhase('afgjort'), hit * 1000)]
+    return () => timers.forEach(clearTimeout)
+  }, [protest, hit])
+  const decided = phase === 'afgjort'
   return (
     <motion.div className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
-      <div className="absolute inset-0" style={{ background: dark }} />
-      <motion.div className="absolute inset-0" style={{ background: `radial-gradient(circle at 26% 45%, ${color}bb, transparent 65%)` }} initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0.5] }} transition={{ delay: hit, duration: 1 }} />
-      <div className="absolute top-[42px] right-[80px]">
+      {decided && (
+        <>
+          <div className="absolute inset-0" style={{ background: dark }} />
+          <motion.div className="absolute inset-0" style={{ background: `radial-gradient(circle at 50% 45%, ${color}cc, transparent 70%)` }} initial={{ opacity: 1 }} animate={{ opacity: 0.55 }} transition={{ duration: 0.9 }} />
+        </>
+      )}
+      <div className="absolute top-[42px] left-[80px]">
         <VarSign />
       </div>
-      <svg viewBox="0 0 640 900" className="absolute bottom-0 left-[60px] overflow-visible h-[1010px] w-[718px]">
-        <g transform="translate(20 160) scale(1.32)">
-          <Body />
-          <Head smile={verdict === 'medhold' ? 22 : -16} />
-        </g>
-        {/* Armen med kortet */}
-        <motion.g style={{ transformOrigin: '490px 660px', transformBox: 'view-box' }} initial={{ rotate: 150 }} animate={{ rotate: 0 }} transition={{ delay: hit - 0.14, type: 'spring', stiffness: 320, damping: 16 }}>
-          <path d="M490 660L530 330" stroke="#e6ff3d" strokeWidth={76} strokeLinecap="round" />
-          <circle cx={536} cy={270} r={42} fill={SKIN} />
-          <g transform="rotate(8 540 140)">
-            <rect x={460} y={20} width={160} height={225} rx={16} fill={color} stroke="#fff" strokeWidth={8} />
-            {verdict === 'medhold' ? (
-              <path d="M495 135L530 172L588 92" fill="none" stroke="#fff" strokeWidth={24} strokeLinecap="round" strokeLinejoin="round" />
-            ) : (
-              <path d="M500 90L580 175M580 90L500 175" stroke="#fff" strokeWidth={24} strokeLinecap="round" />
-            )}
-          </g>
-          <path d="M505 255h70" stroke={SKIN} strokeWidth={24} strokeLinecap="round" />
-        </motion.g>
-      </svg>
-      <div className="absolute top-[330px] left-[810px] w-[1050px] text-center">
-        <motion.div className="text-[142px] leading-none whitespace-nowrap text-white" style={{ textShadow: `0 0 12px ${color}, 0 0 50px ${color}` }} initial={{ opacity: 0, scale: 2.4, rotate: -8 }} animate={{ opacity: 1, scale: 1, rotate: -3 }} transition={pop}>
-          {word}
-        </motion.div>
-        <motion.div className="mt-16 text-[54px] leading-tight whitespace-nowrap" style={{ color }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: hit + 0.7 }}>
-          {what}
-        </motion.div>
-        {small.map((s, i) => (
-          <motion.div key={s} className={`text-[42px] leading-snug text-white ${i === 0 ? 'mt-10' : ''}`} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: hit + 1.8 + i * 1.1 }}>
-            {s}
-          </motion.div>
+      <Lamp left={80} color={GREEN} mark="M26 52L43 69L75 33" state={decided ? verdict === 'medhold' : null} offset={0} />
+      <Lamp left={1560} color={RED} mark="M30 30L70 70M70 30L30 70" state={decided ? verdict === 'afvist' : null} offset={0.4} />
+
+      <motion.div
+        className="absolute top-[36px] left-[430px] h-[850px] w-[1060px] rounded-xl bg-[#fff7e0] px-[70px] pt-[40px] text-[#0b0614] shadow-[0_30px_90px_#000c]"
+        initial={{ y: 900, rotate: 3 }}
+        animate={decided ? { y: [0, 26, -8, 0], rotate: [-1, 1.2, -1.6, -1] } : { y: 0, rotate: -1 }}
+        transition={{ duration: decided ? 0.35 : 0.4, ease: 'easeOut' }}
+      >
+        <div className="border-b-8 border-[#0b0614] pb-4 text-center text-[64px] leading-tight">VAR-PROTOKOL</div>
+        {CASE.map(([k, v]) => (
+          <div key={k} className="mt-[26px] flex items-baseline gap-6 text-[40px] leading-tight whitespace-nowrap">
+            <span className="w-[250px] opacity-50">{k}</span> {v}
+          </div>
         ))}
-      </div>
+        <div className="mt-[34px] h-[270px] rounded-xl border-4 border-dashed border-[#0b061466] px-5 pt-2 text-[28px] opacity-90">AFGØRELSE</div>
+        {decided && (
+          <motion.div
+            className="absolute inset-x-0 top-[462px] flex justify-center"
+            initial={{ scale: 2.6, rotate: -16, opacity: 0.4 }}
+            animate={{ scale: 1, rotate: -6, opacity: 1 }}
+            transition={{ duration: 0.12, ease: 'easeIn' }}
+            data-stamp
+          >
+            <div className="rounded-2xl border-[14px] px-9 py-3 leading-none whitespace-nowrap" style={{ color: ink, borderColor: ink, fontSize: word.length > 6 ? 122 : 158 }}>
+              {word}
+            </div>
+          </motion.div>
+        )}
+        <div className="absolute inset-x-0 bottom-[14px] text-center text-[37px] leading-tight">
+          {small.map((s) => (
+            <motion.div key={s.text} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: s.at }}>
+              {s.text}
+            </motion.div>
+          ))}
+        </div>
+      </motion.div>
+
+      <Caption id={phase} color={decided ? color : GREEN}>
+        {phase === 'truffet' ? 'AFGØRELSEN ER TRUFFET' : phase === 'protesten' ? 'PROTESTEN ER…' : `PROTESTEN ER ${word}`}
+      </Caption>
     </motion.div>
+  )
+}
+
+/** De to lamper blinker lige meget, til afgørelsen falder. `state`: null = ikke afgjort. */
+function Lamp({ left, color, mark, state, offset }: { left: number; color: string; mark: string; state: boolean | null; offset: number }) {
+  return (
+    <div className="absolute top-[330px] size-[280px]" style={{ left }}>
+      <div className="absolute inset-0 rounded-full border-[12px] border-[#0b0614] bg-black/60" />
+      <motion.div
+        key={String(state)}
+        className="absolute inset-0 rounded-full border-[12px] border-[#0b0614]"
+        style={{ background: `radial-gradient(circle at 50% 38%, #fff, ${color} 45%)`, boxShadow: `0 0 90px ${color}` }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: state === null ? [1, 1, 0, 0] : state ? 1 : 0, scale: state ? [1, 1.15, 1] : 1 }}
+        transition={state === null ? { duration: 0.8, delay: offset, times: [0, 0.5, 0.501, 1], repeat: Infinity } : { duration: 0.2 }}
+      />
+      <svg viewBox="0 0 100 100" className="absolute inset-[40px]">
+        <path d={mark} fill="none" stroke={state === false ? '#ffffff55' : '#fff'} strokeWidth={15} strokeLinecap="round" strokeLinejoin="round" style={{ filter: `drop-shadow(0 0 3px ${INK})` }} />
+      </svg>
+    </div>
   )
 }

@@ -111,37 +111,54 @@ for n in (26, 38, 45, 50, 51):
 bed[:, : int(LOOP_AT * SR)] += fade_end(opening.x[:, : int(LOOP_AT * SR)], 0.3)
 save(bed, 'var-tjek', -17)
 
-# --- Medhold: to korte fløjt, slag og en jublende fanfare i dur med publikum
-m = Mix(4.6)
+def suspense(m, start, hit):
+    """Hjertebank og en hvirvel, der vokser, mens stemmen læser op. Et kort hul lige før ordet falder."""
+    end = hit - 0.12
+    t = tt(end - start)
+    k = t / t[-1]
+    m.put(noise(end - start, 150, 1400) * (0.6 + 0.4 * np.sin(2 * np.pi * 16 * t)) * k**2, start, 0.05)
+    at = end - BEAT
+    while at > start:
+        m.put(boom(0.4), at, 0.13)
+        m.put(boom(0.4), at + 0.17, 0.08)
+        at -= 2 * BEAT
+
+
+# Afgørelserne følger stemmen: tiderne er de samme som i RULINGS i src/features/screen/VarScene.tsx.
+# --- Medhold: to korte fløjt, spænding, et slag på "godkendt" og derefter en jublende fanfare i dur med publikum
+HIT, WORD = 3.92, 0.66
+m = Mix(9)
 m.put(whistle(0.13), 0, 0.15)
 m.put(whistle(0.3), 0.2, 0.17)
-HIT = 0.6
-m.put(boom(), HIT, 0.6)
+suspense(m, 0.6, HIT)
+m.put(boom(), HIT, 0.3)
+go = HIT + WORD
 for i, chord in enumerate(((62, 66, 69), (62, 66, 69), (67, 71, 74), (69, 73, 76))):
     for n in chord:
-        m.put(synth(n, 0.3, 0.14), HIT + i * 0.16, 0.07)
+        m.put(synth(n, 0.3, 0.14), go + i * 0.16, 0.07)
 for n in (38, 50, 57, 62, 66, 69, 74, 78):
-    m.put(synth(n, 2.6, 0.8), HIT + 0.68, 0.07)
-m.put(boom(), HIT + 0.68, 0.5)
-t = tt(3.2)
-crowd = np.array([noise(3.2, 500, 2600) for _ in range(2)]) * np.minimum(1, t / 0.35) * np.exp(-np.maximum(0, t - 1) / 0.8) * (0.8 + 0.2 * np.sin(2 * np.pi * 5 * t))
-m.put(crowd, HIT + 0.5, 0.22)
+    m.put(synth(n, 2.6, 0.8), go + 0.68, 0.07)
+m.put(boom(), go + 0.68, 0.5)
+t = tt(3.4)
+crowd = np.array([noise(3.4, 500, 2600) for _ in range(2)]) * np.minimum(1, t / 0.35) * np.exp(-np.maximum(0, t - 1.2) / 0.8) * (0.8 + 0.2 * np.sin(2 * np.pi * 5 * t))
+m.put(crowd, go, 0.2)
 m.room()
-save(fade_end(m.x), 'var-medhold', -14)
+save(fade_end(m.x), 'var-medhold', -15.5)
 
-# --- Afvist: ét langt fløjt, tungt slag og en basun, der synker sammen
-m = Mix(4.6)
+# --- Afvist: ét langt fløjt, spænding, et tungt slag på "afvist" og, når stemmen er færdig, en basun, der synker sammen
+HIT, SPOKEN = 4.17, 8.85
+m = Mix(12.2)
 m.put(whistle(0.75), 0, 0.17)
-HIT = 0.85
-m.put(boom(1.8), HIT, 0.75)
+suspense(m, 0.8, HIT)
+m.put(boom(1.8), HIT, 0.2)
 for n in (26, 38, 41, 44, 50):
-    m.put(synth(n, 1.0, 0.4), HIT, 0.09)
+    m.put(synth(n, 1.4, 0.35), HIT, 0.025)
 for i, n in enumerate((50, 49, 48, 47)):
-    s = 1.5 if i == 3 else 0.36
+    s = 1.6 if i == 3 else 0.36
     t = tt(s)
     f = hz(n) * (1 + 0.02 * np.sin(2 * np.pi * 5.5 * t) * (i == 3)) * (1 - 0.06 * (t / s) * (i == 3))
     p = 2 * np.pi * np.cumsum(f) / SR
     wah = sum(np.sin(p * k) / k**1.1 for k in range(1, 12)) * np.minimum(1, t / 0.03) * np.minimum(1, (s - t) / (0.7 if i == 3 else 0.06))
-    m.put(wah, HIT + 0.55 + i * 0.38, 0.16)
+    m.put(wah, SPOKEN + i * 0.38, 0.14)
 m.room()
-save(fade_end(m.x), 'var-afvist', -14)
+save(fade_end(m.x), 'var-afvist', -17)

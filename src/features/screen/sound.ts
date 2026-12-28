@@ -74,7 +74,7 @@ export type Fx = 'rigtigt' | 'forkert' | 'minus' | 'afsloer' | 'foering' | 'var-
 /** Speakerens stemme til VAR-tjekket. Skærmen virker også uden. */
 export type VarVoice = 'var-tjek-stemme' | 'var-medhold-stemme' | 'var-afvist-stemme'
 /** Stemmefilerne, der ligger i public/audio/fx/. */
-const VAR_VOICES: VarVoice[] = ['var-tjek-stemme']
+const VAR_VOICES: VarVoice[] = ['var-tjek-stemme', 'var-medhold-stemme', 'var-afvist-stemme']
 const FX: Fx[] = ['rigtigt', 'forkert', 'minus', 'afsloer', 'foering', 'var-tjek', 'var-medhold', 'var-afvist', ...VAR_VOICES]
 const buffers = new Map<Fx, AudioBuffer>()
 
@@ -107,10 +107,10 @@ export function playFx(name: Fx) {
 /** Skal passe med scripts/make-var-sounds.py: åbningen, og derefter fire takter ved 120 BPM, der gentages. */
 const VAR_LOOP_AT = 2.5
 const VAR_LOOP_SECONDS = 8
-/** Stemmen begynder, når fløjten er færdig, eller når afgørelsens slag er faldet til ro. LINE_2_AT i VarScene.tsx følger med. */
-const VAR_VOICE_AT = { tjek: 1, medhold: 1.9, afvist: 1.9 }
+/** Stemmen begynder, når fløjten er færdig. FOUND_AT, LINE_2_AT og RULINGS i VarScene.tsx følger med. */
+const VAR_VOICE_AT = { tjek: 1, medhold: 0.7, afvist: 0.9 }
 
-/** Lyden til VAR-tjekket: spændingsmusik i loop, mens dommeren kigger, eller afgørelsen. Dæmpes under stemmen. Returnerer stop. */
+/** Lyden til VAR-tjekket: spændingsmusik i loop, mens dommeren kigger, eller afgørelsen. Musikken dæmpes under stemmen; afgørelsernes lyde er lavet, så de passer ind mellem ordene. Returnerer stop. */
 export function startVarSound(part: keyof typeof VAR_VOICE_AT): () => void {
   const buffer = buffers.get(`var-${part}`)
   if (!ctx || !buffer) return () => {}
@@ -134,8 +134,10 @@ export function startVarSound(part: keyof typeof VAR_VOICE_AT): () => void {
     speak.connect(out)
     const at = now + VAR_VOICE_AT[part]
     speak.start(at)
-    music.gain.setTargetAtTime(0.35, at - 0.2, 0.1)
-    music.gain.setTargetAtTime(1, at + voice.duration, 0.4)
+    if (part === 'tjek') {
+      music.gain.setTargetAtTime(0.35, at - 0.2, 0.1)
+      music.gain.setTargetAtTime(1, at + voice.duration, 0.4)
+    }
     sources.push(speak)
   }
   return () => {
