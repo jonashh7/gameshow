@@ -5,10 +5,13 @@ import { WHEEL_NAME } from './wheel'
 /** Ældre hændelser er gamle point, der først blev hentet nu (genindlæsning eller net, der har været væk). */
 const FRESH_MS = 20_000
 
-/** Lyden til nye point. Fortrydelser er tavse, og hjulet har sine egne lyde. */
+/** Minuspoint for et forkert svar. Det røde kryds har allerede en lyd. */
+export const WRONG_REASON = 'Forkert svar'
+
+/** Lyden til nye point. Fortrydelser er tavse, og hjulet og krydset har deres egne lyde. */
 export function scoreSound(fresh: ScoreEvent[], now: number): 'rigtigt' | 'minus' | null {
-  const wheel = Object.values(WHEEL_NAME)
-  const heard = fresh.filter((e) => !e.undoOf && e.delta !== 0 && !wheel.includes(e.reason) && now - Date.parse(e.createdAt) < FRESH_MS)
+  const silent: string[] = [...Object.values(WHEEL_NAME), WRONG_REASON]
+  const heard = fresh.filter((e) => !e.undoOf && e.delta !== 0 && !silent.includes(e.reason) && now - Date.parse(e.createdAt) < FRESH_MS)
   if (heard.length === 0) return null
   return heard.some((e) => e.delta > 0) ? 'rigtigt' : 'minus'
 }

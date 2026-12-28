@@ -187,6 +187,10 @@ export type LiveQuestion = {
   points: number
   /** Hosten giver fra 1 til så mange point, alt efter hvor godt svaret er. */
   maxPoints?: number
+  /** Så mange point koster et forkert svar. Mangler = det koster ikke noget. */
+  penalty?: number
+  /** Hosten læser selv spørgsmålet op. `prompt` er tom, indtil svaret afsløres, så hurtige læsere ikke får en fordel. */
+  readAloud?: true
   /** Antal afslørede trin (til hostens visning). */
   step: number
   /** Musikquiz: hvilket af mediets udsnit der gælder nu. */
@@ -229,6 +233,8 @@ export type LiveRoundIntro = {
   startedAt?: number
   /** Nøgle til den krypterede udgave af videoen (sealedVideo.ts). Virker den ikke, spilles siden i public/. */
   videoKey?: string
+  /** Hvad et forkert svar koster i runden, f.eks. "1" eller "1-2". Vises, når introen er slut, og reglerne forklares. */
+  penalty?: string
   /** Breaking news afbryder introen (NEWS_AT sekunder inde). */
   news?: true
   /** Tilbage efter opgaven og hjulet: slutbilledet står uden lyd, mens hosten forklarer reglerne. Næste er første rigtige spørgsmål. */
@@ -331,6 +337,30 @@ export function maxPointsFor(q: Question, r: Round): number | undefined {
   return max > 1 && q.points === null && snippetsOf(q).length === 0 ? max : undefined
 }
 
+/**
+ * Så mange point koster et forkert svar. Styres af config.penalty: et fast tal, eller 'less1' for spørgsmålets point minus 1, dog mindst 1.
+ * Opgaver og spørgsmål, som alle hold svarer skriftligt på, koster aldrig noget.
+ */
+export function penaltyFor(q: Question, r: Round, points = pointsFor(q, r)): number {
+  if (isTask(q) || hasPhoneAnswer(q)) return 0
+  if (r.config.penalty === 'less1') return Math.max(1, points - 1)
+  return Math.max(0, Math.round(Number(r.config.penalty) || 0))
+}
+
+/** Hvad koster et forkert svar i hele runden? Tom, hvis det ikke koster noget. */
+export function penaltyRange(r: Round, qs: Question[]): string {
+  const costs = qs.map((q) => penaltyFor(q, r)).filter((n) => n > 0)
+  if (costs.length === 0) return ''
+  const [min, max] = [Math.min(...costs), Math.max(...costs)]
+  return min === max ? `${min}` : `${min}-${max}`
+}
+
+/** Læser hosten selv rundens spørgsmål op, så teksten ikke må stå på skærmen? */
+export const isReadAloud = (r: Round) => r.config.readAloud === true
+
+/** Pointene for et rigtigt svar, som de skal stå på skærmen. */
+export const gain = (q: LiveQuestion) => (q.maxPoints ? `1-${q.maxPoints}` : `${q.points}`)
+
 export type PhoneAnswer = 'yesno' | 'text'
 
 /** Har spørgsmålet et svarskilt på telefonen, når QR-koden er slået til? */
@@ -354,6 +384,8 @@ export function publishQuestion(
   const step = Math.min(Math.max(0, opts.step), revealSteps(q))
   const snippets = snippetsOf(q)
   const snippet = snippetIndex(q, step)
+  const points = snippets[snippet]?.points ?? pointsFor(q, r)
+  const penalty = penaltyFor(q, r, points)
   return {
     kind: 'question',
     roundId: r.id,
@@ -361,14 +393,16 @@ export function publishQuestion(
     roundTitle: r.title,
     number: opts.number,
     total: opts.total,
-    prompt: q.prompt,
+    prompt: isReadAloud(r) && !opts.answered ? '' : q.prompt,
     media: q.media,
     mediaPlaying: opts.mediaPlaying ?? false,
     mediaNonce: opts.mediaNonce ?? 0,
     clues: q.clues.slice(0, step),
     zoom: q.zoom ? { scale: zoomAt(q, step, opts.answered), x: q.zoom.x, y: q.zoom.y } : null,
     answer: opts.answered ? q.answer : null,
-    points: snippets[snippet]?.points ?? pointsFor(q, r),
+    points,
+    ...(penalty > 0 && { penalty }),
+    ...(isReadAloud(r) && { readAloud: true as const }),
     ...(maxPointsFor(q, r) && { maxPoints: maxPointsFor(q, r) }),
     step,
     ...(snippets.length > 0 && { snippet }),

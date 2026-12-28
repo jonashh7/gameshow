@@ -1,11 +1,12 @@
 import { useContent } from '../../core/contentStore'
-import { mapAt, routeNow } from './liveContent'
+import { questionOnScreen, WRONG_REASON } from '../../core/feedback'
+import { mapAt, markWrong, routeNow } from './liveContent'
 import { newId } from '../../core/ids'
 import { MIN_SPIN_MS } from '../../core/nextAction'
 import { useShow } from '../../core/store'
 import type { LiveState, Mutation, Team } from '../../core/types'
 import {
-  drawResult, enabledFields, givePowerup, isDoubled, nextSpinner, powerupsOf, spendPowerup, WHEEL_FIELDS, WHEEL_NAME, wheelFields, type PowerupKind, type Powerups, type WheelField, type WheelMode, type WheelState,
+  drawResult, enabledFields, givePowerup, isDoubled, isShielded, nextSpinner, powerupsOf, spendPowerup, WHEEL_FIELDS, WHEEL_NAME, wheelFields, type PowerupKind, type Powerups, type WheelField, type WheelMode, type WheelState,
 } from '../../core/wheel'
 import { isInterruption } from '../../core/varCheck'
 import { standings } from '../../core/scores'
@@ -139,12 +140,25 @@ export function disarmDouble(team: Team, refund: boolean) {
   savePowerups(team, refund ? givePowerup(p, 'double') : p)
 }
 
-/** En Double Up brugt mellem to spørgsmål gælder det spørgsmål, der nu vises. */
-export function bindDoubleUp(questionId: string) {
+/** En Double Up eller et Gratis gæt brugt mellem to spørgsmål gælder det spørgsmål, der nu vises. */
+export function bindPowerups(questionId: string) {
   for (const t of state().teams) {
     const p = powerupsOf(t)
-    if (p.armed === 'next') savePowerups(t, { ...p, armed: questionId })
+    if (p.armed === 'next' || p.shield === 'next')
+      savePowerups(t, { ...p, armed: p.armed === 'next' ? questionId : p.armed, shield: p.shield === 'next' ? questionId : p.shield })
   }
+}
+
+/** Holdet svarede forkert: rødt kryds på skærmen og minuspoint, medmindre holdet har brugt et Gratis gæt. */
+export function wrongAnswer(team: Team) {
+  const { live } = state()
+  const q = questionOnScreen(live)
+  if (!q?.penalty) return
+  const p = powerupsOf(team)
+  markWrong()
+  if (isShielded(p, live)) savePowerups(team, { ...p, shield: null })
+  // Krydset har sin egen lyd. Er svaret afsløret, kommer der intet kryds, og så skal pointene selv kunne høres.
+  else dispatch(scoreMutation(team.id, -q.penalty, q.answer === null ? WRONG_REASON : ''))
 }
 
 /** Holdet svarede rigtigt: giv spørgsmålets point (eller dem, hosten vælger), dobbelt hvis en Double Up er i spil. */

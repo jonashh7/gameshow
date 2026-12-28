@@ -1,4 +1,4 @@
-import { boardTurn, isTask, roundTimerMs, timerLeft, configUsed, introVideo, guessHint, hasNews, publishGuess, nextTeam, publishBoard, publishQuestion, snippetsOf, usedTiles, type LiveContent, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
+import { boardTurn, isTask, roundTimerMs, timerLeft, configUsed, introVideo, guessHint, hasNews, publishGuess, nextTeam, penaltyRange, publishBoard, publishQuestion, snippetsOf, usedTiles, type LiveContent, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { publishMap, route } from '../../core/map'
 import { NEWS_AT, PRIZE_INTRO_SECONDS, WINNER_SECONDS } from '../../core/music'
@@ -10,7 +10,7 @@ import { isInterruption, isVar, type Verdict } from '../../core/varCheck'
 import { EXTRA_TIME_MS, powerupsOf } from '../../core/wheel'
 import { usePrepared } from './prepared'
 import { useStepHistory } from './stepHistory'
-import { bindDoubleUp, isTurning, openWheel } from './wheelActions'
+import { bindPowerups, isTurning, openWheel } from './wheelActions'
 
 /** Handlinger der sender rundeindhold til skærmen. Al publicering går gennem publishQuestion. */
 
@@ -32,6 +32,12 @@ function progressOf(round: Round) {
   return i < 0 ? {} : { progress: i }
 }
 
+/** Prisen for et forkert svar, så den kan stå på skærmen, mens reglerne forklares. */
+function penaltyOf(round: Round) {
+  const penalty = penaltyRange(round, questionsOf(useContent.getState().content, round.id))
+  return penalty ? { penalty } : {}
+}
+
 /** Med `skipMs` begynder introen et stykke inde. */
 export function showRoundIntro(round: Round, skipMs = 0) {
   const video = introVideo(round)
@@ -43,7 +49,7 @@ export function showRoundIntro(round: Round, skipMs = 0) {
       scene: 'content',
       resumeScene: null,
       defaultPoints: round.defaultPoints,
-      content: { kind: 'round-intro', roundId: round.id, number: roundNumber(round.id), title: round.title, subtitle: round.subtitle, ...(video && { video, startedAt: Date.now() - skipMs }), ...(hasNews(round) && { news: true as const }), ...(typeof videoKey === 'string' && { videoKey }) },
+      content: { kind: 'round-intro', roundId: round.id, number: roundNumber(round.id), title: round.title, subtitle: round.subtitle, ...(video && { video, startedAt: Date.now() - skipMs }), ...penaltyOf(round), ...(hasNews(round) && { news: true as const }), ...(typeof videoKey === 'string' && { videoKey }) },
     },
   })
 }
@@ -61,7 +67,7 @@ export function showRules(round: Round) {
       scene: 'content',
       resumeScene: null,
       defaultPoints: round.defaultPoints,
-      content: { kind: 'round-intro', roundId: round.id, number: roundNumber(round.id), title: round.title, subtitle: round.subtitle, ...(video && { video, startedAt: Date.now() - 60_000 }), rules: true },
+      content: { kind: 'round-intro', roundId: round.id, number: roundNumber(round.id), title: round.title, subtitle: round.subtitle, ...(video && { video, startedAt: Date.now() - 60_000 }), ...penaltyOf(round), rules: true },
     },
   })
 }
@@ -190,7 +196,7 @@ export function showQuestion(round: Round, q: Question) {
     opener,
   })
   dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null, defaultPoints: live.points, content: live } })
-  if (!live.task) bindDoubleUp(q.id) // Dobbelt op gemmes til et rigtigt spørgsmål
+  if (!live.task) bindPowerups(q.id) // Double Up og Gratis gæt gemmes til et rigtigt spørgsmål
   if (used) {
     saveBoard(round, { used, turn: nextTeam(teamIds(), opener) })
     usePrepared.getState().select(round.id, null) // holdet vælger selv det næste felt

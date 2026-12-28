@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import type { LiveContent } from './content'
 import { reduce } from './reducer'
 import { emptySnapshot, initialLive, type Team } from './types'
 import {
-  ALL_FIELDS, drawResult, isDoubled, powerupsOf, restTurn, slotAt, spendPowerup, spinTurns, STOP_MS, stopTarget, stopTurns, WHEEL_FIELDS, wheelFields, type WheelField,
+  ALL_FIELDS, drawResult, isDoubled, isShielded, powerupsOf, restTurn, slotAt, spendPowerup, spinTurns, STOP_MS, stopTarget, stopTurns, WHEEL_FIELDS, wheelFields, type WheelField,
 } from './wheel'
 
 describe('hjulets bevægelse', () => {
@@ -101,4 +102,14 @@ describe('power-ups', () => {
     expect(powerupsOf(r.teams[0]).double).toBe(0)
     expect(r.live.wheel).toMatchObject({ enabled: ['point'], teamId: null, spin: null })
   })
+})
+
+it('Gratis gæt gælder kun det spørgsmål, det bliver brugt på', () => {
+  const at = (questionId: string, answer: string | null = null) => ({ ...initialLive(), content: { kind: 'question', questionId, answer } as LiveContent })
+  const p = spendPowerup(powerupsOf({ powerups: { free: 1 } }), 'free', at('a'), 'x')
+  expect(p.free).toBe(0)
+  expect(isShielded(p, at('a'))).toBe(true)
+  expect(isShielded(p, at('b'))).toBe(false)
+  // Er svaret allerede vist, gemmes det til det næste spørgsmål.
+  expect(spendPowerup(powerupsOf({ powerups: { free: 1 } }), 'free', at('a', 'Svar'), 'x').shield).toBe('next')
 })

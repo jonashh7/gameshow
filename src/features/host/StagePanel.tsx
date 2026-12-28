@@ -2,7 +2,7 @@ import { Check, Pause, Play, QrCode, RotateCcw, Trophy, X } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import {
-  boardQuestions, boardTurn, configUsed, guessHint, hasNews, hasPhoneAnswer, nextTeam, qrOn, snippetLabel, snippetsOf, turnsPerTeam, usedTiles, type LiveTimer, type Question, type Round,
+  boardQuestions, boardTurn, configUsed, guessHint, hasNews, hasPhoneAnswer, isReadAloud, nextTeam, penaltyRange, qrOn, snippetLabel, snippetsOf, turnsPerTeam, usedTiles, type LiveTimer, type Question, type Round,
 } from '../../core/content'
 import { NEWS } from '../../core/music'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
@@ -65,6 +65,7 @@ function Now({ round }: { round?: Round }) {
   const live = useShow((s) => s.snapshot.live)
   const c = live.content
   const hasPhoneQuestions = useContent((s) => !!round && questionsOf(s.content, round.id).some(hasPhoneAnswer))
+  const penalty = useContent((s) => (round ? penaltyRange(round, questionsOf(s.content, round.id)) : ''))
   const introOver = useIntroOver(live.scene === 'intro' ? live.introStartedAt : null)
   if (!live.isLive)
     return (
@@ -96,12 +97,14 @@ function Now({ round }: { round?: Round }) {
         return (
           <Stage title={title} note="Reglerne">
             <Text>Rundens skærm er fremme igen. Forklar reglerne, og tryk så på Første spørgsmål.</Text>
+            {penalty && <Penalty cost={penalty} />}
             <QrToggle round={round!} />
           </Stage>
         )
       return (
         <Stage title={title} note="Rundeintro">
           {round!.subtitle && <Text>{round!.subtitle}</Text>}
+          {penalty && <Penalty cost={penalty} />}
           {hasNews(round!) && (
             <>
               <Text>Breaking news bryder ind af sig selv.{!NEWS.voice && ' Oplæserens stemme mangler endnu, så læs den selv højt:'}</Text>
@@ -164,13 +167,15 @@ function LiveQuestion({ title }: { title: string }) {
   const playable = q.media !== null && q.media.kind !== 'image'
   return (
     <Stage title={title} note={isBoard ? lq.category || 'Felt' : lq.task ? 'Opgave' : `Spørgsmål ${lq.number} af ${lq.total}`}>
+      {isReadAloud(r) && !answered && <p className="-mb-1 text-sm font-bold text-cyan-200">📣 Læs op. Teksten står ikke på skærmen.</p>}
       <QuestionDetails round={r} q={q} step={lq.step} points={lq.points} note={false} />
-      {playable && <MediaButtons q={q} playing={lq.mediaPlaying} played={lq.mediaPlaying || lq.mediaNonce > 0} snippet={lq.snippet} answered={answered} />}
+      {playable && <MediaButtons q={q} playing={lq.mediaPlaying} played={lq.mediaPlaying || lq.mediaNonce > 0} snippet={lq.snippet} answered={answered} noWrong={!!lq.penalty} />}
+      {lq.penalty && !answered && <Penalty cost={`${lq.penalty}`} tap />}
       {(isBoard || lq.task) && <TurnPicker label={lq.task ? 'Hvem er på?' : 'Hvem svarer?'} active={lq.turn ?? null} onPick={(id) => setTurn(r, id)} />}
       {lq.task && <TaskWinner turn={lq.turn ?? null} winner={lq.winner} />}
       {!answered && !lq.task && (
         <div className="flex gap-2 empty:hidden">
-          {!playable && <WrongButton />}
+          {!playable && !lq.penalty && <WrongButton />}
           {hasPhoneAnswer(q) && <QrToggle round={r} short />}
         </div>
       )}
@@ -208,6 +213,13 @@ function TaskWinner({ turn, winner }: { turn: string | null; winner?: string }) 
   )
 }
 
+/** Huskeseddel om minuspoint. Med `tap` står der også, hvor hosten skal trykke. */
+const Penalty = ({ cost, tap }: { cost: string; tap?: boolean }) => (
+  <p className="rounded-lg border border-red-400/60 bg-red-500/20 px-2.5 py-1.5 text-sm leading-snug font-bold text-red-100 sm:text-base">
+    ❌ Forkert svar koster {cost} point{tap && `: tryk −${cost}`}
+  </p>
+)
+
 const WrongButton = () => (
   <button className="btn tone c-red min-h-11 min-w-0 flex-1 px-2 sm:min-h-12" onClick={markWrong} title="Genvej: F">
     <X size={18} className="shrink-0" /> <span>Forkert<span className="max-[420px]:hidden"> svar</span></span>
@@ -215,7 +227,7 @@ const WrongButton = () => (
 )
 
 /** Lyd og video: i musikrunden ét stykke af sangen ad gangen, ellers bare afspil og pause. */
-function MediaButtons({ q, playing, played, snippet, answered }: { q: Question; playing: boolean; played: boolean; snippet?: number; answered: boolean }) {
+function MediaButtons({ q, playing, played, snippet, answered, noWrong }: { q: Question; playing: boolean; played: boolean; snippet?: number; answered: boolean; /** Forkert svar gives ved holdet, fordi det koster point. */ noWrong: boolean }) {
   const snippets = answered ? [] : snippetsOf(q)
   const what = q.media?.kind === 'audio' || q.media?.audioOnly ? 'lyden' : 'videoen'
   return (
@@ -247,7 +259,7 @@ function MediaButtons({ q, playing, played, snippet, answered }: { q: Question; 
             <RotateCcw size={18} />
           </button>
         )}
-        {!answered && <WrongButton />}
+        {!answered && !noWrong && <WrongButton />}
       </div>
     </div>
   )
