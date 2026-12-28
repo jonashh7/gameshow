@@ -107,7 +107,7 @@ export function playFx(name: Fx) {
 /** Skal passe med scripts/make-var-sounds.py: åbningen, og derefter fire takter ved 120 BPM, der gentages. */
 const VAR_LOOP_AT = 2.5
 const VAR_LOOP_SECONDS = 8
-/** Stemmen begynder, når fløjten er færdig. FOUND_AT, LINE_2_AT og RULINGS i VarScene.tsx følger med. */
+/** Stemmen begynder, når fløjten er færdig. LINE_2_AT og RULINGS i VarScene.tsx følger med. */
 const VAR_VOICE_AT = { tjek: 1, medhold: 0.7, afvist: 0.9 }
 
 /** Lyden til VAR-tjekket: spændingsmusik i loop, mens dommeren kigger, eller afgørelsen. Musikken dæmpes under stemmen; afgørelsernes lyde er lavet, så de passer ind mellem ordene. Returnerer stop. */

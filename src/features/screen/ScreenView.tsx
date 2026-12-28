@@ -5,7 +5,7 @@ import { ContentScene } from './ContentScene'
 import { Feedback } from './Feedback'
 import { IntroScene } from './IntroScene'
 import { showsScoreBar } from '../../core/feedback'
-import { isVar, verdictOf } from '../../core/varCheck'
+import { isVar } from '../../core/varCheck'
 import { canSignUp } from '../../core/types'
 import { LeadChange } from './LeadChange'
 import { PauseScene } from './Scenes'
@@ -45,7 +45,7 @@ export function ScreenView({ showId }: { showId: string }) {
           )}
           {scene === 'waiting' && <WaitingScene showId={showId} teams={teams} signup={canSignUp(live)} />}
           {scene === 'pause' && <PauseScene />}
-          {isVar(scene) && <VarScene verdict={verdictOf(scene)} />}
+          {isVar(scene) && <VarScene live={{ ...live, scene }} teams={teams} events={events} />}
           {scene === 'scoreboard' && <ScoreboardScene teams={teams} events={events} />}
           {scene === 'wheel' && <WheelScene wheel={live.wheel} teams={teams} />}
           {scene === 'winner' && <WinnerScene key={live.winnerAt} startedAt={live.winnerAt ?? 0} teams={teams} events={events} />}
