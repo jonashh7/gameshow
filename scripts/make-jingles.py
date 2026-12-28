@@ -1,7 +1,8 @@
 """Klipper rundernes jingler til: to takter optakt, det store slag, hvor navnet kommer, to takter mere og et slutslag.
 Kør: python3 scripts/make-jingles.py <mappe med den rå musik>
 Kræver numpy og ffmpeg. Den rå musik er lavet med ACE-Step 1.5 (MIT-licens) og ligger i projektets filer under jingler/raa-musik.
-Alle fire følger samme takt som BEAT, NAME og END i src/features/screen/roundIntros/stage.ts."""
+Fri kategori og Kort sagt har deres egne sange fra Jonas og laves ikke her.
+De to andre følger samme takt som BEAT, NAME og END i src/features/screen/roundIntros/stage.ts."""
 import re
 import subprocess
 import sys
@@ -19,8 +20,6 @@ rng = np.random.default_rng(2026)
 # navn: (tempo i den rå musik, hvor udsnittet begynder, om musikken selv bygger op til slaget, forstærkning efter slaget)
 SONGS = {
     'var-det': (140, 0.0, False, 1),
-    'fri-kategori': (144, 3.34, True, 1),
-    'kort-sagt': (140, 0.0, False, 1),
     'aftraekker': (140, 3.43, True, 1.7),
 }
 
