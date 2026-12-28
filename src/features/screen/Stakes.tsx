@@ -7,7 +7,7 @@ import { useSongOver } from '../../core/useIntroOver'
 export function Stakes({ q }: { q: LiveQuestion }) {
   return (
     <span className="flex gap-4 text-[38px] font-black whitespace-nowrap">
-      <span className="rounded-full border-4 border-[#39ff88] bg-black/80 px-6 py-1 text-[#39ff88]">RIGTIGT +{gain(q)}</span>
+      <span className="rounded-full border-4 border-[#39ff88] bg-black px-6 py-1 text-[#39ff88]">RIGTIGT +{gain(q)}</span>
       <span className="rounded-full border-4 border-[#ff4d6d] bg-[#ff4d6d] px-6 py-1 text-black">FORKERT −{q.penalty}</span>
     </span>
   )

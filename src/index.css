@@ -172,28 +172,16 @@ select.input option {
   }
 }
 
-/* Had-o-meteret i finalen: nålen dirrer, og til sidst ryster hele måleren. */
-.meter-needle {
-  animation: meter-swing 1.5s ease-in-out infinite;
+/* Nummeret i finalen dirrer mere og mere. */
+.finale-rattle {
+  animation: finale-rattle 0.13s linear infinite;
 }
-@keyframes meter-swing {
+@keyframes finale-rattle {
   0%,
   100% {
-    transform: rotate(calc(var(--swing) * -1));
+    transform: translate(calc(var(--shake) * -1), var(--shake));
   }
   50% {
-    transform: rotate(var(--swing));
-  }
-}
-.meter-rattle {
-  animation: meter-rattle 0.16s linear infinite;
-}
-@keyframes meter-rattle {
-  0%,
-  100% {
-    transform: translate(-2px, 1px);
-  }
-  50% {
-    transform: translate(2px, -2px);
+    transform: translate(var(--shake), calc(var(--shake) * -1));
   }
 }
