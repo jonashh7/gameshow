@@ -1,4 +1,4 @@
-import { ArrowLeft, LifeBuoy, Music, Pause, Play, Trophy, Undo2, VolumeX, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, LifeBuoy, MonitorPlay, Music, Pause, Play, Trophy, Undo2, VolumeX, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { lastUndoable, scoresByTeam } from '../../core/scores'
 import { stepBefore } from '../../core/stepBack'
@@ -100,9 +100,12 @@ function QuickBar() {
         onClick={() => dispatch({ type: 'live.set', patch: { musicOff: !live.musicOff } })}
         title="Baggrundsmusikken til og fra"
       />
-      {/* Størst og alene i hjørnet, så tommelfingeren finder den med det samme. Ved siden af ligger Musik, hvor et tryk ved siden af ikke gør skade. */}
-      <button
-        className={`btn tone c-yellow ${checking ? 'is-on' : ''} min-h-12 min-w-0 flex-[1.45] px-0 py-1 text-lg font-black tracking-wide`}
+      {/* Yderst, ved siden af Musik, hvor et tryk ved siden af ikke gør skade. */}
+      <Quick
+        icon={MonitorPlay}
+        label="VAR"
+        color="c-green"
+        on={checking}
         aria-pressed={checking}
         disabled={celebrating || (wheel && isTurning(live.wheel))}
         onClick={() => {
@@ -110,9 +113,7 @@ function QuickBar() {
           scrollToStage()
         }}
         title="VAR-tjek, når nogen brokker sig. Genvej: V"
-      >
-        VAR
-      </button>
+      />
     </div>
   )
 }
