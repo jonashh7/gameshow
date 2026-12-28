@@ -254,6 +254,14 @@ export function revealAnswer() {
   republish({ answered: true, ...(snippetsOf(cur.q).length > 0 && { mediaPlaying: true, mediaNonce: cur.live.mediaNonce + 1 }) })
 }
 
+/** QR-koden til svarskiltet slås til og fra for hele runden, også mens et spørgsmål er på skærmen. */
+export function setQr(round: Round, on: boolean) {
+  const { content, saveRounds } = useContent.getState()
+  const r = content.rounds.find((x) => x.id === round.id) ?? round
+  saveRounds([{ ...r, config: { ...r.config, phoneQr: on } }])
+  if (liveNow()?.roundId === round.id) republish({})
+}
+
 /** Et hold svarede forkert: rødt kryds og lyd på skærmen. Point og spørgsmål røres ikke. */
 export function markWrong() {
   const cur = currentLiveQuestion()

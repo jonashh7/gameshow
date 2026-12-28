@@ -1,15 +1,15 @@
-import { Pause, Play, RotateCcw, Trophy, X } from 'lucide-react'
+import { Pause, Play, QrCode, RotateCcw, Trophy, X } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import {
-  boardQuestions, boardTurn, configUsed, guessHint, hasNews, nextTeam, snippetLabel, snippetsOf, turnsPerTeam, usedTiles, type LiveTimer, type Question, type Round,
+  boardQuestions, boardTurn, configUsed, guessHint, hasNews, hasPhoneAnswer, nextTeam, qrOn, snippetLabel, snippetsOf, turnsPerTeam, usedTiles, type LiveTimer, type Question, type Round,
 } from '../../core/content'
 import { NEWS } from '../../core/music'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { useShow } from '../../core/store'
 import { useIntroOver } from '../../core/useIntroOver'
 import { formatTimer, useTimerLeft } from '../../core/useTimerLeft'
-import { crownTask, currentLiveQuestion, goToStep, markWrong, mediaControl, roundNumber, routeNow, setTurn, showTimer, teamOrder, toggleTimer } from './liveContent'
+import { crownTask, currentLiveQuestion, goToStep, markWrong, mediaControl, roundNumber, routeNow, setQr, setTurn, showTimer, teamOrder, toggleTimer } from './liveContent'
 import { usePrepared } from './prepared'
 import { PerksPicker } from './PerksPicker'
 import { QuestionDetails } from './QuestionDetails'
@@ -97,6 +97,7 @@ function Now({ round }: { round?: Round }) {
               {!NEWS.voice && <p className="text-lg font-bold">”{NEWS.lines.map((l) => l.text).join(' ')}”</p>}
             </>
           )}
+          <QrToggle round={round!} />
         </Stage>
       )
     case 'question':
@@ -140,7 +141,20 @@ function LiveQuestion({ title }: { title: string }) {
       {(isBoard || lq.task) && <TurnPicker label={lq.task ? 'Hvem er på?' : 'Hvem svarer?'} active={lq.turn ?? null} onPick={(id) => setTurn(r, id)} />}
       {lq.task && <TaskWinner turn={lq.turn ?? null} winner={lq.winner} />}
       {!answered && !lq.task && !playable && <WrongButton />}
+      {!answered && hasPhoneAnswer(q) && <QrToggle round={r} />}
     </Stage>
+  )
+}
+
+/** Slår QR-koden til svar på mobilen til og fra for runden. Ses kun i runder, der har den. */
+function QrToggle({ round }: { round: Round }) {
+  const content = useContent((s) => s.content)
+  if (!questionsOf(content, round.id).some(hasPhoneAnswer)) return null
+  const on = qrOn(round)
+  return (
+    <button className={`btn tone ${on ? 'c-cyan' : 'c-slate'}`} role="switch" aria-checked={on} onClick={() => setQr(round, !on)}>
+      <QrCode size={18} className="shrink-0" /> Svar på mobilen: QR-koden er {on ? 'slået til' : 'slået fra'}
+    </button>
   )
 }
 

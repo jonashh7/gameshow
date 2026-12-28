@@ -90,7 +90,7 @@ export function QuestionEditor({ q, index, prev, next, isBoard }: { q: Question;
           </Field>
 
           {!q.media && (
-            <Check label="Holdene skriver svaret på mobilen (QR-kode på skærmen)" checked={q.phoneAnswer} onChange={(v) => save({ phoneAnswer: v })} />
+            <Check label="Holdene kan svare på mobilen med QR-kode (JA/NEJ-knapper, hvis svaret er ja eller nej)" checked={q.phoneAnswer} onChange={(v) => save({ phoneAnswer: v })} />
           )}
 
           {/* Medie */}

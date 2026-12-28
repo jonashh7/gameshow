@@ -1,20 +1,57 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { supabase } from '../../core/supabase'
+import { followPhoneQuestion, type PhoneQuestion } from '../../core/sync/remote'
+
+/** QR-koden er kort og uden showets navn, så siden følger altid nytårsshowet. */
+const SHOW_ID = 'nytaar-2026'
 
 const MAX_LENGTH = 200
 const MIN_SIZE = 20
 const MAX_SIZE = 260
 
 /**
- * Svarskiltet bag QR-koden: skriv et svar, og hold telefonen op, så værten kan læse det.
- * Intet sendes nogen steder hen; svaret findes kun på telefonen.
+ * Svarskiltet bag QR-koden: svar, og hold telefonen op, så værten kan læse det.
+ * Siden følger showet og skifter selv mellem ja/nej og et skrivefelt. Svaret sendes ingen steder hen.
  */
 export function AnswerPage() {
-  const [text, setText] = useState('')
-  const [shown, setShown] = useState(false)
+  // Uden net, eller før det første spørgsmål, er der bare et skrivefelt.
+  const [question, setQuestion] = useState<PhoneQuestion>({ questionId: '', kind: 'text' })
 
   useEffect(() => {
-    document.title = 'Skriv jeres svar'
+    document.title = 'Jeres svar'
   }, [])
+  useEffect(() => {
+    if (!supabase) return
+    // Samme spørgsmål igen må ikke tegne noget om, mens der skrives.
+    return followPhoneQuestion(supabase, SHOW_ID, (q) => setQuestion((old) => (old.questionId === q.questionId && old.kind === q.kind ? old : q)))
+  }, [])
+
+  // Et nyt spørgsmål begynder med et tomt skilt.
+  return question.kind === 'yesno' ? <YesNo key={question.questionId} /> : <Written key={question.questionId} />
+}
+
+const YES_NO = [
+  { word: 'JA', background: '#15803d' },
+  { word: 'NEJ', background: '#b91c1c' },
+]
+
+function YesNo() {
+  const [choice, setChoice] = useState<(typeof YES_NO)[number] | null>(null)
+  if (choice) return <Sign text={choice.word} background={choice.background} onEdit={() => setChoice(null)} />
+  return (
+    <div className="fixed inset-0 flex flex-col gap-4 bg-black p-4 landscape:flex-row">
+      {YES_NO.map((c) => (
+        <button key={c.word} className="flex-1 rounded-3xl text-8xl font-extrabold text-white" style={{ background: c.background }} onClick={() => setChoice(c)}>
+          {c.word}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function Written() {
+  const [text, setText] = useState('')
+  const [shown, setShown] = useState(false)
 
   if (shown) return <Sign text={text.trim()} onEdit={() => setShown(false)} />
 
@@ -51,7 +88,7 @@ export function AnswerPage() {
 }
 
 /** Svaret så stort, som det kan være på skærmen. Et tryk går tilbage til feltet. */
-function Sign({ text, onEdit }: { text: string; onEdit: () => void }) {
+function Sign({ text, background = '#000', onEdit }: { text: string; background?: string; onEdit: () => void }) {
   const box = useRef<HTMLDivElement>(null)
   const words = useRef<HTMLDivElement>(null)
 
@@ -82,13 +119,13 @@ function Sign({ text, onEdit }: { text: string; onEdit: () => void }) {
   }, [text])
 
   return (
-    <button type="button" className="fixed inset-0 flex flex-col gap-3 bg-black p-4 text-white" onClick={onEdit}>
+    <button type="button" className="fixed inset-0 flex flex-col gap-3 p-4 text-white" style={{ background }} onClick={onEdit}>
       <div ref={box} className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden">
         <div ref={words} className="w-full text-center leading-[1.1] font-extrabold whitespace-pre-line">
           {text}
         </div>
       </div>
-      <span className="w-full shrink-0 pb-2 text-center text-sm text-white/50">Tryk for at rette</span>
+      <span className="w-full shrink-0 pb-2 text-center text-sm text-white/60">Tryk for at rette</span>
     </button>
   )
 }

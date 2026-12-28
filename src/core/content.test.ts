@@ -53,11 +53,13 @@ describe('publishQuestion', () => {
     expect(publishQuestion(q, round, at)).not.toHaveProperty('maxPoints')
   })
 
-  it('viser QR-koden til svarskiltet, indtil svaret afsløres', () => {
+  it('giver telefonen ja/nej eller et skrivefelt, medmindre QR-koden er slået fra', () => {
     const at = { number: 1, total: 1, step: 0, answered: false }
     const written = { ...q, media: null, zoom: null, phoneAnswer: true }
-    expect(publishQuestion(written, round, at).phoneAnswer).toBe(true)
-    expect(publishQuestion(written, round, { ...at, answered: true })).not.toHaveProperty('phoneAnswer')
+    expect(publishQuestion(written, round, at).phoneAnswer).toBe('text')
+    for (const answer of ['JA', 'nej', 'Nej, det var i 2025']) expect(publishQuestion({ ...written, answer }, round, at).phoneAnswer).toBe('yesno')
+    for (const answer of ['Jakob', 'Nejsum']) expect(publishQuestion({ ...written, answer }, round, at).phoneAnswer).toBe('text')
+    expect(publishQuestion(written, { ...round, config: { phoneQr: false } }, at)).not.toHaveProperty('phoneAnswer')
     expect(publishQuestion({ ...q, phoneAnswer: true }, round, at)).not.toHaveProperty('phoneAnswer')
     expect(publishQuestion(q, round, at)).not.toHaveProperty('phoneAnswer')
   })

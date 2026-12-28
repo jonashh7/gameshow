@@ -48,6 +48,6 @@ Kontrolpanel → **Redigér indhold** → **Importér JSON** erstatter alt indho
 - `clues`: ledetråde, der afsløres én ad gangen, før svaret.
 - `zoom`: `{ "start": 6, "x": 50, "y": 40 }` gør et billede til "zoom ud" (x/y er fokuspunkt i %).
 - `points`: `null` = rundens `defaultPoints`.
-- `phoneAnswer`: `true` viser en QR-kode ved spørgsmålet, så holdene kan skrive svaret stort på telefonen (`/svar`) og holde den op. Intet sendes. Gælder kun spørgsmål uden `media`.
+- `phoneAnswer`: `true` viser en QR-kode ved spørgsmålet, så holdene kan svare på telefonen (`/svar`) og holde den op: JA/NEJ-knapper, hvis `answer` begynder med ja eller nej, ellers et skrivefelt. Svaret sendes ikke. `config.phoneQr: false` på runden slår QR-koden fra. Gælder kun spørgsmål uden `media`.
 - `id`'er skal bare være unikke i filen og bruges til at koble spørgsmål til runder (`roundId`). De udskiftes automatisk ved import, så korte navne som `r1`, `q1` er fine.
 - Felter, der udelades, får standardværdier (`subtitle`, `enabled`, `clues`, `notes` osv.).
