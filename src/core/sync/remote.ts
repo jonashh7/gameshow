@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { LiveContent } from '../content'
+import type { LiveContent, PhoneAnswer } from '../content'
 import type { LiveState, Mutation, ScoreEvent, Snapshot, Team } from '../types'
 import { initialLive } from '../types'
 import { check, checkInsert } from './errors'
@@ -211,6 +211,40 @@ export function subscribeRemote(db: SupabaseClient, showId: string, onChange: (c
   })
   return () => {
     clearTimeout(timer)
+    void db.removeChannel(ch)
+  }
+}
+
+/** Det spørgsmål, telefonerne kan svare på lige nu. */
+export type PhoneQuestion = { questionId: string; kind: PhoneAnswer }
+
+/** Så ofte spørger telefonen selv, hvis live-opdateringerne ikke når frem. */
+const PHONE_POLL_MS = 10_000
+
+/** Svarskiltet følger showet. Der hentes kun et par ord, aldrig point, billeder eller svar. */
+export function followPhoneQuestion(db: SupabaseClient, showId: string, onQuestion: (q: PhoneQuestion) => void) {
+  let latest = 0
+  const load = async () => {
+    const mine = ++latest
+    const { data } = await db.from('live_state').select('questionId:content->>questionId, kind:content->>phoneAnswer').eq('show_id', showId).maybeSingle()
+    const now = data as { questionId: string | null; kind: string | null } | null
+    // Et ældre svar må ikke lande oven på et nyere. Uden net bliver telefonen bare stående.
+    if (mine === latest && now?.questionId && (now.kind === 'yesno' || now.kind === 'text')) onQuestion({ questionId: now.questionId, kind: now.kind })
+  }
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') void load()
+  }
+  const ch = db
+    .channel(`svar:${showId}`)
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'live_state', filter: `show_id=eq.${showId}` }, () => void load())
+    .subscribe()
+  const poll = setInterval(onVisible, PHONE_POLL_MS)
+  document.addEventListener('visibilitychange', onVisible)
+  void load()
+  return () => {
+    latest = Infinity
+    clearInterval(poll)
+    document.removeEventListener('visibilitychange', onVisible)
     void db.removeChannel(ch)
   }
 }

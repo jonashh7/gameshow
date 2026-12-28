@@ -410,13 +410,13 @@ function QuestionView({ q, turn }: { q: LiveQuestion; turn: Team | null }) {
           </h2>
         )}
         {hasMedia && <MediaView key={q.media!.url} q={q} width={bigImage ? 1600 : q.answer !== null ? 1000 : q.clues.length ? 1100 : 1300} height={bigImage ? 720 : q.answer !== null ? 500 : q.clues.length ? (ladder ? 400 : 560) : ladder ? 480 : 620} />}
-        {q.phoneAnswer && (
+        {q.phoneAnswer && q.answer === null && (
           <div className="flex items-center gap-12">
             <div className="rounded-[28px] bg-white p-7 shadow-[0_0_70px_#00f0ffaa]">
               <QRCodeSVG value={`${window.location.origin}${import.meta.env.BASE_URL}svar`} size={360} level="M" />
             </div>
             <p className="font-retro text-[48px] leading-tight font-black neon-cyan">
-              Scan, skriv jeres svar,
+              {q.phoneAnswer === 'yesno' ? 'Scan, svar JA eller NEJ,' : 'Scan, skriv jeres svar,'}
               <br />
               og hold mobilen op
             </p>

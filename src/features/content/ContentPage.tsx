@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { BOARD_SIZE, guessHint, contentSchema, ROUND_KIND_LABEL, ROUND_KINDS, type Content, type Question, type Round } from '../../core/content'
+import { BOARD_SIZE, guessHint, contentSchema, hasPhoneAnswer, qrOn, ROUND_KIND_LABEL, ROUND_KINDS, type Content, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { newId } from '../../core/ids'
 import { useHostAuth } from '../../core/useHostAuth'
@@ -231,6 +231,7 @@ function RoundEditor({ round, index, prev, next }: { round: Round; index: number
           <div className="flex flex-wrap gap-4">
             <Check label="Runden er med i showet" checked={round.enabled} onChange={(v) => save({ enabled: v })} />
             <Check label="Power-ups må bruges" checked={round.powerupsAllowed} onChange={(v) => save({ powerupsAllowed: v })} />
+            {questions.some(hasPhoneAnswer) && <Check label="Vis QR-koden til svar på mobilen" checked={qrOn(round)} onChange={(v) => save({ config: { ...round.config, phoneQr: v } })} />}
           </div>
 
           {(round.kind === 'sequence' || isBoard) && (

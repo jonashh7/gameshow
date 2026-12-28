@@ -87,7 +87,7 @@ export const questionSchema = z.object({
   notes: z.string().default(''),
   /** null = rundens standardpoint. */
   points: z.number().int().nullable().default(null),
-  /** Vis en QR-kode til svarskiltet på telefonen. Gælder kun spørgsmål uden medie. */
+  /** Holdene må svare med svarskiltet på telefonen (QR-kode på skærmen). Gælder kun spørgsmål uden medie. */
   phoneAnswer: z.boolean().default(false),
 })
 export type Question = z.infer<typeof questionSchema>
@@ -201,8 +201,8 @@ export type LiveQuestion = {
   task?: boolean
   /** Holdet, der vandt opgaven og har fået sit spin på Lykkehjulet. */
   winner?: string
-  /** Vis QR-koden til svarskiltet, indtil svaret afsløres. */
-  phoneAnswer?: true
+  /** Svarskiltet på telefonen: to knapper eller et skrivefelt. Skærmen viser QR-koden, indtil svaret afsløres. */
+  phoneAnswer?: PhoneAnswer
   /** Tæller op, hver gang hosten trykker "Forkert", så skærmen viser det røde kryds. */
   wrong?: number
 }
@@ -322,6 +322,20 @@ export function maxPointsFor(q: Question, r: Round): number | undefined {
   return max > 1 && q.points === null && snippetsOf(q).length === 0 ? max : undefined
 }
 
+export type PhoneAnswer = 'yesno' | 'text'
+
+/** Har spørgsmålet et svarskilt på telefonen, når QR-koden er slået til? */
+export const hasPhoneAnswer = (q: Question) => q.phoneAnswer && !q.media
+
+/** Hosten kan slå QR-koden fra for en runde, f.eks. når holdene svarer med rigtige skilte. */
+export const qrOn = (r: Round) => r.config.phoneQr !== false
+
+/** Hvordan svarer holdene på telefonen? Er svaret ja eller nej, får de to knapper. */
+export function phoneAnswerFor(q: Question, r: Round): PhoneAnswer | undefined {
+  if (!hasPhoneAnswer(q) || !qrOn(r)) return undefined
+  return /^(ja|nej)([^a-zæøå]|$)/i.test(q.answer.trim()) ? 'yesno' : 'text'
+}
+
 /** Bygger den offentlige version af et spørgsmål på et givent trin. Svaret med kun hvis answered. */
 export function publishQuestion(
   q: Question,
@@ -349,7 +363,7 @@ export function publishQuestion(
     ...(maxPointsFor(q, r) && { maxPoints: maxPointsFor(q, r) }),
     step,
     ...(snippets.length > 0 && { snippet }),
-    ...(q.phoneAnswer && !q.media && !opts.answered && { phoneAnswer: true as const }),
+    ...(phoneAnswerFor(q, r) && { phoneAnswer: phoneAnswerFor(q, r) }),
     ...(r.kind !== 'board' && isTask(q) && { task: true, turn: opts.turn ?? null }),
     ...(r.kind === 'board' && { category: q.category, used: opts.used ?? [], turn: opts.turn ?? null, opener: opts.opener ?? null }),
   }
