@@ -23,8 +23,7 @@ export function VarScene({ verdict }: { verdict: Verdict | null }) {
 /** Teksterne følger stemmens manuskript først. Trækker det ud, kommer resten. */
 const LINES = [
   'DER ER REGISTRERET BROK I STUEN',
-  'DOMMEREN GENNEMGÅR SITUATIONEN',
-  'IGEN… OG IGEN… OG IGEN',
+  'DOMMEREN GENNEMGÅR NU SITUATIONEN',
   'DER TEGNES STREGER, INGEN FORSTÅR',
   'BROKKET MÅLES I DECIBEL',
   'DOMMEREN RINGER TIL SIN MOR',
@@ -224,8 +223,8 @@ function Meter() {
 }
 
 const RULINGS = {
-  medhold: { color: GREEN, dark: '#06281a', word: 'MEDHOLD!', what: 'PROTESTEN ER GODKENDT', small: ['Værten beklager.', 'Modvilligt.'], hit: 0.6 },
-  afvist: { color: RED, dark: '#26060f', word: 'AFVIST!', what: 'PROTESTEN ER AFVIST', small: ['Holdet bedes sætte sig ned', 'og drikke noget vand.'], hit: 0.85 },
+  medhold: { color: GREEN, dark: '#06281a', word: 'MEDHOLD!', what: 'PROTESTEN ER GODKENDT', small: [], hit: 0.6 },
+  afvist: { color: RED, dark: '#26060f', word: 'AFVIST!', what: 'PROTESTEN ER AFVIST', small: ['Holdet bedes trække vejret dybt', 'og finde det gode humør frem.'], hit: 0.85 },
 }
 
 /** Afgørelsen: kortet ryger op samtidig med slaget i lyden (HIT i scripts/make-var-sounds.py). */
