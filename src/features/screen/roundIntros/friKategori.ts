@@ -1,4 +1,4 @@
-import { at, back, clamp, CYAN, easeIn, easeInOut, type G, hit, mix, neon, PINK, PURPLE, ramp, TAU, YELLOW } from './draw'
+import { at, back, clamp, CYAN, easeIn, easeInOut, type G, hit, mix, neon, PINK, PURPLE, ramp, sprite, TAU, YELLOW } from './draw'
 import { scene, type Timing } from './stage'
 
 /** Tiderne i Jonas' sang (sekunder), målt i lydfilen. Skiftes sangen ud, skal de måles igen. */
@@ -105,20 +105,8 @@ const TILES: { color: string; icon: (g: G) => void }[] = [
   },
 ]
 
-/** Så stort er et felt med glød, og så skarpt tegnes det, fordi det bliver vist i stor størrelse. */
-const BOX = 340
-const SHARP = 2.2
-const sprites: HTMLCanvasElement[] = []
-
-/** Hvert felt tegnes én gang og genbruges, så introen kører jævnt. */
-function tile(i: number) {
-  if (sprites[i]) return sprites[i]
+function paintTile(g: G, i: number) {
   const { color, icon } = TILES[i]
-  const c = document.createElement('canvas')
-  c.width = c.height = BOX * SHARP
-  const g = c.getContext('2d')!
-  g.scale(SHARP, SHARP)
-  g.translate(BOX / 2, BOX / 2)
   g.fillStyle = '#12051f'
   g.beginPath()
   g.roundRect(-118, -118, 236, 236, 34)
@@ -127,7 +115,6 @@ function tile(i: number) {
   g.fill()
   neon(g, color, 13, 1, () => g.roundRect(-118, -118, 236, 236, 34))
   neon(g, color, 9, 1, () => icon(g))
-  return (sprites[i] = c)
 }
 
 /** Fri kategori: hvert emne i sangen får sit neonfelt, resten tændes på slagene, og på "Fri" springer de frem med navnet. */
@@ -158,7 +145,7 @@ export function drawFriKategori(g: G, t: number, title: string) {
         const size = mix(mix(0.45, 1, spread), 2.2, big) * pop + chase + thump
         at(g, (x * c - y * s) * spread * (1 - big), (x * s + y * c) * spread * (1 - big), size, turn, () => {
           g.globalAlpha = lit ? 1 : clamp(0.14 + 0.6 * roll)
-          g.drawImage(tile(i), -BOX / 2, -BOX / 2, BOX, BOX)
+          sprite(g, `felt${i}`, 340, 2.2, (own) => paintTile(own, i))
           g.globalAlpha = 1
         })
       }

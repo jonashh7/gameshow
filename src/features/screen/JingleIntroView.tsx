@@ -4,7 +4,6 @@ import { NEWS_AT, VIDEO_SECONDS, type JingleIntro } from '../../core/music'
 import { BreakingNews, NEWS_COVERS } from './BreakingNews'
 import { DRAW, jingleSrc } from './roundIntros'
 import { H, RETRO, W } from './roundIntros/draw'
-import { warmUp } from './roundIntros/stage'
 import { smoothClock } from './smoothClock'
 import { useSongTime } from './useSongTime'
 
@@ -17,8 +16,7 @@ export function JingleIntroView({ name, startedAt, title, news }: { name: Jingle
     if (!g) return
     let raf = 0
     let t = 0
-    // Neonskiltet er dyrt at tegne, så det gøres klar nu og ikke midt på det store slag.
-    void document.fonts.load(RETRO(100)).then(() => warmUp(g, title))
+    void document.fonts.load(RETRO(100))
     const smooth = smoothClock()
     const frame = (ts: number) => {
       t = Math.max(t, smooth(now(), ts)) // spring aldrig tilbage, når sangen slutter, og uret tager over
