@@ -2,7 +2,7 @@ import { Check, Pause, Play, QrCode, RotateCcw, Trophy, X } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import {
-  boardQuestions, boardTurn, configUsed, guessHint, hasNews, hasPhoneAnswer, isReadAloud, nextTeam, penaltyRange, qrOn, snippetLabel, snippetsOf, turnsPerTeam, usedTiles, type LiveTimer, type Question, type Round,
+  boardQuestions, boardTurn, configUsed, guessHint, hasNews, hasPhoneAnswer, isReadAloud, nextTeam, penaltyRange, qrOn, needsBoth, snippetLabel, snippetsOf, snippetWorth, turnsPerTeam, usedTiles, type LiveTimer, type Question, type Round,
 } from '../../core/content'
 import { NEWS } from '../../core/music'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
@@ -243,10 +243,15 @@ function MediaButtons({ q, playing, played, snippet, answered, noWrong }: { q: Q
             >
               <Play size={18} className="hidden sm:block" />
               {snippetLabel(s)}
-              <span className="text-xs font-semibold opacity-80">{s.points} point</span>
+              <span className="text-xs font-semibold opacity-80">{snippetWorth(s)} point</span>
             </button>
           ))}
         </div>
+      )}
+      {snippets.length > 0 && (
+        <p className="text-center text-sm leading-tight font-bold text-sky-200">
+          {needsBoth(snippets[snippet ?? 0]) ? 'Holdet skal kunne både kunstner og titel' : '1 point for kunstner og 1 for titel. Den ene er nok.'}
+        </p>
       )}
       <div className="flex gap-2">
         {(played || snippets.length === 0) && (

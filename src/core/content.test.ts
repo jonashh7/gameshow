@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOARD_SIZE, boardTurn, guessHint, introVideo, publishGuess, nextTeam, penaltyFor, penaltyRange, publishBoard, publishQuestion, revealSteps, roundTimerMs, timerLeft, usedTiles, type LiveTimer, type Question, type Round } from './content'
+import { BOARD_SIZE, boardTurn, DEFAULT_SNIPPETS, gain, givesFor, guessHint, introVideo, publishGuess, nextTeam, penaltyFor, penaltyRange, publishBoard, publishQuestion, revealSteps, roundTimerMs, timerLeft, usedTiles, type LiveTimer, type Question, type Round } from './content'
 
 const round: Round = {
   id: 'r',
@@ -198,4 +198,26 @@ it('sender ikke spørgsmålet til skærmen, før svaret afsløres, når hosten s
   const at = { number: 1, total: 1, step: 0 }
   expect(JSON.stringify(publishQuestion(q, aloud, { ...at, answered: false }))).not.toContain('Hvem?')
   expect(publishQuestion(q, aloud, { ...at, answered: true }).prompt).toBe('Hvem?')
+})
+
+describe('musikrundens point', () => {
+  const song: Question = {
+    id: 's', roundId: 'r', sort: 0, category: '', prompt: 'Hvem og hvad?', answer: 'Titel – Kunstner', notes: '', points: null, clues: [], zoom: null, phoneAnswer: false,
+    media: { kind: 'audio', url: 'x.mp3', snippets: DEFAULT_SNIPPETS },
+  }
+  const round: Round = { id: 'r', sort: 0, kind: 'sequence', title: 'MIXTAPE 2026', subtitle: '', enabled: true, defaultPoints: 1, powerupsAllowed: true, config: {} }
+  const at = (step: number, answered = false) => publishQuestion(song, round, { number: 1, total: 4, step, answered })
+
+  it('kræver både kunstner og titel for de tre første stykker', () => {
+    for (const [step, points] of [3, 2, 2].entries()) {
+      expect(gain(at(step))).toBe(`${points}`)
+      expect(givesFor(at(step), at(step).points)).toEqual([points])
+    }
+  })
+  it('giver 1 for hver, når hele sangen spilles, også efter svaret', () => {
+    for (const answered of [false, true]) {
+      expect(gain(at(3, answered))).toBe('1-2')
+      expect(givesFor(at(3, answered), 2)).toEqual([1, 2])
+    }
+  })
 })

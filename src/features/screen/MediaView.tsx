@@ -1,6 +1,6 @@
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
-import { snippetLabel, youtubeId, type LiveQuestion, type Media, type Snippet } from '../../core/content'
+import { needsBoth, snippetLabel, snippetWorth, youtubeId, type LiveQuestion, type Media, type Snippet } from '../../core/content'
 import { canUseSongFile } from '../../core/songMatch'
 import { useSongUrl } from '../../core/songFiles'
 import { Cassette } from './Cassette'
@@ -238,23 +238,28 @@ function YouTubePlayer({ media, playing, nonce, loop }: PlayerProps) {
 /** Musikquiz: hvor langt er vi, og hvad er sangen værd lige nu? */
 export function SnippetLadder({ snippets, active }: { snippets: Snippet[]; active: number }) {
   return (
-    <div className="flex gap-6">
-      {snippets.map((s, i) => {
-        const on = i === active
-        return (
-          <motion.div
-            key={i}
-            className={`flex flex-col items-center rounded-2xl border-4 px-9 py-3 font-retro font-black whitespace-nowrap ${
-              on ? 'border-neon-yellow bg-neon-yellow text-black shadow-[0_0_50px_#ffe14d99]' : 'border-white/25 bg-black/70 text-white'
-            }`}
-            animate={{ scale: on ? 1.1 : 0.95, opacity: on ? 1 : i < active ? 0.3 : 0.75 }}
-            transition={{ type: 'spring', stiffness: 220, damping: 16 }}
-          >
-            <span className="text-[38px] leading-tight">{snippetLabel(s).toUpperCase()}</span>
-            <span className="text-[28px] leading-tight opacity-80">{s.points} POINT</span>
-          </motion.div>
-        )
-      })}
+    <div className="flex flex-col items-center gap-5">
+      <div className="flex gap-6">
+        {snippets.map((s, i) => {
+          const on = i === active
+          return (
+            <motion.div
+              key={i}
+              className={`flex flex-col items-center rounded-2xl border-4 px-9 py-3 font-retro font-black whitespace-nowrap ${
+                on ? 'border-neon-yellow bg-neon-yellow text-black shadow-[0_0_50px_#ffe14d99]' : 'border-white/25 bg-black/70 text-white'
+              }`}
+              animate={{ scale: on ? 1.1 : 0.95, opacity: on ? 1 : i < active ? 0.3 : 0.75 }}
+              transition={{ type: 'spring', stiffness: 220, damping: 16 }}
+            >
+              <span className="text-[38px] leading-tight">{snippetLabel(s).toUpperCase()}</span>
+              <span className="text-[28px] leading-tight opacity-80">{snippetWorth(s)} POINT</span>
+            </motion.div>
+          )
+        })}
+      </div>
+      <div className="font-retro text-[36px] leading-none font-black text-neon-yellow">
+        {needsBoth(snippets[active]) ? 'I SKAL KUNNE BÅDE KUNSTNER OG TITEL' : 'KUNSTNER 1 POINT · TITEL 1 POINT'}
+      </div>
     </div>
   )
 }

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { newId, nextColor, TEAM_COLORS } from '../../core/ids'
 import { scoresByTeam } from '../../core/scores'
 import { useShow } from '../../core/store'
+import { givesFor } from '../../core/content'
 import { questionOnScreen } from '../../core/feedback'
 import { isDoubled, isShielded, powerupsOf } from '../../core/wheel'
 import { canSignUp, MAX_TEAMS, type Team } from '../../core/types'
@@ -17,7 +18,7 @@ export function TeamsPanel() {
   const scores = scoresByTeam(teams, events)
   const n = live.defaultPoints
   const penalty = questionOnScreen(live)?.penalty
-  const max = live.isLive && live.content?.kind === 'question' ? live.content.maxPoints : undefined
+  const question = live.isLive && live.content?.kind === 'question' ? live.content : null
 
   return (
     <section className={live.isLive ? 'flex flex-col gap-2' : 'card flex flex-col gap-2 p-3'}>
@@ -39,7 +40,8 @@ export function TeamsPanel() {
               team={t}
               score={scores.get(t.id) ?? 0}
               n={n}
-              max={max}
+              max={question?.maxPoints}
+              gives={givesFor(question, n)}
               penalty={penalty}
               shielded={isShielded(powerupsOf(t), live)}
               doubled={isDoubled(powerupsOf(t), live)}
@@ -82,14 +84,11 @@ function SignupSwitch() {
   )
 }
 
-function TeamRow({ team, score, n, max, penalty, shielded, doubled, onDelta }: { team: Team; score: number; n: number; max?: number; penalty?: number; shielded: boolean; doubled: boolean; onDelta: (d: number) => void }) {
+function TeamRow({ team, score, n, max, gives, penalty, shielded, doubled, onDelta }: { team: Team; score: number; n: number; max?: number; gives: number[]; penalty?: number; shielded: boolean; doubled: boolean; onDelta: (d: number) => void }) {
   const dispatch = useShow((s) => s.dispatch)
   const [editing, setEditing] = useState(false)
   const [exact, setExact] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
-
-  // Ét tryk på hver mulighed: 1, 2 eller 3 point, hvor hosten selv vurderer, ellers 1 og spørgsmålets point.
-  const gives = max ? Array.from({ length: max }, (_, i) => i + 1) : doubled || n === 1 ? [n] : [1, n]
 
   return (
     <div className={`min-w-0 rounded-xl border-l-8 bg-white/5 p-1.5 sm:p-2.5 ${editing ? 'col-span-2' : ''}`} style={{ borderColor: team.color }} data-editing={editing || undefined}>
@@ -112,7 +111,7 @@ function TeamRow({ team, score, n, max, penalty, shielded, doubled, onDelta }: {
         >
           {penalty && shielded ? '🛟' : `−${penalty ?? 1}`}
         </button>
-        {gives.map((points) => (
+        {(doubled && !max ? [n] : gives).map((points) => (
           <button
             key={points}
             className={`btn tone ${doubled ? 'c-yellow' : 'c-green'} ${max || points === n ? 'solid' : ''} min-h-11 min-w-0 flex-1 px-0 text-xl whitespace-nowrap sm:min-h-12`}

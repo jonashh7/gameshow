@@ -1,4 +1,4 @@
-import { isTask, maxPointsFor, pointsFor, snippetLabel, snippetsOf, type Question, type Round } from '../../core/content'
+import { isTask, maxPointsFor, pointsFor, snippetLabel, snippetsOf, snippetWorth, type Question, type Round } from '../../core/content'
 
 /** Spørgsmål og svar til hosten. `step` viser, hvilke ledetråde der er fremme på skærmen. */
 export function QuestionDetails({ round, q, step, points, compact, note = true }: { round: Round; q: Question; step?: number; points?: number; compact?: boolean; /** Vises noten her? */ note?: boolean }) {
@@ -18,7 +18,7 @@ export function QuestionDetails({ round, q, step, points, compact, note = true }
       <div className={`flex items-baseline gap-2 rounded-lg bg-green-500/15 px-2.5 py-1.5 sm:gap-3 sm:px-3 sm:py-2 ${isTask(q) ? 'max-sm:hidden' : ''}`}>
         <span className="text-xs font-bold tracking-widest text-green-300 uppercase">{isTask(q) ? 'Opgave' : 'Svar'}</span>
         <span className={`min-w-0 flex-1 font-extrabold text-green-200 ${compact ? '' : 'leading-snug sm:text-xl'}`}>{isTask(q) ? 'Bedste hold vinder et spin på Lykkehjulet' : q.answer || '—'}</span>
-        {!isTask(q) && <span className={`shrink-0 text-sm text-white/50 ${step === undefined ? '' : 'hidden sm:inline'}`}>{maxPointsFor(q, round) ? `1-${maxPointsFor(q, round)}` : points ?? (snippetsOf(q).length ? snippetsOf(q).map((s) => s.points).join('/') : pointsFor(q, round))} point</span>}
+        {!isTask(q) && <span className={`shrink-0 text-sm text-white/50 ${step === undefined ? '' : 'hidden sm:inline'}`}>{maxPointsFor(q, round) ? `1-${maxPointsFor(q, round)}` : snippetsOf(q).length ? snippetsOf(q).map(snippetWorth).join(' / ') : (points ?? pointsFor(q, round))} point</span>}
       </div>
       {note && <Note q={q} />}
     </div>

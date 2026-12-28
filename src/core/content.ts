@@ -17,13 +17,19 @@ export const snippetSchema = z.object({
 })
 export type Snippet = z.infer<typeof snippetSchema>
 
-/** 3 point for at kende sangen på ét sekund. Ellers 1 for sangen og 1 for kunstneren. */
+/** De korte stykker kræver både kunstner og titel. For hele sangen gives 1 point for hver, og den ene er nok. */
 export const DEFAULT_SNIPPETS: Snippet[] = [
   { seconds: 1, points: 3 },
   { seconds: 3, points: 2 },
   { seconds: 6, points: 2 },
   { seconds: null, points: 2 },
 ]
+
+/** Skal holdet kunne både kunstner og titel? Kun når hele sangen spilles, er det nok med den ene. */
+export const needsBoth = (s: Snippet) => s.seconds !== null
+
+/** Pointene for et stykke af sangen, som de skal stå på skærmen og i kontrolpanelet. */
+export const snippetWorth = (s: Snippet) => (needsBoth(s) || s.points !== 2 ? `${s.points}` : '1+1')
 
 export const snippetLabel = (s: Snippet) => (s.seconds === null ? 'Hele sangen' : `${String(s.seconds).replace('.', ',')} sek.`)
 
@@ -358,8 +364,22 @@ export function penaltyRange(r: Round, qs: Question[]): string {
 /** Læser hosten selv rundens spørgsmål op, så teksten ikke må stå på skærmen? */
 export const isReadAloud = (r: Round) => r.config.readAloud === true
 
+/** Stykket af sangen, der gælder lige nu. */
+export const liveSnippet = (q: LiveQuestion): Snippet | undefined => (q.snippet === undefined ? undefined : q.media?.snippets?.[q.snippet])
+
 /** Pointene for et rigtigt svar, som de skal stå på skærmen. */
-export const gain = (q: LiveQuestion) => (q.maxPoints ? `1-${q.maxPoints}` : `${q.points}`)
+export function gain(q: LiveQuestion): string {
+  const s = liveSnippet(q)
+  const max = q.maxPoints ?? (s && !needsBoth(s) ? s.points : undefined)
+  return max && max > 1 ? `1-${max}` : `${q.points}`
+}
+
+/** Knapperne til et rigtigt svar: ét tryk giver så mange point. Kræver sangen både kunstner og titel, er der ingen +1 for det halve. */
+export function givesFor(q: LiveQuestion | null, points: number): number[] {
+  if (q?.maxPoints) return Array.from({ length: q.maxPoints }, (_, i) => i + 1)
+  const s = q && liveSnippet(q)
+  return points === 1 || (s && needsBoth(s)) ? [points] : [1, points]
+}
 
 export type PhoneAnswer = 'yesno' | 'text'
 

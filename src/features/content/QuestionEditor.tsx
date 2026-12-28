@@ -235,10 +235,10 @@ function SnippetEditor({ questionId, media, onChange }: { questionId: string; me
   const set = (i: number, patch: Partial<Snippet>) => onChange(list.map((s, k) => (k === i ? { ...s, ...patch } : s)))
   return (
     <div className="flex flex-col gap-2">
-      <Check label="Spil sangen i bidder (flest point for at gætte tidligt)" checked={list.length > 0} onChange={(v) => onChange(v ? DEFAULT_SNIPPETS : undefined)} />
+      <Check label="Spil sangen i bidder" checked={list.length > 0} onChange={(v) => onChange(v ? DEFAULT_SNIPPETS : undefined)} />
       {list.length > 0 && (
         <>
-          <p className="text-sm text-white/60">Hver bid begynder ved "Start" og spiller i loop. Tomt felt = hele sangen.</p>
+          <p className="text-sm text-white/60">Hver bid begynder ved "Start" og spiller i loop. Tomt felt = hele sangen. En bid kræver både kunstner og titel. For hele sangen er den ene nok.</p>
           {list.map((s, i) => (
             <div key={`${i}-${s.seconds}-${s.points}`} className="grid grid-cols-[1fr_1fr_auto_auto] items-end gap-2">
               <Field label="Sekunder">
