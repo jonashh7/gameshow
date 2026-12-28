@@ -9,10 +9,9 @@ export const WINNER_SECONDS = 24.5
 export const WHEEL_LEAD_SECONDS = 1.6
 const WHEEL_SONG_SECONDS = 18.4
 export const WHEEL_INTRO_SECONDS = WHEEL_LEAD_SECONDS + WHEEL_SONG_SECONDS
-/** Bedste buzzerlyd: først vises vinderen, så begynder den samme sang her, hvor trommerne sætter i gang. */
-export const PRIZE_LEAD_SECONDS = 2.4
-export const PRIZE_SONG_FROM = 4.3
-export const PRIZE_INTRO_SECONDS = PRIZE_LEAD_SECONDS + WHEEL_SONG_SECONDS - PRIZE_SONG_FROM
+/** Hjulet for den bedste buzzerlyd: hele den samme sang, næsten uden ventetid først. */
+export const PRIZE_LEAD_SECONDS = 0.6
+export const PRIZE_INTRO_SECONDS = PRIZE_LEAD_SECONDS + WHEEL_SONG_SECONDS
 /** Runder med jingle og tegnet intro. Navnet er både nøglen i config.introVideo og lydfilen i public/audio/runder/. */
 export const JINGLE_INTROS = ['var-det', 'fri-kategori', 'kort-sagt', 'aftraekker'] as const
 export type JingleIntro = (typeof JINGLE_INTROS)[number]
