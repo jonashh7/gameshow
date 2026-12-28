@@ -1,7 +1,7 @@
 import { AnimatePresence, motion, useAnimate } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { LiveMap } from '../../core/content'
-import { PRIZE_LEAD_SECONDS, PRIZE_SONG_FROM, WHEEL_INTRO_SECONDS, WHEEL_LEAD_SECONDS } from '../../core/music'
+import { PRIZE_LEAD_SECONDS, WHEEL_INTRO_SECONDS, WHEEL_LEAD_SECONDS } from '../../core/music'
 import type { Team } from '../../core/types'
 import { WHEEL_FIELDS, WHEEL_NAME, wheelFields, type WheelMode } from '../../core/wheel'
 import { Burst } from './Burst'
@@ -10,7 +10,7 @@ import { BAR_H } from './ScoreBar'
 import { usePreview } from './preview'
 import { TeamBadge } from './Scenes'
 import { STAGE_H } from './Stage'
-import { fanfare, tick } from './sound'
+import { tick } from './sound'
 import { useSongTime } from './useSongTime'
 import { Disc, Pointer, Rim } from './WheelScene'
 import { introTurn } from './wheelIntroTurn'
@@ -57,11 +57,11 @@ export function WheelIntro(props: Props) {
   return late ? <MapScene map={props.map} teams={props.teams} /> : <Surprise {...props} />
 }
 
-/** Sangen begynder `lead` sekunder efter starten, og `from` sekunder inde. */
-function useIntroSong(startedAt: number, lead: number, from = 0, silent = false) {
+/** Sangen begynder `lead` sekunder efter starten. */
+function useIntroSong(startedAt: number, lead: number, silent = false) {
   // En lille forsinkelse på vejen til skærmen må ikke klippe begyndelsen af sangen.
-  const [begin] = useState(() => (Date.now() - startedAt < 1500 ? Date.now() : startedAt) + (lead - from) * 1000)
-  return { begin, ...useSongTime(WHEEL_SRC, begin, CUE.end, silent, true, from) }
+  const [begin] = useState(() => (Date.now() - startedAt < 1500 ? Date.now() : startedAt) + lead * 1000)
+  return { begin, ...useSongTime(WHEEL_SRC, begin, CUE.end, silent, true) }
 }
 
 /**
@@ -100,40 +100,41 @@ function Surprise({ map, startedAt, teams }: Props) {
   )
 }
 
-/** Holdet med den bedste buzzerlyd hyldes, og så kommer hjulet med samme sang og billeder, men uden overraskelsen på pladen. */
+/**
+ * Introen til hjulet for den bedste buzzerlyd: samme sang og billeder, men uden overraskelsen på pladen.
+ * I sangens åbning afsløres vinderen: overskriften på stødene, holdet på braget, og hjulet kommer på trommerne.
+ */
 export function PrizeWheelIntro({ startedAt, team }: { startedAt: number; team: Team | null }) {
   const preview = usePreview()
-  const song = useIntroSong(startedAt, PRIZE_LEAD_SECONDS, PRIZE_SONG_FROM, preview)
-  const [fresh] = useState(() => song.t < CUE.kicks[0])
-  useEffect(() => {
-    if (fresh && !preview) fanfare()
-  }, [fresh, preview])
+  const song = useIntroSong(startedAt, PRIZE_LEAD_SECONDS, preview)
+  const t = preview ? CUE.hint : song.t
+  const shown = t >= CUE.boom
+  const pop = (on: boolean, from: number) => ({ initial: false, animate: { opacity: on ? 1 : 0, scale: on ? 1 : from }, transition: { type: 'spring', stiffness: 260, damping: 16 } }) as const
   const winner = (
-    <div className="absolute inset-0 flex flex-col items-center justify-center gap-12 text-center font-retro font-black">
-      <div className="text-[100px] leading-none neon-cyan">BEDSTE BUZZERLYD</div>
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-10 text-center font-retro font-black">
+      <div className="flex gap-10 text-[100px] leading-none neon-cyan" style={{ opacity: t >= CUE.hush && !shown ? 0.3 : 1, transition: 'opacity 0.3s' }}>
+        <motion.span {...pop(t >= CUE.stabs, 1.8)}>BEDSTE</motion.span>
+        <motion.span {...pop(t >= CUE.stabs + 3 * PULSE, 1.8)}>BUZZERLYD</motion.span>
+      </div>
       {team && (
-        <>
+        <motion.div className="flex flex-col items-center gap-10" {...pop(shown, 2.4)}>
           <TeamBadge team={team} size={380} />
           <div className="max-w-[1700px] truncate text-[110px] leading-tight" style={{ color: team.color, textShadow: `0 0 40px ${team.color}` }}>
             {team.name}
           </div>
-        </>
+        </motion.div>
       )}
+      <motion.div className="text-[64px] leading-none text-neon-yellow" {...pop(t >= CUE.hint, 0.4)}>
+        I HAR VUNDET ET SPIN!
+      </motion.div>
     </div>
   )
   if (preview) return winner
   return (
     <WheelShow {...song} origin={{ x: 960, y: 900 }} mode="buzzer">
       <AnimatePresence>
-        {song.t < CUE.kicks[0] && (
-          <motion.div
-            key="vinder"
-            className="absolute inset-0"
-            initial={{ opacity: 0, scale: 0.4 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, y: -900, transition: { duration: 0.35, ease: 'easeIn' } }}
-            transition={{ type: 'spring', stiffness: 190, damping: 14 }}
-          >
+        {t < CUE.kicks[0] && (
+          <motion.div key="vinder" className="absolute inset-0" exit={{ opacity: 0, y: -900, transition: { duration: 0.35, ease: 'easeIn' } }}>
             {winner}
           </motion.div>
         )}
