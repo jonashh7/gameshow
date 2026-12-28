@@ -93,7 +93,7 @@ function Now({ round }: { round?: Round }) {
       if (c?.kind === 'round-intro' && c.rules)
         return (
           <Stage title={title} note="Reglerne">
-            <Text>Rundens skærm er fremme uden lyd. Forklar reglerne, og tryk så på Første spørgsmål.</Text>
+            <Text>Rundens skærm er fremme igen. Forklar reglerne, og tryk så på Første spørgsmål.</Text>
             <QrToggle round={round!} />
           </Stage>
         )
