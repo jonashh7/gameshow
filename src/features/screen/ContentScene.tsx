@@ -1,12 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import type { LiveBoard, LiveContent, LiveGuess, LiveQuestion, LiveRoundIntro, PhoneAnswer } from '../../core/content'
+import { gain, type LiveBoard, type LiveContent, type LiveGuess, type LiveQuestion, type LiveRoundIntro, type PhoneAnswer } from '../../core/content'
 import { loadSealed, unseal } from '../../core/sealedVideo'
 import { isJingleIntro } from '../../core/music'
 import { useShow } from '../../core/store'
 import type { Team } from '../../core/types'
 import { startFinaleLoop } from './finaleLoop'
+import { FinaleQuestion } from './FinaleQuestion'
+import { PenaltyBanner, Stakes } from './Stakes'
 import { MediaView, SnippetLadder } from './MediaView'
 import { JingleIntroView } from './JingleIntroView'
 import { MapScene } from './MapScene'
@@ -45,8 +47,9 @@ export function ContentScene({ content, teams }: { content: LiveContent | null; 
         {content?.kind === 'guess' && <AboveScoreBar key={`guess-${content.roundId}`}><GuessView g={content} /></AboveScoreBar>}
         {content?.kind === 'board' && <AboveScoreBar key={`board-${content.roundId}`}><BoardView b={content} turn={turn} /></AboveScoreBar>}
         {content?.kind === 'timer' && <AboveScoreBar key={`timer-${content.roundId}`}><TimerView t={content} team={teams.find((t) => t.id === content.teamId) ?? null} /></AboveScoreBar>}
-        {content?.kind === 'question' && <AboveScoreBar key={`q-${content.questionId}`}>{content.task ? <TaskView q={content} teams={teams} /> : <QuestionView q={content} turn={turn} />}</AboveScoreBar>}
+        {content?.kind === 'question' && <AboveScoreBar key={`q-${content.questionId}`}>{content.task ? <TaskView q={content} teams={teams} /> : content.readAloud && !content.media ? <FinaleQuestion q={content} /> : <QuestionView q={content} turn={turn} />}</AboveScoreBar>}
       </AnimatePresence>
+      {content?.kind === 'round-intro' && content.penalty && <PenaltyBanner key={content.startedAt} intro={content} cost={content.penalty} />}
     </div>
   )
 }
@@ -417,9 +420,13 @@ function QuestionView({ q, turn }: { q: LiveQuestion; turn: Team | null }) {
               {q.number} / {q.total}
             </span>
           )}
-          <span className="rounded-full border-2 border-neon-yellow px-6 py-1 text-neon-yellow">
-            {q.maxPoints ? `1-${q.maxPoints}` : q.points} POINT
-          </span>
+          {q.penalty ? (
+            <Stakes q={q} />
+          ) : (
+            <span className="rounded-full border-2 border-neon-yellow px-6 py-1 text-neon-yellow">
+              {gain(q)} POINT
+            </span>
+          )}
         </span>
       </div>
 

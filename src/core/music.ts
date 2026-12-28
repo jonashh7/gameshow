@@ -55,6 +55,8 @@ export function musicLevel(live: LiveState, now: number): { level: number; reche
     // Sangen til Lykkehjulet spiller på selve spillepladen.
     if (c.kind === 'map' && c.startedAt && c.surprise && c.at === c.surprise.place) return after(c.startedAt, WHEEL_INTRO_SECONDS)
     if (c.kind === 'timer') return level(0.4)
+    // Hosten læser op.
+    if (c.kind === 'question' && c.readAloud) return level(0.35)
   }
   return level(1)
 }

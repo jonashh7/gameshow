@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOARD_SIZE, boardTurn, guessHint, introVideo, publishGuess, nextTeam, publishBoard, publishQuestion, revealSteps, roundTimerMs, timerLeft, usedTiles, type LiveTimer, type Question, type Round } from './content'
+import { BOARD_SIZE, boardTurn, guessHint, introVideo, publishGuess, nextTeam, penaltyFor, penaltyRange, publishBoard, publishQuestion, revealSteps, roundTimerMs, timerLeft, usedTiles, type LiveTimer, type Question, type Round } from './content'
 
 const round: Round = {
   id: 'r',
@@ -166,4 +166,36 @@ describe('timer', () => {
     expect(roundTimerMs(round)).toBe(60_000)
     expect(roundTimerMs({ ...round, config: { timerSeconds: 45 } })).toBe(45_000)
   })
+})
+
+describe('minuspoint for forkert svar', () => {
+  const plain = { ...q, media: null, clues: [], zoom: null }
+  const less1 = { ...round, config: { penalty: 'less1' } }
+
+  it('koster i finalen spørgsmålets point minus 1, dog mindst 1', () => {
+    expect([1, 2, 3].map((points) => penaltyFor({ ...plain, points }, less1))).toEqual([1, 1, 2])
+    expect(penaltyRange(less1, [1, 2, 3].map((points) => ({ ...plain, points })))).toBe('1-2')
+  })
+
+  it('koster et fast antal i andre runder, også når point afhænger af udsnittet', () => {
+    const fixed = { ...round, config: { penalty: 1 } }
+    const song: Question = { ...plain, media: { kind: 'audio', url: 'x.mp3', snippets: [{ seconds: 1, points: 3 }, { seconds: null, points: 2 }] } }
+    for (const step of [0, 1]) expect(publishQuestion(song, fixed, { number: 1, total: 1, step, answered: false }).penalty).toBe(1)
+    expect(penaltyRange(fixed, [plain, song])).toBe('1')
+  })
+
+  it('koster ikke noget i opgaver, ved skriftlige svar og i runder uden reglen', () => {
+    const fixed = { ...round, config: { penalty: 1 } }
+    expect(penaltyFor({ ...plain, answer: '' }, fixed)).toBe(0)
+    expect(penaltyFor({ ...plain, phoneAnswer: true }, fixed)).toBe(0)
+    expect(publishQuestion(plain, round, { number: 1, total: 1, step: 0, answered: false })).not.toHaveProperty('penalty')
+    expect(penaltyRange(round, [plain])).toBe('')
+  })
+})
+
+it('sender ikke spørgsmålet til skærmen, før svaret afsløres, når hosten selv læser op', () => {
+  const aloud = { ...round, config: { readAloud: true } }
+  const at = { number: 1, total: 1, step: 0 }
+  expect(JSON.stringify(publishQuestion(q, aloud, { ...at, answered: false }))).not.toContain('Hvem?')
+  expect(publishQuestion(q, aloud, { ...at, answered: true }).prompt).toBe('Hvem?')
 })

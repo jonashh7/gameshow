@@ -140,11 +140,13 @@ export type Powerups = {
   free: number
   /** Double Up i spil: spørgsmålets id, timerrundens id eller 'next' (næste spørgsmål). */
   armed: string | null
+  /** Gratis gæt i spil: et forkert svar på dette spørgsmål koster ikke noget. 'next' = det næste spørgsmål. */
+  shield: string | null
   /** Senest brugt. Skærmen viser det, når id'et skifter. */
   used: { id: string; kind: PowerupKind } | null
 }
 
-export const powerupsOf = (t: Pick<Team, 'powerups'>): Powerups => ({ double: 0, second: 0, time: 0, free: 0, armed: null, used: null, ...t.powerups })
+export const powerupsOf = (t: Pick<Team, 'powerups'>): Powerups => ({ double: 0, second: 0, time: 0, free: 0, armed: null, shield: null, used: null, ...t.powerups })
 
 export const givePowerup = (p: Powerups, kind: PowerupKind, n = 1): Powerups => ({ ...p, [kind]: Math.max(0, p[kind] + n) })
 
@@ -156,13 +158,20 @@ export function armTarget(live: LiveState): string {
   return 'next'
 }
 
+const shieldTarget = ({ content: c }: LiveState) => (c?.kind === 'question' && c.answer === null && !c.task ? c.questionId : 'next')
+
 export function isDoubled(p: Powerups, live: LiveState): boolean {
   if (p.armed === null) return false
   const c = live.content
   return p.armed === 'next' || (c?.kind === 'question' && c.questionId === p.armed) || (c?.kind === 'timer' && c.roundId === p.armed)
 }
 
+export function isShielded(p: Powerups, live: LiveState): boolean {
+  const c = live.content
+  return c?.kind === 'question' && c.questionId === p.shield
+}
+
 export function spendPowerup(p: Powerups, kind: PowerupKind, live: LiveState, id: string): Powerups {
   if (p[kind] < 1) return p
-  return { ...givePowerup(p, kind, -1), used: { id, kind }, armed: kind === 'double' ? armTarget(live) : p.armed }
+  return { ...givePowerup(p, kind, -1), used: { id, kind }, armed: kind === 'double' ? armTarget(live) : p.armed, shield: kind === 'free' ? shieldTarget(live) : p.shield }
 }

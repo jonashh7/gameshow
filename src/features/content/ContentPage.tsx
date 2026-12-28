@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { BOARD_SIZE, guessHint, contentSchema, hasPhoneAnswer, qrOn, ROUND_KIND_LABEL, ROUND_KINDS, type Content, type Question, type Round } from '../../core/content'
+import { BOARD_SIZE, guessHint, contentSchema, hasPhoneAnswer, isReadAloud, qrOn, ROUND_KIND_LABEL, ROUND_KINDS, type Content, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { newId } from '../../core/ids'
 import { useHostAuth } from '../../core/useHostAuth'
@@ -208,6 +208,20 @@ function RoundEditor({ round, index, prev, next }: { round: Round; index: number
                 />
               </Field>
             )}
+            {round.kind !== 'timer' && (
+              <Field label="Forkert svar koster">
+                <select
+                  className="input"
+                  value={String(round.config.penalty ?? 0)}
+                  onChange={(e) => save({ config: { ...round.config, penalty: e.target.value === 'less1' ? 'less1' : Number(e.target.value) } })}
+                >
+                  <option value="0">Ingenting</option>
+                  <option value="1">1 point</option>
+                  <option value="2">2 point</option>
+                  <option value="less1">Spørgsmålets point minus 1 (mindst 1)</option>
+                </select>
+              </Field>
+            )}
             <Field label="Hint: gæt rundens emne før introen (valgfrit)">
               <input
                 className="input"
@@ -231,6 +245,7 @@ function RoundEditor({ round, index, prev, next }: { round: Round; index: number
           <div className="flex flex-wrap gap-4">
             <Check label="Runden er med i showet" checked={round.enabled} onChange={(v) => save({ enabled: v })} />
             <Check label="Power-ups må bruges" checked={round.powerupsAllowed} onChange={(v) => save({ powerupsAllowed: v })} />
+            {round.kind !== 'timer' && <Check label="Jeg læser selv spørgsmålene op (skjul teksten på skærmen)" checked={isReadAloud(round)} onChange={(v) => save({ config: { ...round.config, readAloud: v } })} />}
             {(guessHint(round) || questions.some(hasPhoneAnswer)) && <Check label="Vis QR-koden til svar på mobilen" checked={qrOn(round)} onChange={(v) => save({ config: { ...round.config, phoneQr: v } })} />}
           </div>
 

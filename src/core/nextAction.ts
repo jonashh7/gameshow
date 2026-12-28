@@ -1,4 +1,4 @@
-import { boardQuestions, introVideo, isTask, nextTeam, revealSteps, snippetsOf, timerLeft, turnsPerTeam, usedTiles, type Content, type LiveContent, type LiveQuestion, type LiveTimer, type MapStop, type Question, type Round } from './content'
+import { boardQuestions, introVideo, isReadAloud, isTask, nextTeam, revealSteps, snippetsOf, timerLeft, turnsPerTeam, usedTiles, type Content, type LiveContent, type LiveQuestion, type LiveTimer, type MapStop, type Question, type Round } from './content'
 import { route } from './map'
 import { INTRO_SECONDS, introSeconds, NEWS_AT, PRIZE_INTRO_SECONDS, WHEEL_INTRO_SECONDS } from './music'
 import type { LiveState, Snapshot, Team } from './types'
@@ -214,7 +214,8 @@ function onQuestion(input: NextInput, lq: LiveQuestion): NextAction {
       return left > 0 ? { label: 'Tilbage til pladen', hint: `Husk at give point · ${left} ${left === 1 ? 'felt' : 'felter'} tilbage`, color: 'cyan', run: { do: 'board', round } } : { ...afterRound(input, round.id), ...done }
     }
     const next = qs[i + 1]
-    return next ? { label: 'Næste spørgsmål', ...done, color: 'pink', run: { do: 'question', round, question: next } } : { ...afterRound(input, round.id), ...done }
+    const last = isReadAloud(round) && i + 2 === qs.length
+    return next ? { label: last ? 'Sidste spørgsmål' : 'Næste spørgsmål', ...done, color: 'pink', run: { do: 'question', round, question: next } } : { ...afterRound(input, round.id), ...done }
   }
 
   // Lyd og video styres med knapperne ved spørgsmålet. Her føres der kun videre til svaret.

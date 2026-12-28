@@ -1,0 +1,170 @@
+import { AnimatePresence, motion } from 'motion/react'
+import { useEffect, useRef, useState } from 'react'
+import { gain, type LiveQuestion } from '../../core/content'
+import { drawChaos, H, LEVELS, W } from './finaleChaos'
+import { BAR_H } from './ScoreBar'
+import { playFx } from './sound'
+import { STAGE_H } from './Stage'
+
+/** Overgangen til et nyt spørgsmål. Den sidste får lidt længere tid. Slaget i lyden rammer efter 1 sekund (scripts/make-lead-sound.py). */
+const TRANSITION_MS = 2500
+const LAST_MS = 3300
+const HIT = 1
+/** Spørgsmålet, der sidst fik sin overgang, så den ikke spiller igen, når stillingen eller et VAR-tjek har været fremme. */
+let introduced = ''
+
+/** Hvor vild er overgangen? Fra det første spørgsmål til det sidste. */
+const levelOf = (n: number, total: number) => (total < 2 ? LEVELS.length - 1 : Math.round(((n - 1) / (total - 1)) * (LEVELS.length - 1)))
+
+/**
+ * Spørgsmål, som hosten selv læser op. Teksten er slet ikke sendt til skærmen, så ingen kan læse sig til et forspring.
+ * Først en kort, vild overgang. Bagefter står skærmen helt stille med pointene, så alle kan koncentrere sig om at lytte.
+ */
+export function FinaleQuestion({ q }: { q: LiveQuestion }) {
+  const last = q.number >= q.total
+  const answered = q.answer !== null
+  const answer = q.answer || '—'
+  const [calm, setCalm] = useState(() => answered || introduced === q.questionId)
+  useEffect(() => {
+    introduced = q.questionId
+    if (calm) return
+    playFx('foering')
+    const t = setTimeout(() => setCalm(true), last ? LAST_MS : TRANSITION_MS)
+    return () => clearTimeout(t)
+  }, [q.questionId, calm, last])
+
+  return (
+    <motion.div className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+      {/* Går ud over kanten, fordi indholdet er gjort mindre af hensyn til pointbjælken. */}
+      <div className="absolute -inset-[200px]" style={{ background: 'radial-gradient(ellipse at 50% 42%, #2a1152, #0b0614 70%)' }} />
+
+      {!answered && (
+        <div className="absolute inset-0 flex flex-col items-center font-retro font-black">
+          <div className={`mt-[40px] text-[76px] leading-none ${last ? 'neon-pink' : 'neon-cyan'}`}>{last ? 'SIDSTE SPØRGSMÅL' : `SPØRGSMÅL ${q.number} AF ${q.total}`}</div>
+          <div className="mt-[34px]">
+            <Road number={q.number} total={q.total} />
+          </div>
+          <div className="mt-[56px] flex gap-[70px]">
+            <Big label="RIGTIGT" value={`+${gain(q)}`} color="#39ff88" />
+            {q.penalty ? <Big label="FORKERT" value={`−${q.penalty}`} color="#ff4d6d" /> : null}
+          </div>
+        </div>
+      )}
+
+      <AnimatePresence>
+        {answered && (
+          <motion.div
+            className="absolute inset-0 flex flex-col items-center justify-center gap-14 px-[110px] text-center"
+            initial={{ opacity: 0, y: 60, scale: 0.8 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ type: 'spring', stiffness: 200, damping: 18, delay: 0.15 }}
+          >
+            <h2 className="max-w-[1600px] font-sans text-[64px] leading-tight font-extrabold text-white">{q.prompt}</h2>
+            <div className="max-w-[1700px] rounded-3xl border-4 border-neon-yellow bg-black/90 px-16 py-7 shadow-[0_0_80px_#ffe14d88]">
+              <div className="font-retro text-[28px] font-bold tracking-[0.4em] text-neon-yellow">SVAR</div>
+              <div className="font-retro leading-tight font-black text-white" style={{ fontSize: answer.length > 60 ? 54 : 84 }}>
+                {answer}
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>{!calm && !answered && <Transition number={q.number} level={levelOf(q.number, q.total)} last={last} />}</AnimatePresence>
+    </motion.div>
+  )
+}
+
+/** Lys, lyn og ild over hele skærmen, og så lander nummeret med et brag. */
+function Transition({ number, level, last }: { number: number; level: number; last: boolean }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const g = canvas.current?.getContext('2d')
+    if (!g) return
+    const start = performance.now()
+    let raf = 0
+    const frame = () => {
+      const t = (performance.now() - start) / 1000
+      drawChaos(g, level, t + 5, t - HIT)
+      raf = requestAnimationFrame(frame)
+    }
+    raf = requestAnimationFrame(frame)
+    return () => cancelAnimationFrame(raf)
+  }, [level])
+  // Hvidt ville drukne i ilden til sidst.
+  const color = last ? '#ff2b4d' : LEVELS[level].colors[0]
+  const glow = { WebkitTextStroke: `10px ${color}`, paintOrder: 'stroke', textShadow: `0 0 30px ${color}, 0 0 110px ${color}` } as const
+  const slam = { type: 'spring', stiffness: 320, damping: 24, delay: HIT - 0.12 } as const
+  return (
+    <motion.div className="absolute inset-0 font-retro font-black text-white" exit={{ opacity: 0 }} transition={{ duration: 0.45 }} data-transition>
+      <canvas ref={canvas} width={W} height={H} className="absolute inset-0 h-full w-full origin-top" style={{ transform: `scale(${STAGE_H / (STAGE_H - BAR_H)})` }} />
+      {last ? (
+        <div className="absolute inset-0 flex flex-col items-center justify-center pb-[80px]">
+          <motion.div className="text-[270px] leading-[1.1]" style={glow} initial={{ x: -2200 }} animate={{ x: 0 }} transition={slam}>
+            SIDSTE
+          </motion.div>
+          <motion.div className="text-[200px] leading-[1.1]" style={glow} initial={{ x: 2200 }} animate={{ x: 0 }} transition={slam}>
+            SPØRGSMÅL
+          </motion.div>
+        </div>
+      ) : (
+        <motion.div
+          className="absolute inset-0 flex items-center justify-center pb-[220px]"
+          initial={{ scale: 7, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ ...slam, opacity: { delay: HIT - 0.12, duration: 0.1 } }}
+        >
+          <span className="text-[720px] leading-none" style={glow}>
+            {number}
+          </span>
+        </motion.div>
+      )}
+    </motion.div>
+  )
+}
+
+/** Vejen mod det sidste spørgsmål, som er størst og rødt. */
+function Road({ number, total }: { number: number; total: number }) {
+  return (
+    <div className="flex items-center">
+      {Array.from({ length: total }, (_, i) => i + 1).map((n) => {
+        const goal = n === total
+        const here = n === number
+        const color = goal ? '#ff2b4d' : '#00f0ff'
+        const size = goal ? 122 : 92
+        return (
+          <div key={n} className="flex items-center">
+            {n > 1 && <div className="h-[14px] w-[150px]" style={{ background: n <= number ? color : '#ffffff40' }} />}
+            <div
+              className="flex items-center justify-center rounded-full border-[7px]"
+              style={{
+                width: size,
+                height: size,
+                fontSize: size * 0.5,
+                borderColor: here ? '#ffffff' : n <= number || goal ? color : '#ffffff66',
+                background: n <= number ? color : '#0b0614',
+                color: n <= number ? '#0b0614' : goal ? color : '#ffffffbb',
+                boxShadow: here ? `0 0 55px 14px ${color}` : 'none',
+              }}
+            >
+              {n}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Står helt stille. */
+function Big({ label, value, color }: { label: string; value: string; color: string }) {
+  return (
+    <div className="flex h-[560px] w-[660px] flex-col items-center justify-center rounded-[50px] border-[7px] bg-black/85" style={{ borderColor: color }}>
+      <span className="text-[56px] tracking-[0.12em] text-white">{label}</span>
+      <span className="text-[340px] leading-[1.05]" style={{ color }}>
+        {value}
+      </span>
+      <span className="text-[50px] tracking-[0.12em] text-white/80">POINT</span>
+    </div>
+  )
+}

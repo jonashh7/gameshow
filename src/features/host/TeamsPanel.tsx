@@ -3,11 +3,12 @@ import { useState } from 'react'
 import { newId, nextColor, TEAM_COLORS } from '../../core/ids'
 import { scoresByTeam } from '../../core/scores'
 import { useShow } from '../../core/store'
-import { isDoubled, powerupsOf } from '../../core/wheel'
+import { questionOnScreen } from '../../core/feedback'
+import { isDoubled, isShielded, powerupsOf } from '../../core/wheel'
 import { canSignUp, MAX_TEAMS, type Team } from '../../core/types'
 import { PowerupRow } from './PowerupRow'
 import { scoreMutation } from './score'
-import { givePoints } from './wheelActions'
+import { givePoints, wrongAnswer } from './wheelActions'
 
 /** Holdene. Under showet kun navn, point og knapperne til at give dem, så det fylder så lidt som muligt. */
 export function TeamsPanel() {
@@ -15,6 +16,7 @@ export function TeamsPanel() {
   const dispatch = useShow((s) => s.dispatch)
   const scores = scoresByTeam(teams, events)
   const n = live.defaultPoints
+  const penalty = questionOnScreen(live)?.penalty
   const max = live.isLive && live.content?.kind === 'question' ? live.content.maxPoints : undefined
 
   return (
@@ -38,6 +40,8 @@ export function TeamsPanel() {
               score={scores.get(t.id) ?? 0}
               n={n}
               max={max}
+              penalty={penalty}
+              shielded={isShielded(powerupsOf(t), live)}
               doubled={isDoubled(powerupsOf(t), live)}
               onDelta={(d) => dispatch(scoreMutation(t.id, d))}
             />
@@ -78,7 +82,7 @@ function SignupSwitch() {
   )
 }
 
-function TeamRow({ team, score, n, max, doubled, onDelta }: { team: Team; score: number; n: number; max?: number; doubled: boolean; onDelta: (d: number) => void }) {
+function TeamRow({ team, score, n, max, penalty, shielded, doubled, onDelta }: { team: Team; score: number; n: number; max?: number; penalty?: number; shielded: boolean; doubled: boolean; onDelta: (d: number) => void }) {
   const dispatch = useShow((s) => s.dispatch)
   const [editing, setEditing] = useState(false)
   const [exact, setExact] = useState('')
@@ -100,8 +104,13 @@ function TeamRow({ team, score, n, max, doubled, onDelta }: { team: Team; score:
       </div>
 
       <div className="mt-1 flex gap-1.5 sm:mt-1.5 sm:gap-2">
-        <button className="btn tone c-red min-h-11 w-9 shrink-0 sm:min-h-12 px-0 text-base sm:w-14 sm:text-lg" onClick={() => onDelta(-1)}>
-          −1
+        {/* Koster et forkert svar point, giver knappen både kryds på skærmen og minus. */}
+        <button
+          className={`btn tone c-red ${penalty ? 'solid font-black' : ''} min-h-11 w-9 shrink-0 px-0 text-base sm:min-h-12 sm:w-14 sm:text-lg`}
+          aria-label={penalty ? `Forkert svar fra ${team.name}: ${shielded ? 'koster ikke noget' : `minus ${penalty}`}` : 'Træk 1 point fra'}
+          onClick={() => (penalty ? wrongAnswer(team) : onDelta(-1))}
+        >
+          {penalty && shielded ? '🛟' : `−${penalty ?? 1}`}
         </button>
         {gives.map((points) => (
           <button
