@@ -1,4 +1,4 @@
-import { ArrowLeft, LifeBuoy, MonitorPlay, Music, Pause, Play, Trophy, Undo2, VolumeX, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, LifeBuoy, Music, Pause, Play, Trophy, Undo2, VolumeX, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { lastUndoable, scoresByTeam } from '../../core/scores'
 import { stepBefore } from '../../core/stepBack'
@@ -65,7 +65,7 @@ function QuickBar() {
   }
 
   return (
-    <div className="grid auto-cols-fr grid-flow-col gap-1.5" role="toolbar" aria-label="Altid ved hånden">
+    <div className="flex gap-1.5" role="toolbar" aria-label="Altid ved hånden">
       <Quick icon={ArrowLeft} label="Tilbage" color="c-slate" disabled={(!canStep && !canUnanswer) || ending || (wheel && isTurning(live.wheel))} onClick={back} title="Et skridt tilbage på skærmen. Genvej: ←" />
       <Quick
         icon={Undo2}
@@ -93,18 +93,6 @@ function QuickBar() {
         <Quick icon={Pause} label="Pause" color="c-purple" disabled={ending || checking} onClick={() => toggleOverlay('pause')} title="Genvej: P" />
       )}
       <Quick
-        icon={MonitorPlay}
-        label="VAR"
-        color="c-green"
-        on={checking}
-        disabled={celebrating || (wheel && isTurning(live.wheel))}
-        onClick={() => {
-          toggleVar()
-          scrollToStage()
-        }}
-        title="VAR-tjek, når nogen brokker sig. Genvej: V"
-      />
-      <Quick
         icon={live.musicOff ? VolumeX : Music}
         label={live.musicOff ? 'Musik fra' : 'Musik'}
         color={live.musicOff ? 'c-red' : 'c-blue'}
@@ -112,6 +100,19 @@ function QuickBar() {
         onClick={() => dispatch({ type: 'live.set', patch: { musicOff: !live.musicOff } })}
         title="Baggrundsmusikken til og fra"
       />
+      {/* Størst og alene i hjørnet, så tommelfingeren finder den med det samme. Ved siden af ligger Musik, hvor et tryk ved siden af ikke gør skade. */}
+      <button
+        className={`btn tone c-yellow ${checking ? 'is-on' : ''} min-h-12 min-w-0 flex-[1.45] px-0 py-1 text-lg font-black tracking-wide`}
+        aria-pressed={checking}
+        disabled={celebrating || (wheel && isTurning(live.wheel))}
+        onClick={() => {
+          toggleVar()
+          scrollToStage()
+        }}
+        title="VAR-tjek, når nogen brokker sig. Genvej: V"
+      >
+        VAR
+      </button>
     </div>
   )
 }
@@ -131,7 +132,7 @@ type QuickProps = {
 
 function Quick({ icon: Icon, label, color, on = false, children, ...button }: QuickProps) {
   return (
-    <button className={`btn tone ${color} ${on ? 'is-on' : ''} min-h-12 min-w-0 flex-col gap-0.5 px-0 py-1 text-[11px] leading-tight tracking-tight whitespace-nowrap max-[380px]:text-[10px] sm:text-xs`} {...button}>
+    <button className={`btn tone ${color} ${on ? 'is-on' : ''} min-h-12 min-w-0 flex-1 flex-col gap-0.5 px-0 py-1 text-[11px] leading-tight tracking-tight whitespace-nowrap max-[380px]:text-[10px] sm:text-xs`} {...button}>
       <span className="flex items-center gap-1">
         <Icon size={18} />
         {children}
