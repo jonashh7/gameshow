@@ -48,6 +48,8 @@ function contentKey(c: LiveContent | null): string | null {
     }
     case 'round-intro':
       return `round-intro ${c.roundId} ${c.rules ? 'regler' : ''}`
+    case 'break':
+      return `break ${c.nextId}`
     case 'timer':
       return `timer ${c.roundId} ${c.turn ?? 1}`
     default:

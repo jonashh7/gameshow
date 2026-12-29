@@ -1,4 +1,4 @@
-import { boardQuestions, introVideo, isReadAloud, isTask, nextTeam, revealSteps, snippetsOf, timerLeft, turnsPerTeam, usedTiles, type Content, type LiveContent, type LiveQuestion, type LiveTimer, type MapStop, type Question, type Round } from './content'
+import { boardQuestions, hasBreaks, introVideo, isReadAloud, isTask, nextTeam, revealSteps, snippetsOf, timerLeft, turnsPerTeam, usedTiles, type Content, type LiveContent, type LiveQuestion, type LiveTimer, type MapStop, type Question, type Round } from './content'
 import { CHAMPAGNE_SECONDS } from './champagne'
 import { route } from './map'
 import { INTRO_SECONDS, introSeconds, NEWS_AT, PRIZE_INTRO_SECONDS, WHEEL_INTRO_SECONDS } from './music'
@@ -24,7 +24,7 @@ export type NextRun =
   | { do: 'goto' | 'open'; stop: number }
   | { do: 'winner'; stop: number }
   | { do: 'round-intro' | 'news' | 'rules' | 'board' | 'timer-ready'; round: Round; turn?: number }
-  | { do: 'question'; round: Round; question: Question }
+  | { do: 'question' | 'break'; round: Round; question: Question }
   | { do: 'step'; step: number }
   | { do: 'wheel-team'; teamId: string }
   /** Opgave uden svar: næste hold er på. */
@@ -151,6 +151,12 @@ function onContent(input: NextInput): NextAction {
     }
     case 'question':
       return onQuestion(input, c)
+    case 'break': {
+      const round = roundOf(input, c)
+      const question = input.content.questions.find((q) => q.id === c.nextId)
+      if (!round || !question) return afterRound(input, c.roundId)
+      return { label: c.number === c.total ? 'Sidste spørgsmål' : 'Næste spørgsmål', hint: `Spørgsmål ${c.number} af ${c.total}`, color: 'pink', run: { do: 'question', round, question } }
+    }
     case 'wheel-intro': {
       const end = c.startedAt + PRIZE_INTRO_SECONDS * 1000
       if (input.now < end) return { label: 'Spring introen over', hint: `${WHEEL_NAME.buzzer}et er på vej`, color: 'slate', run: { do: 'prize-wheel' } }
@@ -214,9 +220,12 @@ function onQuestion(input: NextInput, lq: LiveQuestion): NextAction {
     const done = { hint: 'Husk at give point' }
     if (round.kind === 'board') {
       const left = freeTiles(input, round).length
-      return left > 0 ? { label: 'Tilbage til pladen', hint: `Husk at give point · ${left} ${left === 1 ? 'felt' : 'felter'} tilbage`, color: 'cyan', run: { do: 'board', round } } : { ...afterRound(input, round.id), ...done }
+      const teams = sortedTeams(input.snapshot.teams)
+      const chooser = teams.find((t) => t.id === nextTeam(teams.map((x) => x.id), lq.opener ?? null))
+      return left > 0 ? { label: 'Tilbage til pladen', hint: chooser ? `Giv point. Så vælger ${chooser.name}` : 'Husk at give point', color: 'cyan', run: { do: 'board', round } } : { ...afterRound(input, round.id), ...done }
     }
     const next = qs[i + 1]
+    if (next && hasBreaks(round)) return { label: 'Rolig pause', hint: 'Husk at give point', color: 'purple', run: { do: 'break', round, question: next } }
     const last = isReadAloud(round) && i + 2 === qs.length
     return next ? { label: last ? 'Sidste spørgsmål' : 'Næste spørgsmål', ...done, color: 'pink', run: { do: 'question', round, question: next } } : { ...afterRound(input, round.id), ...done }
   }

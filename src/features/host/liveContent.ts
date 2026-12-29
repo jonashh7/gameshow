@@ -1,13 +1,14 @@
-import { boardTurn, isTask, roundTimerMs, timerLeft, configUsed, introVideo, guessHint, hasNews, isTiebreak, publishGuess, nextTeam, introPenalty, publishBoard, publishQuestion, snippetsOf, usedTiles, type Content, type LiveContent, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
+import { boardTurn, firstChooser, passOn, qrSetting, isTask, roundTimerMs, timerLeft, configUsed, introVideo, guessHint, hasNews, isTiebreak, publishGuess, nextTeam, introPenalty, publishBoard, publishQuestion, snippetsOf, usedTiles, type Content, type LiveContent, type LiveQuestion, type LiveTimer, type Question, type Round, type StartReason } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { publishMap, route } from '../../core/map'
 import { NEWS_AT, PRIZE_INTRO_SECONDS, WINNER_SECONDS } from '../../core/music'
 import { travelMs } from '../../core/nextAction'
 import { atRest, restore, stepBefore } from '../../core/stepBack'
+import { scoresByTeam } from '../../core/scores'
 import { useShow } from '../../core/store'
 import type { Team } from '../../core/types'
 import { isInterruption, isVar, type Verdict } from '../../core/varCheck'
-import { EXTRA_TIME_MS, powerupsOf } from '../../core/wheel'
+import { EXTRA_TIME_MS, POWERUP_KINDS, powerupsOf } from '../../core/wheel'
 import { usePrepared } from './prepared'
 import { useStepHistory } from './stepHistory'
 import { bindPowerups, isTurning, openWheel } from './wheelActions'
@@ -141,13 +142,31 @@ function saveBoard(round: Round, patch: { used?: string[]; turn?: string | null 
   saveRounds([{ ...r, config: { ...r.config, ...patch } }])
 }
 
+/** Hvem vælger felt nu? Er pladen helt ny, begynder holdet, der er bagud. */
+function chooser(round: Round): { turn: string | null; why?: StartReason } {
+  const live = liveNow()
+  const turn = boardTurn(round, live, teamIds())
+  if (live?.kind === 'board' && live.roundId === round.id && turn) return { turn, why: live.why }
+  if (usedTiles(round, live).length > 0) return { turn: turn ?? teamIds()[0] ?? null }
+  const { teams, events } = useShow.getState().snapshot
+  const points = scoresByTeam(teams, events)
+  const first = firstChooser(
+    teams.map((t) => {
+      const owned = powerupsOf(t)
+      return { id: t.id, points: points.get(t.id) ?? 0, perks: POWERUP_KINDS.reduce((sum, k) => sum + owned[k], 0) }
+    }),
+    turn,
+  )
+  return { turn: first?.teamId ?? null, why: first?.why }
+}
+
 export function showBoard(round: Round) {
   const qs = questionsOf(useContent.getState().content, round.id)
   const live = liveNow()
-  const turn = boardTurn(round, live, teamIds())
+  const { turn, why } = chooser(round)
   dispatch({
     type: 'live.set',
-    patch: { scene: 'content', resumeScene: null, defaultPoints: round.defaultPoints, content: publishBoard(round, qs, usedTiles(round, live), turn) },
+    patch: { scene: 'content', resumeScene: null, defaultPoints: round.defaultPoints, content: publishBoard(round, qs, usedTiles(round, live), turn, why) },
   })
   saveBoard(round, { turn })
   usePrepared.getState().select(round.id, null)
@@ -160,7 +179,9 @@ export function showBoard(round: Round) {
 export function setTurn(round: Round, teamId: string) {
   const live = liveNow()
   const here = live?.roundId === round.id && (live.kind === 'board' || live.kind === 'question') ? live : null
-  if (here) dispatch({ type: 'live.set', patch: { content: { ...here, turn: teamId } } })
+  if (here?.kind === 'board') dispatch({ type: 'live.set', patch: { content: { ...here, turn: teamId, why: undefined } } })
+  // Får et hold chancen igen, tæller dets forkerte svar ikke længere.
+  if (here?.kind === 'question') dispatch({ type: 'live.set', patch: { content: { ...here, turn: teamId, ...(here.missed && { missed: here.missed.filter((id) => id !== teamId) }) } } })
   if (round.kind === 'board' && here?.kind !== 'question') saveBoard(round, { turn: teamId })
 }
 
@@ -185,7 +206,7 @@ export function showQuestion(round: Round, q: Question) {
   const numbered = qs.filter((x) => !isTask(x)) // opgaver tæller ikke med som spørgsmål
   const isBoard = round.kind === 'board'
   const used = isBoard ? [...new Set([...usedTiles(round, liveNow()), q.id])] : undefined
-  const opener = isBoard ? boardTurn(round, liveNow(), teamIds()) : null
+  const opener = isBoard ? chooser(round).turn : null
   const live = publishQuestion(q, round, {
     number: numbered.findIndex((x) => x.id === q.id) + 1,
     total: numbered.length,
@@ -205,6 +226,20 @@ export function showQuestion(round: Round, q: Question) {
   // Forbered automatisk det næste spørgsmål, så hosten kan se det komme.
   const next = qs[qs.findIndex((x) => x.id === q.id) + 1]
   usePrepared.getState().select(round.id, next?.id ?? null)
+}
+
+/** Rolig pause, før spørgsmålet kommer. Det besvarede spørgsmål følger med, så pointene stadig kan gives. */
+export function showBreak(round: Round, next: Question) {
+  const numbered = questionsOf(useContent.getState().content, round.id).filter((x) => !isTask(x))
+  const live = liveNow()
+  dispatch({
+    type: 'live.set',
+    patch: {
+      scene: 'content',
+      resumeScene: null,
+      content: { kind: 'break', roundId: round.id, roundTitle: round.title, nextId: next.id, number: numbered.findIndex((x) => x.id === next.id) + 1, total: numbered.length, after: live?.kind === 'question' ? { ...live, mediaPlaying: false } : null },
+    },
+  })
 }
 
 /** Omkampen, hvis der er en. */
@@ -265,6 +300,7 @@ function republish(next: { step?: number; answered?: boolean; mediaPlaying?: boo
     used: live.used,
     turn: live.turn,
     opener: live.opener,
+    missed: live.missed,
   })
   // I musikquizzen falder pointene, når der spilles mere af sangen.
   dispatch({ type: 'live.set', patch: { content, ...(content.points !== live.points && { defaultPoints: content.points }) } })
@@ -347,22 +383,28 @@ function rememberBoard(c: LiveContent | null) {
   if (c?.kind === 'question') saveBoard(round, { used: c.used, turn: nextTeam(teamIds(), c.opener ?? null) })
 }
 
-/** QR-koden til svarskiltet slås til og fra for hele runden, også mens et spørgsmål er på skærmen. */
-export function setQr(round: Round, on: boolean) {
+/** QR-koden til svarskiltet slås til og fra for resten af runden, også mens et spørgsmål er på skærmen. */
+export function setQr(round: Round, on: boolean, q?: Question) {
   const { content, saveRounds } = useContent.getState()
   const r = content.rounds.find((x) => x.id === round.id) ?? round
-  saveRounds([{ ...r, config: { ...r.config, phoneQr: on } }])
+  const next = { ...r, config: { ...r.config, phoneQr: qrSetting(r, on, q) } }
+  saveRounds([next])
   const live = liveNow()
   if (live?.roundId !== round.id) return
-  if (live.kind === 'guess') dispatch({ type: 'live.set', patch: { content: publishGuess({ ...r, config: { ...r.config, phoneQr: on } }) } })
+  if (live.kind === 'guess') dispatch({ type: 'live.set', patch: { content: publishGuess(next) } })
   else republish({})
 }
 
-/** Et hold svarede forkert: rødt kryds og lyd på skærmen. Point og spørgsmål røres ikke. */
+let lastPass = 0
+
+/** Et hold svarede forkert: rødt kryds og lyd på skærmen. På kategoripladen går chancen videre til det andet hold. Point røres ikke. */
 export function markWrong() {
   const cur = currentLiveQuestion()
   if (!cur || cur.live.answer !== null || cur.live.task || useShow.getState().snapshot.live.scene !== 'content') return
-  dispatch({ type: 'live.set', patch: { content: { ...cur.live, wrong: (cur.live.wrong ?? 0) + 1 } } })
+  const board = cur.r.kind === 'board'
+  if (board && Date.now() - lastPass < 700) return // et dobbelttryk må ikke tage chancen fra begge hold
+  if (board) lastPass = Date.now()
+  dispatch({ type: 'live.set', patch: { content: { ...cur.live, wrong: (cur.live.wrong ?? 0) + 1, ...(board && passOn(cur.live, teamIds())) } } })
 }
 
 export function mediaControl(action: 'play' | 'pause' | 'restart') {

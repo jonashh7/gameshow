@@ -2,6 +2,7 @@ import { AnimatePresence, motion, useAnimate } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { LiveMap } from '../../core/content'
 import { PRIZE_LEAD_SECONDS, WHEEL_INTRO_SECONDS, WHEEL_LEAD_SECONDS } from '../../core/music'
+import { withBuzzer } from '../../core/map'
 import type { Team } from '../../core/types'
 import { WHEEL_FIELDS, WHEEL_NAME, wheelFields, type WheelMode } from '../../core/wheel'
 import { Burst } from './Burst'
@@ -70,7 +71,8 @@ function useIntroSong(startedAt: number, lead: number) {
 function Surprise({ map, startedAt, teams }: Props) {
   const song = useIntroSong(startedAt, WHEEL_LEAD_SECONDS)
   const { t } = song
-  const { stops, at = 0 } = map
+  const { at = 0 } = map
+  const stops = withBuzzer(map.stops)
   const { pos, spot } = boardLayout(stops.length)
   const origin = spot(at) ?? pos[0]
   const dark = t >= CUE.boom
@@ -289,7 +291,8 @@ function WheelShow({ t, begin, blocked, origin, mode, children }: ShowProps) {
 
 /** Pladen. Kameraet kører langsomt ind mod stedet, hvor hjulet gemmer sig, og til sidst lige igennem det. */
 function Board({ map, teams, t }: { map: LiveMap; teams: Team[]; t: number }) {
-  const { stops, at = 0, from = 0 } = map
+  const { at = 0, from = 0 } = map
+  const stops = withBuzzer(map.stops)
   const { pos, road, spot } = boardLayout(stops.length)
   const origin = spot(at) ?? pos[0]
   const start = spot(from) ?? { x: pos[0].x - 200, y: pos[0].y, s: 1 }

@@ -113,6 +113,90 @@ function duel(g: G, t: number, beat: number, shot: number, posters: Poster[]) {
   g.restore()
 }
 
+/**
+ * Pausen mellem to spørgsmål: de samme to cowboys venter i skumringen med en tænkeboble hver, og knappen gløder.
+ * Over den står en lille knap for hvert spørgsmål. Alt tunge er tegnet på forhånd, så billedet er let at vise.
+ */
+export function drawPause(g: G, t: number, posters: Poster[], done: number, total: number) {
+  g.save()
+  g.translate(0, -48) // støvlerne skal stå fri af pointbjælken
+  at(g, W / 2, H / 2, 1, 0, () => sprite(g, 'duelhimmel', [W + 80, H + 80], 1, paintSky))
+  at(g, W / 2, 640, 1, 0, () => sprite(g, 'sol', 940, 1, paintSun))
+  at(g, W / 2, H / 2, 1, 0, () => sprite(g, 'ørken', [W + 80, H + 80], 1, paintDesert))
+  g.fillStyle = '#12032f80'
+  g.fillRect(0, 0, W, H + 60)
+  const sway = Math.sin(t * 0.8) * 0.01
+  at(g, 20, H + 10, 1.12, 0.02 + sway, () => palm(g))
+  at(g, W - 30, H + 10, [-1.08, 1.08], -0.02 - sway, () => palm(g))
+  paintPosters(g, t * 0.6, posters, 0, 1)
+  tumbleweed(g, t % 24, 7, 7)
+  // Studielys fra oven på knappen
+  at(g, W / 2, 640, 1, 0, () => sprite(g, 'pauselys', [760, 760], 0.5, (own) => {
+    const beam = own.createLinearGradient(0, -380, 0, 330)
+    beam.addColorStop(0, '#fff3b000')
+    beam.addColorStop(1, '#fff3b038')
+    own.fillStyle = beam
+    own.beginPath()
+    own.moveTo(-60, -380)
+    own.lineTo(60, -380)
+    own.lineTo(300, 340)
+    own.quadraticCurveTo(0, 390, -300, 340)
+    own.fill()
+  }))
+  at(g, W / 2, GROUND, 1, 0, () => stand(g, 0, 0.6 + 0.25 * Math.sin(t * 1.6)))
+  cowboy(g, 318, 1, LEFT, t * 0.7 + 60, 0, 0, 0, 0)
+  cowboy(g, W - 318, -1, RIGHT, t * 0.7 + 61.3, 0, 0, 0, 0)
+  bubble(g, 468, 284 + 7 * Math.sin(t * 1.1), 1)
+  bubble(g, W - 468, 284 + 7 * Math.sin(t * 1.1 + 2), -1)
+  g.restore()
+
+  const gap = Math.min(150, 760 / total)
+  for (let i = 0; i < total; i++) {
+    const state = i < done ? 'klaret' : i === done ? 'nu' : 'venter'
+    at(g, W / 2 + (i - (total - 1) / 2) * gap, 292, (gap / 150) * (state === 'nu' ? 1.2 + 0.04 * Math.sin(t * 3) : 0.92), 0, () => sprite(g, `pauseknap${state}`, 190, 1.6, (own) => paintLamp(own, state)))
+  }
+}
+
+/** Et spørgsmål i rækken: trykket i bund med flueben, lysende eller slukket. */
+function paintLamp(g: G, state: 'klaret' | 'nu' | 'venter') {
+  if (state === 'venter') g.filter = 'grayscale(1) brightness(.55)'
+  at(g, 0, 22, 0.17, 0, () => buzzer(g, state === 'klaret' ? 1 : 0, state === 'nu' ? 1 : 0))
+  g.filter = 'none'
+  if (state !== 'klaret') return
+  g.lineCap = g.lineJoin = 'round'
+  for (const [color, w] of [[INK, 26], ['#39ff88', 14]] as const) {
+    g.strokeStyle = color
+    g.lineWidth = w
+    g.beginPath()
+    g.moveTo(-26, -4)
+    g.lineTo(-6, 18)
+    g.lineTo(34, -34)
+    g.stroke()
+  }
+}
+
+/** Tænkeboble med spørgsmålstegn. `side` er retningen ned mod hatten. */
+function bubble(g: G, x: number, y: number, side: 1 | -1) {
+  at(g, x, y, [0.8 * side, 0.8], 0, () => sprite(g, 'tænkeboble', [320, 330], 1.3, (own) => {
+    const blobs = [[0, -40, 74], [-68, -34, 52], [68, -34, 54], [-34, -80, 50], [38, -82, 52], [-34, 8, 48], [36, 8, 50], [-92, 74, 22], [-122, 116, 13]]
+    for (const [color, extra] of [[INK, 9], ['#fff6ea', 0]] as const) {
+      own.fillStyle = color
+      for (const [bx, by, r] of blobs) {
+        own.beginPath()
+        own.arc(bx, by, r + extra, 0, TAU)
+        own.fill()
+      }
+    }
+  }))
+  at(g, x, y - 28, 0.8, 0.06 * side, () => {
+    g.font = RETRO(118)
+    g.textAlign = 'center'
+    g.textBaseline = 'middle'
+    g.fillStyle = side > 0 ? '#c93a9a' : '#12869f'
+    g.fillText('?', 0, 0)
+  })
+}
+
 function cowboy(g: G, x: number, side: 1 | -1, look: Look, t: number, up: number, jump: number, lean: number, bounce: number) {
   at(g, x, GROUND, [side * (1 + bounce), 1 - bounce + 0.006 * Math.sin(t * 2.6)], lean, () => {
     g.fillStyle = '#1a063066'

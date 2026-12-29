@@ -43,6 +43,9 @@ export function publishMap(rounds: Round[], travel: Pick<LiveMap, 'at' | 'from' 
   }
 }
 
+/** Er kontrolpanelet ikke genindlæst, siden buzzerrunden skiftede navn, sender det en stjerne. Skærmen viser alligevel buzzeren. */
+export const withBuzzer = (stops: MapStop[]): MapStop[] => stops.map((s) => (s.art === 'round' && /tænker jeg på/i.test(s.title) ? { ...s, art: 'buzzer' } : s))
+
 /** Grafikken følger rundens type, så den holder, selvom runden får nyt navn. */
 function artOf(r: Round): MapStop['art'] {
   if (r.kind === 'board') return 'board'

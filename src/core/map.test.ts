@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { seedRounds } from '../features/content/seed'
-import { publishMap, route } from './map'
+import { publishMap, route, withBuzzer } from './map'
 
 describe('publishMap', () => {
   const rounds = seedRounds()
@@ -9,6 +9,7 @@ describe('publishMap', () => {
 
   it('viser buzzeren ved Hvad tænker jeg på?', () => {
     expect(route(rounds).find((s) => s.title === 'Hvad tænker jeg på?')?.art).toBe('buzzer')
+    expect(withBuzzer([{ art: 'round', title: 'Hvad tænker jeg på?' }, { art: 'round', title: 'Andet' }]).map((s) => s.art)).toEqual(['buzzer', 'round'])
   })
   it('skjuler finalen, og Lykkehjulet indtil det har været der', () => {
     for (const map of [publishMap(rounds), publishMap(rounds, { at: wheel - 1, from: wheel - 2, startedAt: 1 })]) {

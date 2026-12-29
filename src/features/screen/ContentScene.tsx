@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { gain, type LiveBoard, type LiveContent, type LiveGuess, type LiveQuestion, type LiveRoundIntro } from '../../core/content'
+import { BOARD_SIZE, gain, nextTeam, type LiveBoard, type LiveContent, type LiveGuess, type LiveQuestion, type LiveRoundIntro, type StartReason } from '../../core/content'
 import { loadSealed, unseal } from '../../core/sealedVideo'
 import { isJingleIntro } from '../../core/music'
 import { useShow } from '../../core/store'
@@ -14,12 +14,13 @@ import { JingleIntroView } from './JingleIntroView'
 import { MapScene } from './MapScene'
 import { MixtapeIntro } from './MixtapeIntro'
 import { PrizeWheelIntro, WheelIntro } from './WheelIntro'
+import { BreakScene } from './BreakScene'
 import { AboveScoreBar } from './ScoreBar'
 import { TeamBadge } from './Scenes'
 import { TimerView } from './TimerView'
 
 export function ContentScene({ content, teams }: { content: LiveContent | null; teams: Team[] }) {
-  const turnId = content?.kind === 'board' || content?.kind === 'question' ? content.turn : null
+  const turnId = content?.kind === 'board' ? content.turn : content?.kind === 'question' ? onTurn(content, teams) : null
   const turn = teams.find((t) => t.id === turnId) ?? null
   return (
     <div className="absolute inset-0">
@@ -44,6 +45,7 @@ export function ContentScene({ content, teams }: { content: LiveContent | null; 
             <AboveScoreBar key="map"><MapScene map={content} teams={teams} /></AboveScoreBar>
           ))}
         {content?.kind === 'wheel-intro' && <PrizeWheelIntro key={`hjul-${content.startedAt}`} startedAt={content.startedAt} team={teams.find((t) => t.id === content.teamId) ?? null} />}
+        {content?.kind === 'break' && <BreakScene key={`pause-${content.nextId}`} b={content} teams={teams} />}
         {content?.kind === 'guess' && <AboveScoreBar key={`guess-${content.roundId}`}><GuessView g={content} /></AboveScoreBar>}
         {content?.kind === 'board' && <AboveScoreBar key={`board-${content.roundId}`}><BoardView b={content} turn={turn} /></AboveScoreBar>}
         {content?.kind === 'timer' && <AboveScoreBar key={`timer-${content.roundId}`}><TimerView t={content} team={teams.find((t) => t.id === content.teamId) ?? null} /></AboveScoreBar>}
@@ -52,6 +54,13 @@ export function ContentScene({ content, teams }: { content: LiveContent | null; 
       {content?.kind === 'round-intro' && content.penalty && <PenaltyBanner key={content.startedAt} intro={content} cost={content.penalty} />}
     </div>
   )
+}
+
+/** Holdet på banneret: det, der må svare, og når svaret er vist, det, der vælger det næste felt. */
+function onTurn(q: LiveQuestion, teams: Team[]): string | null {
+  if (q.category === undefined || q.answer === null) return q.turn ?? null
+  const ids = [...teams].sort((a, b) => a.sort - b.sort).map((t) => t.id)
+  return (q.used?.length ?? 0) < Math.min(BOARD_SIZE, q.total) ? nextTeam(ids, q.opener ?? null) : null
 }
 
 /** Lynrunden før en hemmelig runde: et hint og ét point på spil. */
@@ -283,6 +292,12 @@ function TurnBanner({ team, label, size }: { team: Team; label: string; size: nu
 
 const TILE_COLORS = ['#ff2bd6', '#00f0ff', '#a855f7', '#ffe14d']
 
+const STARTS: Record<StartReason, string> = {
+  points: 'Holdet med færrest point begynder',
+  perks: 'Det står lige: færrest fordele begynder',
+  draw: 'Alt står lige: der er trukket lod',
+}
+
 /** Kategoripladen: op til 8 felter (4 × 2). Brugte felter slukkes. */
 function BoardView({ b, turn }: { b: LiveBoard; turn: Team | null }) {
   const cols = b.tiles.length > 4 ? 4 : 2
@@ -295,7 +310,10 @@ function BoardView({ b, turn }: { b: LiveBoard; turn: Team | null }) {
       transition={{ duration: 0.4 }}
     >
       <div className="flex min-h-[110px] items-center justify-between gap-12">
-        <h1 className={`font-retro leading-none font-black neon-cyan ${turn ? 'text-[60px]' : 'w-full text-center text-[76px]'}`}>{b.roundTitle}</h1>
+        <div className={turn ? 'shrink-0' : 'w-full text-center'}>
+          <h1 className={`font-retro leading-none font-black neon-cyan ${turn ? 'text-[60px]' : 'text-[76px]'}`}>{b.roundTitle}</h1>
+          {turn && b.why && b.used.length === 0 && <p className="mt-4 font-sans text-[34px] leading-none font-bold text-neon-yellow">{STARTS[b.why]}</p>}
+        </div>
         {turn && (
           <div className="flex min-w-0 justify-end">
             <TurnBanner team={turn} label="VÆLGER:" size={58} />
@@ -395,7 +413,7 @@ function QuestionView({ q, turn }: { q: LiveQuestion; turn: Team | null }) {
         <span className="shrink-0 neon-cyan">{q.category || q.roundTitle}</span>
         {turn && (
           <div className="min-w-0">
-            <TurnBanner team={turn} label="SVARER:" size={46} />
+            <TurnBanner team={turn} label={q.answer !== null ? 'VÆLGER NÆSTE:' : q.missed?.length ? 'NU MÅ:' : 'SVARER:'} size={46} />
           </div>
         )}
         <span className="flex shrink-0 items-center gap-6">

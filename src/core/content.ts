@@ -136,7 +136,34 @@ export function boardTurn(r: Round, live: LiveContent | null, teamIds: string[])
     if (live.kind === 'question' && live.opener !== undefined)
       turn = live.answer !== null ? nextTeam(teamIds, live.opener) : live.opener
   }
-  return turn !== null && teamIds.includes(turn) ? turn : (teamIds[0] ?? null)
+  return turn !== null && teamIds.includes(turn) ? turn : null
+}
+
+/** Hvorfor begynder holdet? Færrest point, færrest fordele eller lodtrækning. */
+export type StartReason = 'points' | 'perks' | 'draw'
+
+/**
+ * Holdet, der begynder på pladen: det med færrest point. Står det lige, er det holdet med færrest fordele, og ellers trækkes der lod.
+ * `drawn` er holdet, der allerede har vundet lodtrækningen, så den ikke skifter, hvis pladen vises igen.
+ */
+export function firstChooser(teams: { id: string; points: number; perks: number }[], drawn: string | null = null, random = Math.random): { teamId: string; why?: StartReason } | null {
+  const fewest = (list: typeof teams, by: 'points' | 'perks') => list.filter((t) => t[by] === Math.min(...list.map((x) => x[by])))
+  const behind = fewest(teams, 'points')
+  const bare = fewest(behind, 'perks')
+  if (bare.length === 0) return null
+  if (teams.length === 1) return { teamId: bare[0].id }
+  if (bare.length === 1) return { teamId: bare[0].id, why: behind.length === 1 ? 'points' : 'perks' }
+  const team = bare.find((t) => t.id === drawn) ?? bare[Math.floor(random() * bare.length)]
+  return { teamId: team.id, why: 'draw' }
+}
+
+/** Holdet på feltet svarede forkert, så chancen går videre til det næste hold, der ikke har prøvet. Har alle prøvet, er der ingen. */
+export function passOn(q: LiveQuestion, teamIds: string[]): Pick<LiveQuestion, 'missed' | 'turn'> {
+  if (!q.turn) return {}
+  const missed = [...new Set([...(q.missed ?? []), q.turn])]
+  const from = teamIds.indexOf(q.turn)
+  const order = [...teamIds.slice(from + 1), ...teamIds.slice(0, Math.max(0, from))]
+  return { missed, turn: order.find((id) => !missed.includes(id)) ?? null }
 }
 
 /** Brugte felter lige nu. Det, der er live, vinder, så flere host-enheder er enige. */
@@ -207,6 +234,8 @@ export type LiveQuestion = {
   /** Holdet, der svarer nu, og holdet, der valgte feltet. */
   turn?: string | null
   opener?: string | null
+  /** Hold, der har svaret forkert på feltet. */
+  missed?: string[]
   /** Opgave uden svar: `turn` er holdet, der er på (null = ingen endnu). */
   task?: boolean
   /** Holdet, der vandt opgaven og har fået sit spin på Lykkehjulet. */
@@ -230,6 +259,8 @@ export type LiveBoard = {
   used: string[]
   /** Holdet, der skal vælge et felt. */
   turn: string | null
+  /** Hvorfor holdet begynder. Vises, til det første felt er åbnet. */
+  why?: StartReason
 }
 
 export type LiveRoundIntro = {
@@ -335,7 +366,23 @@ export type LiveWheelIntro = {
   task: LiveQuestion
 }
 
-export type LiveContent = LiveWheelIntro | LiveQuestion | LiveRoundIntro | LiveGuess | LiveBoard | LiveTimer | LiveMap
+/** Et roligt øjeblik mellem to spørgsmål, så hosten kan tale svaret færdigt. */
+export type LiveBreak = {
+  kind: 'break'
+  roundId: string
+  roundTitle: string
+  /** Spørgsmålet, der kommer bagefter: id, nummer og hvor mange der er i alt. */
+  nextId: string
+  number: number
+  total: number
+  /** Det besvarede spørgsmål, så hosten stadig kan give point for det. */
+  after: LiveQuestion | null
+}
+
+/** Buzzerrunden holder en rolig pause mellem spørgsmålene. */
+export const hasBreaks = (r: Round) => introVideo(r) === 'aftraekker'
+
+export type LiveContent = LiveBreak | LiveWheelIntro | LiveQuestion | LiveRoundIntro | LiveGuess | LiveBoard | LiveTimer | LiveMap
 
 export function pointsFor(q: Question, r: Round): number {
   return q.points ?? r.defaultPoints
@@ -399,20 +446,32 @@ export const hasPhoneAnswer = (q: Question) => q.phoneAnswer && (!q.media || !!q
 /** Skriver holdene et bud på et tal, f.eks. "5 dage"? Så vinder det nærmeste hold, også når ingen rammer. */
 export const isClosest = (q: Question) => hasPhoneAnswer(q) && /^\d+([.,]\d+)*( [a-zæøå]+)?$/i.test(q.answer.trim())
 
-/** Hosten kan slå QR-koden fra for en runde, f.eks. når holdene svarer med rigtige skilte. */
-export const qrOn = (r: Round) => r.config.phoneQr !== false
+/** Er svaret ja eller nej? */
+const isYesNo = (q: Question) => /^(ja|nej)([^a-zæøå]|$)/i.test(q.answer.trim())
+
+/**
+ * Hosten kan slå QR-koden fra for en runde (config.phoneQr = false).
+ * Med 'bonus' er den kun fremme, når holdene skal skrive svaret; til ja og nej har de rigtige skilte.
+ */
+export const qrOn = (r: Round, q?: Question) => r.config.phoneQr !== false && !(r.config.phoneQr === 'bonus' && q && isYesNo(q))
+
+/** Den nye værdi til config.phoneQr, når hosten slår QR-koden til eller fra ved et spørgsmål. Ja/nej og skriftlige svar styres hver for sig. */
+export function qrSetting(r: Round, on: boolean, q?: Question): boolean | 'bonus' {
+  if (q && isYesNo(q)) return on || (r.config.phoneQr !== false && 'bonus')
+  return on && (q && r.config.phoneQr === false ? 'bonus' : true)
+}
 
 /** Hvordan svarer holdene på telefonen? Er svaret ja eller nej, får de to knapper. */
 export function phoneAnswerFor(q: Question, r: Round): PhoneAnswer | undefined {
-  if (!hasPhoneAnswer(q) || !qrOn(r)) return undefined
-  return /^(ja|nej)([^a-zæøå]|$)/i.test(q.answer.trim()) ? 'yesno' : 'text'
+  if (!hasPhoneAnswer(q) || !qrOn(r, q)) return undefined
+  return isYesNo(q) ? 'yesno' : 'text'
 }
 
 /** Bygger den offentlige version af et spørgsmål på et givent trin. Svaret med kun hvis answered. */
 export function publishQuestion(
   q: Question,
   r: Round,
-  opts: { number: number; total: number; step: number; answered: boolean; mediaPlaying?: boolean; mediaNonce?: number; used?: string[]; turn?: string | null; opener?: string | null },
+  opts: { number: number; total: number; step: number; answered: boolean; mediaPlaying?: boolean; mediaNonce?: number; used?: string[]; turn?: string | null; opener?: string | null; missed?: string[] },
 ): LiveQuestion {
   const step = Math.min(Math.max(0, opts.step), revealSteps(q))
   const snippets = snippetsOf(q)
@@ -443,11 +502,11 @@ export function publishQuestion(
     ...(phoneAnswerFor(q, r) && { phoneAnswer: phoneAnswerFor(q, r) }),
     ...(isClosest(q) && { closest: true as const }),
     ...(r.kind !== 'board' && isTask(q) && { task: true, turn: opts.turn ?? null }),
-    ...(r.kind === 'board' && { category: q.category, used: opts.used ?? [], turn: opts.turn ?? null, opener: opts.opener ?? null }),
+    ...(r.kind === 'board' && { category: q.category, used: opts.used ?? [], turn: opts.turn ?? null, opener: opts.opener ?? null, ...(opts.missed?.length && { missed: opts.missed }) }),
   }
 }
 
-export function publishBoard(r: Round, qs: Question[], used: string[], turn: string | null): LiveBoard {
+export function publishBoard(r: Round, qs: Question[], used: string[], turn: string | null, why?: StartReason): LiveBoard {
   return {
     kind: 'board',
     roundId: r.id,
@@ -455,6 +514,7 @@ export function publishBoard(r: Round, qs: Question[], used: string[], turn: str
     tiles: boardQuestions(qs).map((q) => ({ id: q.id, category: q.category })),
     used,
     turn,
+    ...(why && { why }),
   }
 }
 
