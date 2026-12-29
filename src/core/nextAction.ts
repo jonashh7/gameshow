@@ -1,4 +1,5 @@
 import { boardQuestions, introVideo, isReadAloud, isTask, nextTeam, revealSteps, snippetsOf, timerLeft, turnsPerTeam, usedTiles, type Content, type LiveContent, type LiveQuestion, type LiveTimer, type MapStop, type Question, type Round } from './content'
+import { CHAMPAGNE_SECONDS } from './champagne'
 import { route } from './map'
 import { INTRO_SECONDS, introSeconds, NEWS_AT, PRIZE_INTRO_SECONDS, WHEEL_INTRO_SECONDS } from './music'
 import type { LiveState, Snapshot, Team } from './types'
@@ -18,7 +19,7 @@ export const travelMs = (art?: MapStop['art']) => (art === 'chance' ? WHEEL_INTR
 export const MIN_SPIN_MS = 1000
 
 export type NextRun =
-  | { do: 'live' | 'intro' | 'map' | 'resume' | 'content' | 'answer' | 'closeWheel' | 'pick-tile' | 'scoreboard' | 'prize-wheel' }
+  | { do: 'live' | 'intro' | 'map' | 'resume' | 'content' | 'answer' | 'closeWheel' | 'pick-tile' | 'scoreboard' | 'corks' | 'prize-wheel' }
   /** Rejs til et felt på spillepladen, eller åbn det, holdene allerede står på. */
   | { do: 'goto' | 'open'; stop: number }
   | { do: 'winner'; stop: number }
@@ -111,6 +112,8 @@ function afterRound(input: NextInput, roundId: string): NextAction {
 
 /** Pointtavlen vises tit mellem to spørgsmål. Er der noget i gang, skal det først frem igen. */
 function onScoreboard(input: NextInput): NextAction {
+  const { scene, corksAt } = input.snapshot.live
+  if (scene === 'scoreboard' && corksAt !== null && input.now < corksAt + CHAMPAGNE_SECONDS * 1000) return { label: 'Spring champagnen over', hint: 'Stillingen kommer af sig selv', color: 'slate', run: { do: 'scoreboard' } }
   const c = input.snapshot.live.content
   const busy = c?.kind === 'board' || c?.kind === 'timer' || c?.kind === 'guess' || (c?.kind === 'question' && c.answer === null)
   if (!busy) return onContent(input)
@@ -264,7 +267,7 @@ function onTimer(input: NextInput, t: LiveTimer): NextAction {
   }
   const after = { ...afterRound(input, t.roundId), hint: 'Husk at give point' }
   // Midtvejs i showet: efter uret vises stillingen én gang, før næste runde.
-  if (input.snapshot.live.scene !== 'scoreboard' && after.run?.do === 'goto') return { ...after, label: 'Vis stillingen', color: 'yellow', run: { do: 'scoreboard' } }
+  if (input.snapshot.live.scene !== 'scoreboard' && after.run?.do === 'goto') return { ...after, label: 'Vis stillingen', hint: 'Giv point først, så rystes flaskerne', color: 'yellow', run: { do: 'corks' } }
   return after
 }
 

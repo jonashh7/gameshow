@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { publishBoard, publishQuestion, questionSchema, roundSchema, type LiveTimer, type Round } from './content'
+import { CHAMPAGNE_SECONDS } from './champagne'
 import { publishMap } from './map'
 import { NEWS, NEWS_AT, PRIZE_INTRO_SECONDS } from './music'
 import { nextAction, TRAVEL_MS, travelMs } from './nextAction'
@@ -117,7 +118,10 @@ describe('Næste-knappen', () => {
   })
   it('viser stillingen én gang efter uret og går så til næste runde', () => {
     const done: LiveTimer = { kind: 'timer', roundId: 'ur', roundTitle: '', subtitle: '', totalMs: 30_000, remainingMs: 30_000, endsAt: 90_000, turn: 4, teamId: 'Blå' }
-    expect(next({ content: done })).toMatchObject({ label: 'Vis stillingen', run: { do: 'scoreboard' } })
+    expect(next({ content: done })).toMatchObject({ label: 'Vis stillingen', run: { do: 'corks' } })
+    // Champagnen kan springes over og er væk, når den er færdig.
+    expect(next({ content: done, scene: 'scoreboard', corksAt: 99_000 })).toMatchObject({ label: 'Spring champagnen over', run: { do: 'scoreboard' } })
+    expect(next({ content: done, scene: 'scoreboard', corksAt: 100_000 - CHAMPAGNE_SECONDS * 1000 }).label).toBe('Næste runde: musik')
     expect(next({ content: done, scene: 'scoreboard' })).toMatchObject({ label: 'Næste runde: musik', run: { do: 'goto', stop: 4 } })
     // Midt i runden fører knappen stadig tilbage til uret.
     expect(next({ content: { ...done, turn: 1, teamId: 'Rød' }, scene: 'scoreboard' }).run).toEqual({ do: 'content' })

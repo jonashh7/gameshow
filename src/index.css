@@ -51,6 +51,16 @@ html:has([data-host]) {
     0 0 42px #00f0ff;
 }
 
+/* Skriften fra showets intro: hvid med farvet kant og skær. Farven gives som --c. */
+.intro-neon {
+  color: #fff;
+  -webkit-text-stroke: 0.07em var(--c);
+  paint-order: stroke fill;
+  text-shadow:
+    0 0 0.12em var(--c),
+    0 0 0.4em var(--c);
+}
+
 /* Synthwave-baggrund: solnedgang + perspektivgitter */
 .synth-bg {
   position: absolute;
