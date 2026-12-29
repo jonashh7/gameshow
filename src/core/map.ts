@@ -1,4 +1,4 @@
-import { guessHint, introVideo, type LiveMap, type MapStop, type Round } from './content'
+import { guessHint, introVideo, isTiebreak, type LiveMap, type MapStop, type Round } from './content'
 import { WHEEL_NAME } from './wheel'
 
 /** Et stop på vejen: feltet på spillepladen, og runden det hører til (hjulet og vinderen har ingen). */
@@ -6,11 +6,12 @@ export type Stop = MapStop & { round?: Round }
 
 /**
  * Vejen gennem runderne frem til vinderen. Lykkehjulet ligger efter kategoripladen.
+ * Omkampen er ikke med, for den spilles kun, hvis det står lige.
  * Hemmelige runder (med gættelyn eller finalevideo) får hverken navn eller grafik med ud til skærmen.
  */
 export function route(rounds: Round[]): Stop[] {
   const stops: Stop[] = []
-  for (const r of rounds.filter((r) => r.enabled).sort((a, b) => a.sort - b.sort)) {
+  for (const r of rounds.filter((r) => r.enabled && !isTiebreak(r)).sort((a, b) => a.sort - b.sort)) {
     if (guessHint(r) || introVideo(r) === 'finale') stops.push({ art: 'secret', title: '???', round: r })
     else stops.push({ art: artOf(r), title: r.title, round: r })
     if (r.kind === 'board') stops.push({ art: 'chance', title: `${WHEEL_NAME.chance}et` })

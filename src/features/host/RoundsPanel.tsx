@@ -1,7 +1,7 @@
 import { Check, ChevronLeft, ChevronRight, Clapperboard, Eye, EyeOff, FerrisWheel, LayoutGrid, Lightbulb, Newspaper, Play, RotateCcw, Send, Timer } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link } from 'react-router'
-import { boardQuestions, guessHint, hasNews, introVideo, isTask, roundTimerMs, usedTiles, type Question, type Round } from '../../core/content'
+import { boardQuestions, guessHint, hasNews, introVideo, isTask, isTiebreak, roundTimerMs, usedTiles, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { route } from '../../core/map'
 import { useShow } from '../../core/store'
@@ -20,7 +20,7 @@ export function RoundsPanel({ showId }: { showId: string }) {
   const live = useShow((s) => s.snapshot.live)
   const { roundId, questionId, select } = usePrepared()
 
-  const rounds = roundsSorted(content).filter((r) => r.enabled)
+  const rounds = roundsSorted(content).filter((r) => r.enabled && !isTiebreak(r))
   const stops = route(rounds)
   const wheelStop = stops.findIndex((s) => s.art === 'chance')
   const onWheel = roundId === WHEEL_TAB && wheelStop >= 0

@@ -2,7 +2,7 @@ import { Check, Pause, Play, QrCode, RotateCcw, Trophy, Wine, X } from 'lucide-r
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import {
-  boardQuestions, boardTurn, configUsed, guessHint, hasNews, hasPhoneAnswer, isClosest, isReadAloud, nextTeam, introPenalty, qrOn, needsBoth, snippetLabel, snippetsOf, snippetWorth, turnsPerTeam, usedTiles, type LiveTimer, type Question, type Round,
+  boardQuestions, boardTurn, configUsed, guessHint, hasNews, hasPhoneAnswer, isClosest, isReadAloud, isTiebreak, nextTeam, introPenalty, qrOn, needsBoth, snippetLabel, snippetsOf, snippetWorth, turnsPerTeam, usedTiles, type LiveTimer, type Question, type Round,
 } from '../../core/content'
 import { NEWS } from '../../core/music'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
@@ -91,7 +91,7 @@ function Now({ round }: { round?: Round }) {
   if (live.scene === 'waiting') return <Stage title="Venteskærmen er fremme" />
   if (live.scene === 'scoreboard') return <Stage title="Stillingen er fremme"><Text>Fortæl, hvem der fører. Mangler et hold point, kan du give dem nu.</Text><CorksButton /></Stage>
 
-  const title = round ? `${roundNumber(round.id)}. ${round.title}` : ''
+  const title = round ? (isTiebreak(round) ? round.title : `${roundNumber(round.id)}. ${round.title}`) : ''
   switch (round && c?.kind) {
     case 'guess':
       return (
@@ -177,7 +177,7 @@ function LiveQuestion({ title }: { title: string }) {
   const answered = lq.answer !== null
   const playable = q.media !== null && q.media.kind !== 'image'
   return (
-    <Stage title={title} note={isBoard ? lq.category || 'Felt' : lq.task ? 'Opgave' : `Spørgsmål ${lq.number} af ${lq.total}`}>
+    <Stage title={title} note={isBoard ? lq.category || 'Felt' : lq.task ? 'Opgave' : lq.tiebreak ? 'Ekstra spørgsmål ved uafgjort' : `Spørgsmål ${lq.number} af ${lq.total}`}>
       {isReadAloud(r) && !answered && <p className="-mb-1 text-sm font-bold text-cyan-200">📣 Læs op. Teksten står ikke på skærmen.</p>}
       <QuestionDetails round={r} q={q} step={lq.step} points={lq.points} note={false} />
       {playable && <MediaButtons q={q} playing={lq.mediaPlaying} played={lq.mediaPlaying || lq.mediaNonce > 0} snippet={lq.snippet} answered={answered} noWrong={!!lq.penalty} />}

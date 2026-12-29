@@ -215,6 +215,8 @@ export type LiveQuestion = {
   phoneAnswer?: PhoneAnswer
   /** Svaret er et tal, som holdene skriver et bud på. Det nærmeste hold vinder. */
   closest?: true
+  /** Omkampen, når holdene står lige efter sidste runde. */
+  tiebreak?: true
   /** Tæller op, hver gang hosten trykker "Forkert", så skærmen viser det røde kryds. */
   wrong?: number
 }
@@ -366,6 +368,9 @@ export function penaltyRange(r: Round, qs: Question[]): string {
 /** Prisen, der vises i rundens intro. Bryder breaking news ind, venter den til regelskærmen, så den ikke forstyrrer nyheden. */
 export const introPenalty = (r: Round, qs: Question[], rules = false) => (hasNews(r) && !rules ? '' : penaltyRange(r, qs))
 
+/** Omkampen er ikke en del af ruten. Næste-knappen viser den kun, hvis holdene står lige, når vinderen skal kåres. */
+export const isTiebreak = (r: Round) => r.config.tiebreak === true
+
 /** Læser hosten selv rundens spørgsmål op, så teksten ikke må stå på skærmen? */
 export const isReadAloud = (r: Round) => r.config.readAloud === true
 
@@ -392,7 +397,7 @@ export type PhoneAnswer = 'yesno' | 'text'
 export const hasPhoneAnswer = (q: Question) => q.phoneAnswer && !q.media
 
 /** Skriver holdene et bud på et tal, f.eks. "5 dage"? Så vinder det nærmeste hold, også når ingen rammer. */
-export const isClosest = (q: Question) => hasPhoneAnswer(q) && /^\d+([.,]\d+)?( [a-zæøå]+)?$/i.test(q.answer.trim())
+export const isClosest = (q: Question) => hasPhoneAnswer(q) && /^\d+([.,]\d+)*( [a-zæøå]+)?$/i.test(q.answer.trim())
 
 /** Hosten kan slå QR-koden fra for en runde, f.eks. når holdene svarer med rigtige skilte. */
 export const qrOn = (r: Round) => r.config.phoneQr !== false
@@ -430,6 +435,7 @@ export function publishQuestion(
     answer: opts.answered ? q.answer : null,
     points,
     ...(penalty > 0 && { penalty }),
+    ...(isTiebreak(r) && { tiebreak: true as const }),
     ...(isReadAloud(r) && { readAloud: true as const }),
     ...(maxPointsFor(q, r) && { maxPoints: maxPointsFor(q, r) }),
     step,

@@ -1,4 +1,4 @@
-import { boardTurn, isTask, roundTimerMs, timerLeft, configUsed, introVideo, guessHint, hasNews, publishGuess, nextTeam, introPenalty, publishBoard, publishQuestion, snippetsOf, usedTiles, type LiveContent, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
+import { boardTurn, isTask, roundTimerMs, timerLeft, configUsed, introVideo, guessHint, hasNews, isTiebreak, publishGuess, nextTeam, introPenalty, publishBoard, publishQuestion, snippetsOf, usedTiles, type LiveContent, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { publishMap, route } from '../../core/map'
 import { NEWS_AT, PRIZE_INTRO_SECONDS, WINNER_SECONDS } from '../../core/music'
@@ -17,7 +17,7 @@ import { bindPowerups, isTurning, openWheel } from './wheelActions'
 const dispatch = (...a: Parameters<ReturnType<typeof useShow.getState>['dispatch']>) => useShow.getState().dispatch(...a)
 
 export function roundNumber(roundId: string): number {
-  const enabled = roundsSorted(useContent.getState().content).filter((r) => r.enabled)
+  const enabled = roundsSorted(useContent.getState().content).filter((r) => r.enabled && !isTiebreak(r))
   return enabled.findIndex((r) => r.id === roundId) + 1
 }
 

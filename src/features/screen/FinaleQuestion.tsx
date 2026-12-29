@@ -41,9 +41,9 @@ export function FinaleQuestion({ q }: { q: LiveQuestion }) {
 
       {!answered && (
         <div className="absolute inset-0 flex flex-col items-center font-retro font-black">
-          <div className={`mt-[40px] text-[76px] leading-none ${last ? 'neon-pink' : 'neon-cyan'}`}>{last ? 'SIDSTE SPØRGSMÅL' : `SPØRGSMÅL ${q.number} AF ${q.total}`}</div>
+          <div className={`mt-[40px] text-[76px] leading-none ${last ? 'neon-pink' : 'neon-cyan'}`}>{q.tiebreak ? 'UAFGJORT: OMKAMP' : last ? 'SIDSTE SPØRGSMÅL' : `SPØRGSMÅL ${q.number} AF ${q.total}`}</div>
           <div className="mt-[34px]">
-            <Road number={q.number} total={q.total} />
+            {q.tiebreak ? <div className="flex h-[122px] items-center text-[54px] text-white">DET NÆRMESTE HOLD VINDER SHOWET</div> : <Road number={q.number} total={q.total} />}
           </div>
           <div className="mt-[56px] flex items-center gap-[70px]">
             {q.phoneAnswer && <PhoneQr kind={q.phoneAnswer} />}
@@ -72,13 +72,13 @@ export function FinaleQuestion({ q }: { q: LiveQuestion }) {
         )}
       </AnimatePresence>
 
-      <AnimatePresence>{!calm && !answered && <Transition number={q.number} level={levelOf(q.number, q.total)} last={last} />}</AnimatePresence>
+      <AnimatePresence>{!calm && !answered && <Transition number={q.number} level={levelOf(q.number, q.total)} last={last} tiebreak={q.tiebreak} />}</AnimatePresence>
     </motion.div>
   )
 }
 
 /** Lys, lyn og ild over hele skærmen, og så lander nummeret med et brag. */
-function Transition({ number, level, last }: { number: number; level: number; last: boolean }) {
+function Transition({ number, level, last, tiebreak }: { number: number; level: number; last: boolean; tiebreak?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const g = canvas.current?.getContext('2d')
@@ -103,10 +103,10 @@ function Transition({ number, level, last }: { number: number; level: number; la
       {last ? (
         <div className="absolute inset-0 flex flex-col items-center justify-center pb-[80px]">
           <motion.div className="text-[270px] leading-[1.1]" style={glow} initial={{ x: -2200 }} animate={{ x: 0 }} transition={slam}>
-            SIDSTE
+            {tiebreak ? 'OMKAMP' : 'SIDSTE'}
           </motion.div>
-          <motion.div className="text-[200px] leading-[1.1]" style={glow} initial={{ x: 2200 }} animate={{ x: 0 }} transition={slam}>
-            SPØRGSMÅL
+          <motion.div className={`${tiebreak ? 'text-[140px]' : 'text-[200px]'} leading-[1.1]`} style={glow} initial={{ x: 2200 }} animate={{ x: 0 }} transition={slam}>
+            {tiebreak ? 'DET STÅR LIGE' : 'SPØRGSMÅL'}
           </motion.div>
         </div>
       ) : (
