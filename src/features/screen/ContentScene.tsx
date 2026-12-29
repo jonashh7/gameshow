@@ -1,13 +1,13 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { QRCodeSVG } from 'qrcode.react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { gain, type LiveBoard, type LiveContent, type LiveGuess, type LiveQuestion, type LiveRoundIntro, type PhoneAnswer } from '../../core/content'
+import { gain, type LiveBoard, type LiveContent, type LiveGuess, type LiveQuestion, type LiveRoundIntro } from '../../core/content'
 import { loadSealed, unseal } from '../../core/sealedVideo'
 import { isJingleIntro } from '../../core/music'
 import { useShow } from '../../core/store'
 import type { Team } from '../../core/types'
 import { startFinaleLoop } from './finaleLoop'
 import { FinaleQuestion } from './FinaleQuestion'
+import { PhoneQr } from './PhoneQr'
 import { PenaltyBanner, Stakes } from './Stakes'
 import { MediaView, SnippetLadder } from './MediaView'
 import { JingleIntroView } from './JingleIntroView'
@@ -52,22 +52,6 @@ export function ContentScene({ content, teams }: { content: LiveContent | null; 
         {content?.kind === 'question' && <AboveScoreBar key={`q-${content.questionId}`}>{content.task ? <TaskView q={content} teams={teams} /> : content.readAloud && !content.media ? <FinaleQuestion q={content} /> : <QuestionView q={content} turn={turn} />}</AboveScoreBar>}
       </AnimatePresence>
       {content?.kind === 'round-intro' && content.penalty && <PenaltyBanner key={content.startedAt} intro={content} cost={content.penalty} />}
-    </div>
-  )
-}
-
-/** QR-koden til svarskiltet på telefonen. */
-function PhoneQr({ kind }: { kind: PhoneAnswer }) {
-  return (
-    <div className="flex items-center gap-12 text-left">
-      <div className="rounded-[28px] bg-white p-7 shadow-[0_0_70px_#00f0ffaa]">
-        <QRCodeSVG value={`${window.location.origin}${import.meta.env.BASE_URL}svar`} size={360} level="M" />
-      </div>
-      <p className="font-retro text-[48px] leading-tight font-black neon-cyan">
-        {kind === 'yesno' ? 'Scan, svar JA eller NEJ,' : 'Scan, skriv jeres svar,'}
-        <br />
-        og hold mobilen op
-      </p>
     </div>
   )
 }

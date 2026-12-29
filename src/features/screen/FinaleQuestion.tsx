@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { gain, type LiveQuestion } from '../../core/content'
 import { drawChaos, H, LEVELS, W } from './finaleChaos'
+import { PhoneQr } from './PhoneQr'
 import { BAR_H } from './ScoreBar'
 import { playFx } from './sound'
 import { STAGE_H } from './Stage'
@@ -44,8 +45,9 @@ export function FinaleQuestion({ q }: { q: LiveQuestion }) {
           <div className="mt-[34px]">
             <Road number={q.number} total={q.total} />
           </div>
-          <div className="mt-[56px] flex gap-[70px]">
-            <Big label="RIGTIGT" value={`+${gain(q)}`} color="#39ff88" />
+          <div className="mt-[56px] flex items-center gap-[70px]">
+            {q.phoneAnswer && <PhoneQr kind={q.phoneAnswer} />}
+            <Big label={q.closest ? 'TÆTTEST PÅ' : 'RIGTIGT'} value={`+${gain(q)}`} color="#39ff88" />
             {q.penalty ? <Big label="FORKERT" value={`−${q.penalty}`} color="#ff4d6d" /> : null}
           </div>
         </div>
