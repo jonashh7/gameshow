@@ -2,10 +2,6 @@ import { at, back, clamp, CYAN, easeOut, type G, H, hit, mix, PINK, PURPLE, puls
 
 /** Rundernes fælles scene i stil med åbningen af showet: nattehimmel, neongitter og rundens navn i lys. */
 
-/** Jinglerne er bygget ens: to takter optakt, navnet på det store slag og to takter mere til slutslaget. */
-export const BEAT = 60 / 143.5
-export const NAME = 8 * BEAT
-export const END = 16 * BEAT
 /** Hvor i musikken scenen følger med (sekunder). */
 export interface Timing {
   beat: number
@@ -20,14 +16,13 @@ export interface Timing {
   /** De sidste slag. */
   ends: number[]
 }
-const JINGLE: Timing = { beat: BEAT, from: 0, name: NAME, lines: [NAME, NAME + BEAT], drop: NAME, ends: [END] }
 
 /** Så højt oppe står rundens figur, når navnet er fremme. */
 const ICON = { x: W / 2, y: 300, scale: 0.62 }
 
 const HORIZON = 620
 
-export function scene(g: G, t: number, title: string, accent: string, figure: () => void, time = JINGLE) {
+export function scene(g: G, t: number, title: string, accent: string, figure: () => void, time: Timing) {
   const beat = pulse(t - time.from, time.beat)
   const end = Math.max(...time.ends.map((at) => hit(t, at, 0.4)))
   g.save()
@@ -131,7 +126,7 @@ export function sparks(g: G, s: number) {
 const made = new Map<string, HTMLCanvasElement>()
 
 /** Navnet som neonskilt. Gløden er dyr at tegne, så hver linje tegnes én gang og genbruges. */
-function sign(text: string, size: number, color: string) {
+export function sign(text: string, size: number, color: string) {
   const key = `${text}|${size}|${color}|${document.fonts.check(RETRO(100))}`
   const ready = made.get(key)
   if (ready) return ready
@@ -157,7 +152,7 @@ function sign(text: string, size: number, color: string) {
   return c
 }
 
-function widthOf(g: G, text: string) {
+export function widthOf(g: G, text: string) {
   g.font = RETRO(100)
   return g.measureText(text).width / 100
 }
