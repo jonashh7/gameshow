@@ -1,5 +1,6 @@
-import { at, back, CYAN, easeIn, type G, hit, mix, neon, PINK, PURPLE, ramp, sprite, TAU, YELLOW } from './draw'
+import { at, back, CYAN, easeIn, type G, hit, mix, PINK, PURPLE, ramp, sprite, TAU, YELLOW } from './draw'
 import { scene, type Timing } from './stage'
+import { INK, shape } from './toon'
 
 const ORANGE = '#ff8a3d'
 
@@ -29,26 +30,32 @@ const BUBBLES = [
   { x: 620, y: 240, color: CYAN },
 ]
 
-/** En taleboble uden ord: to neonstreger. Halen peger ind mod uret. */
+/** En taleboble, hvor ordene er streger. Halen peger ind mod uret. */
 function paintBubble(g: G, side: number, color: string) {
   g.scale(side, 1)
-  const shape = () => {
-    g.roundRect(-120, -78, 240, 132, 40)
-    g.moveTo(52, 54)
-    g.lineTo(108, 104)
-    g.lineTo(96, 40)
-  }
-  g.fillStyle = '#12051f'
+  shape(g, color, () => {
+    g.moveTo(-84, -80)
+    g.lineTo(84, -80)
+    g.quadraticCurveTo(126, -80, 126, -38)
+    g.lineTo(126, 14)
+    g.quadraticCurveTo(126, 52, 96, 55)
+    g.lineTo(116, 108)
+    g.lineTo(40, 56)
+    g.lineTo(-84, 56)
+    g.quadraticCurveTo(-126, 56, -126, 14)
+    g.lineTo(-126, -38)
+    g.quadraticCurveTo(-126, -80, -84, -80)
+  }, 13)
+  g.scale(side, 1) // linjerne læses altid fra venstre
+  g.strokeStyle = INK
+  g.lineCap = 'round'
+  g.lineWidth = 17
   g.beginPath()
-  shape()
-  g.fill()
-  neon(g, color, 11, 1, shape)
-  neon(g, color, 9, 1, () => {
-    g.moveTo(-70, -32)
-    g.lineTo(70, -32)
-    g.moveTo(-70 * side, 8)
-    g.lineTo(20 * side, 8)
-  })
+  for (const [x1, x2, y] of [[-74, -22, -34], [16, 74, -34], [-74, 20, 10]]) {
+    g.moveTo(x1, y)
+    g.lineTo(x2, y)
+  }
+  g.stroke()
 }
 
 /** Kort sagt: ordene i sangen popper op som talebobler, stopuret sluger dem igen, og når tiden er gået, bliver navnet råbt. */
@@ -72,7 +79,7 @@ export function drawKortSagt(g: G, t: number, title: string) {
   )
 }
 
-/** Neonstopuret: viseren tikker én omgang, mens sangen bygger op, og går bagefter roligt videre. */
+/** Stopuret: viseren tikker én omgang, mens sangen bygger op, og går bagefter roligt videre. */
 function watch(g: G, t: number) {
   // Viseren hopper et halvt slag ad gangen.
   const steps = Math.max(0, t - START) / (BEAT / 2)
@@ -80,36 +87,61 @@ function watch(g: G, t: number) {
   const lap = t < KORT ? Math.min(1, jump / TICKS) : Math.max(0, jump - TICKS) / 32
   const shiver = t < KORT ? Math.sin(t * 70) * 0.05 * ramp(t, NOW[5], KORT - NOW[5]) : 0
   at(g, 0, 30, 1, shiver, () => {
-    g.fillStyle = '#0b0420cc'
-    g.beginPath()
-    g.arc(0, 0, 320, 0, TAU)
-    g.fill()
+    // Knappen bliver trykket ned, når uret går i gang, og når tiden er gået
+    const press = 20 * Math.max(hit(t, START, 0.25), hit(t, KORT, 0.3))
+    at(g, 0, press - 378, 1, 0, () => sprite(g, 'urknap', [180, 160], 1.2, paintButton))
+    sprite(g, 'stopur', 860, 1.2, paintWatch)
     // Tiden, der er gået
     const from = -Math.PI / 2
-    g.fillStyle = `${ORANGE}55`
+    g.fillStyle = PINK
     g.beginPath()
     g.moveTo(0, 0)
-    g.arc(0, 0, 290, from, from + (t < KORT ? lap : 1) * TAU)
+    g.arc(0, 0, 252, from, from + (t < KORT ? lap : 1) * TAU)
     g.fill()
-    neon(g, ORANGE, 20, 1, () => g.arc(0, 0, 320, 0, TAU))
-    neon(g, ORANGE, 18, 1, () => {
-      g.roundRect(-52, -424, 104, 52, 14)
-      g.moveTo(0, -370)
-      g.lineTo(0, -330)
-      g.moveTo(246, -300)
-      g.lineTo(290, -256)
-    })
-    for (let i = 0; i < 12; i++) at(g, 0, 0, 1, (i / 12) * TAU, () => neon(g, YELLOW, i % 3 ? 7 : 12, t < KORT && i / 12 > lap ? 0.15 : 1, () => {
-      g.moveTo(0, -272)
-      g.lineTo(0, i % 3 ? -248 : -230)
-    }))
-    at(g, 0, 0, 1, lap * TAU, () => neon(g, '#ffffff', 15, 1, () => {
-      g.moveTo(0, 46)
-      g.lineTo(0, -205)
-    }))
-    g.fillStyle = '#fff'
+    sprite(g, 'urskive', 540, 1.2, paintTicks)
+    at(g, 0, 0, 1, lap * TAU, () =>
+      shape(g, '#ffffff', () => {
+        g.moveTo(-15, 56)
+        g.lineTo(15, 56)
+        g.lineTo(6, -206)
+        g.lineTo(-6, -206)
+      }, 11),
+    )
+    shape(g, YELLOW, () => g.arc(0, 0, 25, 0, TAU), 11)
+  })
+}
+
+function paintButton(g: G) {
+  shape(g, '#ffffff', () => g.rect(-24, -20, 48, 90), 13)
+  shape(g, PINK, () => g.roundRect(-64, -62, 128, 58, 18), 13)
+}
+
+/** Urkassen uden viser: gul kant og lys skive. */
+function paintWatch(g: G) {
+  at(g, 0, 0, 1, 0.74, () => {
+    shape(g, '#ffffff', () => g.rect(-20, -372, 40, 60), 13)
+    shape(g, CYAN, () => g.roundRect(-42, -404, 84, 46, 14), 13)
+  })
+  shape(g, ORANGE, () => g.arc(0, 0, 326, 0, TAU), 15)
+  shape(g, YELLOW, () => g.arc(0, 0, 300, 0, TAU), 1)
+  shape(g, '#fff3df', () => g.arc(0, 0, 258, 0, TAU), 15)
+  // Lyset på kanten
+  g.strokeStyle = '#ffffffcc'
+  g.lineWidth = 14
+  g.lineCap = 'round'
+  g.beginPath()
+  g.arc(0, 0, 286, -2.6, -1.9)
+  g.stroke()
+}
+
+function paintTicks(g: G) {
+  g.strokeStyle = INK
+  g.lineCap = 'round'
+  for (let i = 0; i < 12; i++) at(g, 0, 0, 1, (i / 12) * TAU, () => {
+    g.lineWidth = i % 3 ? 10 : 18
     g.beginPath()
-    g.arc(0, 0, 22, 0, TAU)
-    g.fill()
+    g.moveTo(0, -230)
+    g.lineTo(0, i % 3 ? -212 : -192)
+    g.stroke()
   })
 }

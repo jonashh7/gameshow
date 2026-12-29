@@ -1,6 +1,7 @@
 import { at, back, clamp, CYAN, easeIn, easeInOut, easeOut, type G, H, hit, mix, neon, PINK, pulse, ramp, RETRO, rnd, sprite, TAU, W, YELLOW } from './draw'
 import { HORIZON, paintSky, paintSun, palm } from './miami'
 import { ring, sign, sparks, widthOf } from './stage'
+import { INK, limb, shape, star } from './toon'
 
 /** Tiderne i Jonas' sang (sekunder), målt i lydfilen. Skiftes sangen ud, skal de måles igen. */
 const BEAT = 0.4265
@@ -24,7 +25,6 @@ const WORDS = [10.02, 10.62, 11.27, 11.7]
 const SHOT = 11.95
 const KICKS = [FIRST, 2.58, 3.22, 5.13, 6.84, 7.69]
 
-const INK = '#1a0630'
 const GROUND = 965
 
 interface Look {
@@ -121,32 +121,6 @@ function cowboy(g: G, x: number, side: 1 | -1, look: Look, t: number, up: number
     const glint = hit(t, side > 0 ? CLOSE[0] + 0.16 : CLOSE[1] + 0.16 + 1.3, 0.45)
     if (glint > 0.03) star(g, 58, -484, 80 * glint, '#ffffff')
   })
-}
-
-/** Streg med sort kant, som i en tegneserie. */
-function limb(g: G, color: string, width: number, points: number[], edge = 9) {
-  g.lineCap = g.lineJoin = 'round'
-  for (const [c, w] of [[INK, width + edge * 2], [color, width]] as const) {
-    g.strokeStyle = c
-    g.lineWidth = w
-    g.beginPath()
-    g.moveTo(points[0], points[1])
-    if (points.length === 6) g.quadraticCurveTo(points[2], points[3], points[4], points[5])
-    else for (let i = 2; i < points.length; i += 2) g.lineTo(points[i], points[i + 1])
-    g.stroke()
-  }
-}
-
-function shape(g: G, color: string, path: () => void, edge = 9) {
-  g.beginPath()
-  path()
-  g.closePath()
-  g.fillStyle = color
-  g.fill()
-  g.strokeStyle = INK
-  g.lineWidth = edge
-  g.lineJoin = 'round'
-  g.stroke()
 }
 
 /** Cowboy med blazer og brede skuldre. Fødderne står i 0,0, og ansigtet vender mod højre. */
@@ -308,17 +282,6 @@ function paintHat(g: G, l: Look) {
     g.quadraticCurveTo(110, 12, 0, 12)
     g.quadraticCurveTo(-110, 12, -150, -62)
   })
-}
-
-function star(g: G, x: number, y: number, r: number, color: string) {
-  g.fillStyle = color
-  g.beginPath()
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * TAU
-    const d = i % 2 ? r * 0.18 : i % 4 ? r * 0.5 : r
-    g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d)
-  }
-  g.fill()
 }
 
 /** Knappen på en gammel tønde. */
