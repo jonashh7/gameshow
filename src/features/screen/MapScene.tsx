@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import type { LiveMap, MapStop } from '../../core/content'
+import { withBuzzer } from '../../core/map'
 import type { Team } from '../../core/types'
 import { Burst } from './Burst'
 import { Cassette } from './Cassette'
@@ -124,7 +125,7 @@ const newTrip = ({ at, startedAt }: LiveMap, origin?: number) => ({
  * Med `from` og `startedAt` rykker de ét felt frem, og feltet bliver valgt med lys, lyd og konfetti.
  */
 export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
-  const { stops } = map
+  const stops = withBuzzer(map.stops)
   const n = stops.length
   const [loop, setLoop] = useState(0)
   const looping = map.at === undefined

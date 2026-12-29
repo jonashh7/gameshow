@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOARD_SIZE, boardTurn, DEFAULT_SNIPPETS, gain, givesFor, guessHint, introPenalty, introVideo, publishGuess, nextTeam, penaltyFor, penaltyRange, publishBoard, publishQuestion, revealSteps, roundTimerMs, timerLeft, usedTiles, type LiveTimer, type Question, type Round } from './content'
+import { BOARD_SIZE, boardTurn, firstChooser, passOn, qrSetting, DEFAULT_SNIPPETS, gain, givesFor, guessHint, introPenalty, introVideo, publishGuess, nextTeam, penaltyFor, penaltyRange, publishBoard, publishQuestion, revealSteps, roundTimerMs, timerLeft, usedTiles, type LiveTimer, type Question, type Round } from './content'
 
 const round: Round = {
   id: 'r',
@@ -59,6 +59,15 @@ describe('publishQuestion', () => {
     expect(publishQuestion(written, round, at).phoneAnswer).toBe('text')
     for (const answer of ['JA', 'nej', 'Nej, det var i 2025']) expect(publishQuestion({ ...written, answer }, round, at).phoneAnswer).toBe('yesno')
     for (const answer of ['Jakob', 'Nejsum']) expect(publishQuestion({ ...written, answer }, round, at).phoneAnswer).toBe('text')
+    // 'bonus': kun QR-kode, når der skal skrives, og ja/nej kan stadig slås til
+    const yesNo = { ...written, answer: 'JA' }
+    const bonus = { ...round, config: { phoneQr: 'bonus' } }
+    expect(publishQuestion(written, bonus, at)).toHaveProperty('phoneAnswer', 'text')
+    expect(publishQuestion(yesNo, bonus, at)).not.toHaveProperty('phoneAnswer')
+    expect(qrSetting(bonus, true, yesNo)).toBe(true)
+    expect(qrSetting({ ...round, config: { phoneQr: true } }, false, yesNo)).toBe('bonus')
+    expect(qrSetting(bonus, false, written)).toBe(false)
+    expect(qrSetting({ ...round, config: { phoneQr: false } }, true, written)).toBe('bonus')
     expect(publishQuestion(written, { ...round, config: { phoneQr: false } }, at)).not.toHaveProperty('phoneAnswer')
     expect(publishQuestion({ ...q, phoneAnswer: true }, round, at)).not.toHaveProperty('phoneAnswer')
     expect(publishQuestion(q, round, at)).not.toHaveProperty('phoneAnswer')
@@ -143,14 +152,33 @@ describe('kategoriplade', () => {
   it('passes the turn on after a revealed answer, counted from the team that picked', () => {
     const ids = ['a', 'b', 'c']
     const ask = (answered: boolean, turn: string) => publishQuestion(q, board, { number: 1, total: 1, step: 0, answered, turn, opener: 'a' })
-    expect(boardTurn(board, null, ids)).toBe('a')
+    expect(boardTurn(board, null, ids)).toBeNull() // ingen er begyndt endnu
     expect(boardTurn(board, ask(false, 'a'), ids)).toBe('a')
     expect(boardTurn(board, ask(true, 'a'), ids)).toBe('b')
     expect(boardTurn(board, ask(true, 'b'), ids)).toBe('b') // b overtog, men b er stadig den næste
     expect(boardTurn(board, publishBoard(board, qs, [], 'c'), ids)).toBe('c')
-    expect(boardTurn(board, publishBoard(board, qs, [], 'slettet'), ids)).toBe('a')
+    expect(boardTurn(board, publishBoard(board, qs, [], 'slettet'), ids)).toBeNull()
     expect(boardTurn(board, null, [])).toBeNull()
     expect(nextTeam(ids, 'c')).toBe('a')
+  })
+
+  it('lader holdet med færrest point begynde, så det med færrest fordele, og ellers trækkes der lod', () => {
+    const t = (id: string, points: number, perks = 0) => ({ id, points, perks })
+    expect(firstChooser([t('a', 3), t('b', 2, 4)])).toEqual({ teamId: 'b', why: 'points' })
+    expect(firstChooser([t('a', 3, 1), t('b', 3)])).toEqual({ teamId: 'b', why: 'perks' })
+    expect(firstChooser([t('a', 0), t('b', 0)], null, () => 0.9)).toEqual({ teamId: 'b', why: 'draw' })
+    expect(firstChooser([t('a', 0), t('b', 0)], null, () => 0.1)).toEqual({ teamId: 'a', why: 'draw' })
+    expect(firstChooser([t('a', 0), t('b', 0)], 'b', () => 0.1)).toEqual({ teamId: 'b', why: 'draw' }) // der trækkes kun lod én gang
+    expect(firstChooser([t('a', 1), t('b', 0)], 'a')?.teamId).toBe('b')
+    expect(firstChooser([])).toBeNull()
+  })
+
+  it('giver chancen videre ved et forkert svar, én gang til hvert hold', () => {
+    const ask = (turn: string | null, missed: string[] = []) => publishQuestion(q, board, { number: 1, total: 1, step: 0, answered: false, turn, opener: 'b', missed })
+    expect(passOn(ask('b'), ['a', 'b'])).toEqual({ missed: ['b'], turn: 'a' })
+    expect(passOn(ask('a', ['b']), ['a', 'b'])).toEqual({ missed: ['b', 'a'], turn: null })
+    expect(passOn(ask(null, ['b', 'a']), ['a', 'b'])).toEqual({})
+    expect(passOn(ask('b'), ['a', 'b', 'c'])).toEqual({ missed: ['b'], turn: 'c' })
   })
 })
 

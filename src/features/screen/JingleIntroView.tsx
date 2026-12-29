@@ -6,22 +6,18 @@ import { BreakingNews, NEWS_COVERS } from './BreakingNews'
 import { DRAW, jingleSrc } from './roundIntros'
 import { H, RETRO, W } from './roundIntros/draw'
 import { prepareIntro } from './roundIntros/prepare'
-import { makePosters, type Face, type Poster } from './roundIntros/posters'
+import { usePosters } from './roundIntros/usePosters'
 import { smoothClock } from './smoothClock'
 import { useSongTime } from './useSongTime'
+
+const NOBODY: Team[] = []
 
 /** Rundens intro med jingle. Bagefter bliver slutbilledet stående og bevæger sig roligt, til hosten går videre, eller breaking news bryder ind. */
 export function JingleIntroView({ name, startedAt, title, news, teams }: { name: JingleIntro; startedAt: number; title: string; news?: boolean; teams: Team[] }) {
   const { now, blocked, begin } = useSongTime(jingleSrc(name), startedAt, VIDEO_SECONDS[name], false, () => prepareIntro(name, title))
   const canvas = useRef<HTMLCanvasElement>(null)
   // Holdenes billeder hænger på små plakater bag cowboyerne.
-  const posters = useRef<Poster[]>([])
-  const faces = JSON.stringify(name === 'aftraekker' ? teams.map((team) => [team.photoUrl, team.color, team.name]) : [])
-  useEffect(() => {
-    let gone = false
-    void makePosters(JSON.parse(faces) as Face[]).then((made) => !gone && (posters.current = made))
-    return () => void (gone = true)
-  }, [faces])
+  const posters = usePosters(name === 'aftraekker' ? teams : NOBODY)
   useEffect(() => {
     const g = canvas.current?.getContext('2d', { alpha: false })
     if (!g) return
@@ -39,7 +35,7 @@ export function JingleIntroView({ name, startedAt, title, news, teams }: { name:
     }
     raf = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(raf)
-  }, [name, title, now, news])
+  }, [name, title, now, news, posters])
   return (
     <motion.div className="absolute inset-0 bg-black" exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
       <canvas ref={canvas} width={W} height={H} className="h-full w-full" />

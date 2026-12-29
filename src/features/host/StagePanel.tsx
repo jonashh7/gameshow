@@ -2,7 +2,7 @@ import { Check, Pause, Play, QrCode, RotateCcw, Swords, Trophy, Wine, X } from '
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import {
-  boardQuestions, boardTurn, configUsed, guessHint, hasNews, hasPhoneAnswer, isClosest, isReadAloud, isTiebreak, nextTeam, introPenalty, qrOn, needsBoth, snippetLabel, snippetsOf, snippetWorth, turnsPerTeam, usedTiles, type LiveTimer, type Question, type Round,
+  BOARD_SIZE, boardQuestions, boardTurn, passOn, configUsed, guessHint, hasNews, hasPhoneAnswer, isClosest, isReadAloud, isTiebreak, nextTeam, introPenalty, qrOn, needsBoth, snippetLabel, snippetsOf, snippetWorth, turnsPerTeam, usedTiles, type LiveQuestion as LiveQ, type LiveTimer, type Question, type Round, type StartReason,
 } from '../../core/content'
 import { NEWS } from '../../core/music'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
@@ -74,7 +74,8 @@ function CorksButton() {
 function Now({ round }: { round?: Round }) {
   const live = useShow((s) => s.snapshot.live)
   const c = live.content
-  const hasPhoneQuestions = useContent((s) => !!round && questionsOf(s.content, round.id).some(hasPhoneAnswer))
+  const phoneQuestion = useContent((s) => (round ? questionsOf(s.content, round.id).find(hasPhoneAnswer) : undefined))
+  const lastAnswer = useContent((s) => (c?.kind === 'break' ? s.content.questions.find((q) => q.id === c.after?.questionId)?.answer : undefined))
   const penalty = useContent((s) => (round ? introPenalty(round, questionsOf(s.content, round.id), c?.kind === 'round-intro' && c.rules) : ''))
   const introOver = useIntroOver(live.scene === 'intro' ? live.introStartedAt : null)
   if (!live.isLive)
@@ -108,7 +109,7 @@ function Now({ round }: { round?: Round }) {
           <Stage title={title} note="Reglerne">
             <Text>Rundens skærm er fremme igen. Forklar reglerne, og tryk så på Første spørgsmål.</Text>
             {penalty && <Penalty cost={penalty} />}
-            <QrToggle round={round!} />
+            {phoneQuestion && <QrToggle round={round!} q={phoneQuestion} />}
           </Stage>
         )
       return (
@@ -121,11 +122,22 @@ function Now({ round }: { round?: Round }) {
               {!NEWS.voice && <p className="text-lg font-bold">”{NEWS.lines.map((l) => l.text).join(' ')}”</p>}
             </>
           )}
-          {hasPhoneQuestions && <QrToggle round={round!} />}
+          {phoneQuestion && <QrToggle round={round!} q={phoneQuestion} />}
         </Stage>
       )
     case 'question':
       return <LiveQuestion title={title} />
+    case 'break':
+      return (
+        <Stage title={title} note="Rolig pause">
+          {lastAnswer && (
+            <p className="text-lg leading-snug font-bold sm:text-xl">
+              Rigtigt svar: <span className="text-green-300">{lastAnswer}</span>
+            </p>
+          )}
+          <Text>Tal svaret færdigt, og giv point. Næste spørgsmål kommer først, når du trykker Næste.</Text>
+        </Stage>
+      )
     case 'wheel-intro':
       return <Stage title={title} note="Lykkehjulet"><Text>Introen spiller. Hjulet åbner af sig selv, når sangen er slut.</Text></Stage>
     case 'board':
@@ -188,12 +200,13 @@ function LiveQuestion({ title }: { title: string }) {
         </p>
       )}
       {lq.penalty && !answered && <Penalty cost={`${lq.penalty}`} tap />}
-      {(isBoard || lq.task) && <TurnPicker label={lq.task ? 'Hvem er på?' : 'Hvem svarer?'} active={lq.turn ?? null} onPick={(id) => setTurn(r, id)} />}
+      {lq.task && <TurnPicker label="Hvem er på?" active={lq.turn ?? null} onPick={(id) => setTurn(r, id)} />}
+      {isBoard && <Chance r={r} lq={lq} />}
       {lq.task && <TaskWinner turn={lq.turn ?? null} winner={lq.winner} />}
       {!answered && !lq.task && (
         <div className="flex gap-2 empty:hidden">
-          {!playable && !lq.penalty && !isClosest(q) && <WrongButton />}
-          {hasPhoneAnswer(q) && <QrToggle round={r} short />}
+          {!isBoard && !playable && !lq.penalty && !isClosest(q) && <WrongButton />}
+          {hasPhoneAnswer(q) && <QrToggle round={r} q={q} short />}
         </div>
       )}
       <Note q={q} />
@@ -217,11 +230,34 @@ function TiebreakButton() {
   )
 }
 
-/** Slår QR-koden til svar på mobilen til og fra for runden. */
-function QrToggle({ round, short }: { round: Round; short?: boolean }) {
-  const on = qrOn(round)
+/** Fri kategori: hvem må svare nu? Et forkert svar giver chancen videre, og bagefter er det altid det andet hold, der vælger. */
+function Chance({ r, lq }: { r: Round; lq: LiveQ }) {
+  const teams = useShow((s) => s.snapshot.teams)
+  const ids = teamOrder(teams)
+  const name = (id?: string | null) => teams.find((t) => t.id === id)?.name
+  if (lq.answer !== null) {
+    const next = (lq.used?.length ?? 0) < Math.min(BOARD_SIZE, lq.total) && name(nextTeam(ids, lq.opener ?? null))
+    return next ? <Text>Næste felt vælges af <b className="text-white">{next}</b>, uanset hvem der fik pointet.</Text> : null
+  }
+  const missed = lq.missed?.length ?? 0
+  const after = lq.turn ? name(passOn(lq, ids).turn) : undefined
   return (
-    <button className={`btn tone ${on ? 'c-cyan' : 'c-slate'}`} role="switch" aria-checked={on} onClick={() => setQr(round, !on)}>
+    <>
+      <TurnPicker label={!lq.turn && missed ? 'Ingen ramte den. Vis svaret' : missed ? 'Chancen er gået videre til' : 'Svarer først'} active={lq.turn ?? null} onPick={(id) => setTurn(r, id)} />
+      {lq.turn && (
+        <button className="btn tone c-red min-h-12 min-w-0 px-2" onClick={markWrong} title="Genvej: F">
+          <X size={18} className="shrink-0" /> <span className="min-w-0 truncate">Forkert{after ? `: nu må ${after}` : ' svar'}</span>
+        </button>
+      )}
+    </>
+  )
+}
+
+/** Slår QR-koden til svar på mobilen til og fra. Med `q` gælder det spørgsmål af samme slags: ja/nej eller skriftlige svar. */
+function QrToggle({ round, q, short }: { round: Round; q?: Question; short?: boolean }) {
+  const on = qrOn(round, q)
+  return (
+    <button className={`btn tone ${on ? 'c-cyan' : 'c-slate'}`} role="switch" aria-checked={on} onClick={() => setQr(round, !on, q)}>
       <QrCode size={18} className="shrink-0" /> {short ? `QR ${on ? 'til' : 'fra'}` : `Svar på mobilen: QR-koden er ${on ? 'slået til' : 'slået fra'}`}
     </button>
   )
@@ -303,6 +339,12 @@ function MediaButtons({ q, playing, played, snippet, answered, noWrong }: { q: Q
   )
 }
 
+const STARTS: Record<StartReason, string> = {
+  points: 'De begynder, fordi de har færrest point.',
+  perks: 'Det står lige. De begynder, fordi de har færrest fordele.',
+  draw: 'Alt står lige, så der er trukket lod.',
+}
+
 /** Kategoripladen: tryk på det felt, holdet vælger. Næste-knappen viser så spørgsmålet. */
 function Tiles({ title, round }: { title: string; round: Round }) {
   const { live, teams } = useShow((s) => s.snapshot)
@@ -323,6 +365,7 @@ function Tiles({ title, round }: { title: string; round: Round }) {
       {/* Når feltet er valgt, er det spørgsmålet, der er brug for plads til på en telefon. */}
       <div className={chosen ? 'max-sm:hidden' : ''}>
         <TurnPicker label="Hvem vælger felt?" active={boardTurn(round, live.content, teamOrder(teams))} onPick={(id) => setTurn(round, id)} />
+        {used.length === 0 && live.content?.kind === 'board' && live.content.why && <p className="mt-1 text-sm text-white/70">{STARTS[live.content.why]}</p>}
       </div>
       <div id={TILES_ID} className="grid grid-cols-4 gap-1.5 sm:gap-2">
         {tiles.map((q, i) => {

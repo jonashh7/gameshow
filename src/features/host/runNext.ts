@@ -1,7 +1,7 @@
 import { useShow } from '../../core/store'
 import type { NextRun } from '../../core/nextAction'
 import {
-  goToStep, goToStop, introPatch, openStop, revealAnswer, showBoard, showMap, showQuestion, showNews, showRoundIntro, showTimer, setTurn, openPrizeWheel, showRules, popCorks,
+  goToStep, goToStop, introPatch, openStop, revealAnswer, showBoard, showMap, showQuestion, showBreak, showNews, showRoundIntro, showTimer, setTurn, openPrizeWheel, showRules, popCorks,
 } from './liveContent'
 import { usePrepared } from './prepared'
 import { closeWheel, pickWheelTeam } from './wheelActions'
@@ -53,6 +53,8 @@ export function runNext(run: NextRun) {
     }
     case 'question':
       return showQuestion(run.round, run.question)
+    case 'break':
+      return showBreak(run.round, run.question)
     case 'step':
       return goToStep(run.step)
     case 'answer':

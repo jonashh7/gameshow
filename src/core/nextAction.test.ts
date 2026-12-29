@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { publishBoard, publishQuestion, questionSchema, roundSchema, type LiveTimer, type Round } from './content'
+import { publishBoard, type LiveBreak, publishQuestion, questionSchema, roundSchema, type LiveTimer, type Round } from './content'
 import { CHAMPAGNE_SECONDS } from './champagne'
 import { publishMap } from './map'
 import { NEWS, NEWS_AT, PRIZE_INTRO_SECONDS } from './music'
@@ -80,6 +80,15 @@ describe('Næste-knappen', () => {
     expect(at(1).run).toMatchObject({ do: 'news' })
     expect(at(NEWS_AT + 1)).toMatchObject({ label: 'Spring nyheden over', run: { do: 'question', question: { id: 'lyd' } } })
     expect(at(NEWS_AT + NEWS.seconds)).toMatchObject({ label: 'Vis opgaven', run: { do: 'question', question: { id: 'lyd' } } })
+  })
+  it('holder en rolig pause mellem spørgsmålene i buzzerrunden', () => {
+    const buzz = round('buzz', 0, 'sequence', { introVideo: 'aftraekker' })
+    const c = { rounds: [buzz], questions: [question('x', 'buzz', 0), question('y', 'buzz', 1)] }
+    const answered = (i: number) => publishQuestion(c.questions[i], buzz, { number: i + 1, total: 2, step: 0, answered: true })
+    expect(next({ content: answered(0) }, { content: c }).run).toMatchObject({ do: 'break', question: { id: 'y' } })
+    const pause: LiveBreak = { kind: 'break', roundId: 'buzz', roundTitle: '', nextId: 'y', number: 2, total: 2, after: null }
+    expect(next({ content: pause }, { content: c })).toMatchObject({ label: 'Sidste spørgsmål', run: { do: 'question', question: { id: 'y' } } })
+    expect(next({ content: answered(1) }, { content: c }).run?.do).not.toBe('break')
   })
   it('lader sangens egne knapper styre lyden og fører kun videre til svaret', () => {
     expect(next({ content: ask('sang', 0, false) })).toMatchObject({ run: { do: 'answer' }, hint: 'Lyden er ikke spillet endnu' })

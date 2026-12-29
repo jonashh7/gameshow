@@ -18,7 +18,8 @@ export function TeamsPanel() {
   const scores = scoresByTeam(teams, events)
   const n = live.defaultPoints
   const penalty = questionOnScreen(live)?.penalty
-  const question = live.isLive && live.content?.kind === 'question' ? live.content : null
+  const c = live.isLive ? live.content : null
+  const question = c?.kind === 'question' ? c : c?.kind === 'break' ? c.after : null
 
   return (
     <section className={live.isLive ? 'flex flex-col gap-2' : 'card flex flex-col gap-2 p-3'}>
