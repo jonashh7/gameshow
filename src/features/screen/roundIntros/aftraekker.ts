@@ -90,8 +90,8 @@ function duel(g: G, t: number, beat: number, shot: number) {
   at(g, W / 2, 610, 1 + 0.015 * beat, 0, () => sprite(g, 'sol', 940, 1, paintSun))
   at(g, W / 2, H / 2, 1, 0, () => sprite(g, 'ørken', [W + 80, H + 80], 1, paintDesert))
   const sway = Math.sin(t * 1.4) * 0.012
-  at(g, 40, H + 10, 0.95, 0.04 + sway, () => palm(g))
-  at(g, W - 30, H + 10, [-0.9, 0.9], -0.05 - sway, () => palm(g))
+  at(g, 20, H + 10, 1.12, 0.02 + sway, () => palm(g))
+  at(g, W - 30, H + 10, [-1.08, 1.08], -0.02 - sway, () => palm(g))
   if (after) ring(g, t - SHOT, YELLOW)
 
   tumbleweed(g, t, WHISTLE, 1.95)
@@ -152,8 +152,8 @@ function shape(g: G, color: string, path: () => void, edge = 9) {
 /** Cowboy med blazer og brede skuldre. Fødderne står i 0,0, og ansigtet vender mod højre. */
 function paintCowboy(g: G, l: Look) {
   // Bagerste arm
+  at(g, -106, -188, [-0.9, 0.9], -0.08, () => openHand(g, l.skin))
   limb(g, l.shade, 50, [-70, -390, -140, -310, -108, -214])
-  limb(g, l.skin, 30, [-108, -206, -102, -186])
   // Bukser og støvler
   limb(g, l.trousers, 66, [-28, -240, -72, -130, -92, -44])
   limb(g, l.trousers, 66, [34, -240, 70, -130, 88, -44])
@@ -244,9 +244,41 @@ function paintCowboy(g: G, l: Look) {
     limb(g, '#ffe9a8', 7, [64, -438, 104, -430], 4) // tandstik
   }
   // Forreste arm: hånden dirrer ved hoften, klar til at trykke
+  at(g, 166, -196, 1, -0.08, () => openHand(g, l.skin))
   limb(g, l.jacket, 54, [92, -392, 178, -330, 158, -232])
-  limb(g, l.skin, 34, [158, -222, 166, -196])
-  for (const [dx, dy] of [[-18, 34], [0, 42], [18, 36]]) limb(g, l.skin, 12, [164 + dx * 0.4, -190, 166 + dx, -190 + dy], 5)
+}
+
+/** Hånd, der hænger klar ved hoften. Håndleddet er i 0,0, og tommelen peger mod højre. */
+function openHand(g: G, skin: string) {
+  const parts: [number, number[]][] = [
+    [32, [-4, -34, 0, 4]],
+    [40, [0, 6, 2, 24]],
+    [17, [-13, 26, -20, 50, -11, 68]],
+    [17, [-2, 30, -5, 58, 3, 76]],
+    [17, [9, 30, 9, 56, 15, 72]],
+    [16, [18, 20, 42, 26, 38, 50]],
+  ]
+  g.lineCap = g.lineJoin = 'round'
+  // Først hele kanten og så hele huden, så fingrene hænger sammen i én hånd
+  for (const edge of [14, 0]) {
+    g.strokeStyle = edge ? INK : skin
+    for (const [width, [x, y, ...rest]] of parts) {
+      g.lineWidth = width + edge
+      g.beginPath()
+      g.moveTo(x, y)
+      if (rest.length === 4) g.quadraticCurveTo(rest[0], rest[1], rest[2], rest[3])
+      else g.lineTo(rest[0], rest[1])
+      g.stroke()
+    }
+  }
+  g.strokeStyle = INK
+  g.lineWidth = 4
+  g.beginPath()
+  g.moveTo(-9, 44)
+  g.quadraticCurveTo(-11, 56, -4, 66)
+  g.moveTo(3, 44)
+  g.quadraticCurveTo(1, 58, 8, 68)
+  g.stroke()
 }
 
 function paintHat(g: G, l: Look) {
