@@ -363,6 +363,9 @@ export function penaltyRange(r: Round, qs: Question[]): string {
   return min === max ? `${min}` : `${min}-${max}`
 }
 
+/** Prisen, der vises i rundens intro. Bryder breaking news ind, venter den til regelskærmen, så den ikke forstyrrer nyheden. */
+export const introPenalty = (r: Round, qs: Question[], rules = false) => (hasNews(r) && !rules ? '' : penaltyRange(r, qs))
+
 /** Læser hosten selv rundens spørgsmål op, så teksten ikke må stå på skærmen? */
 export const isReadAloud = (r: Round) => r.config.readAloud === true
 
