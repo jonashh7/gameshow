@@ -1,4 +1,4 @@
-import { boardTurn, isTask, roundTimerMs, timerLeft, configUsed, introVideo, guessHint, hasNews, publishGuess, nextTeam, penaltyRange, publishBoard, publishQuestion, snippetsOf, usedTiles, type LiveContent, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
+import { boardTurn, isTask, roundTimerMs, timerLeft, configUsed, introVideo, guessHint, hasNews, publishGuess, nextTeam, introPenalty, publishBoard, publishQuestion, snippetsOf, usedTiles, type LiveContent, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { publishMap, route } from '../../core/map'
 import { NEWS_AT, PRIZE_INTRO_SECONDS, WINNER_SECONDS } from '../../core/music'
@@ -33,8 +33,8 @@ function progressOf(round: Round) {
 }
 
 /** Prisen for et forkert svar, så den kan stå på skærmen, mens reglerne forklares. */
-function penaltyOf(round: Round) {
-  const penalty = penaltyRange(round, questionsOf(useContent.getState().content, round.id))
+function penaltyOf(round: Round, rules = false) {
+  const penalty = introPenalty(round, questionsOf(useContent.getState().content, round.id), rules)
   return penalty ? { penalty } : {}
 }
 
@@ -70,7 +70,7 @@ export function showRules(round: Round) {
       scene: 'content',
       resumeScene: null,
       defaultPoints: round.defaultPoints,
-      content: { kind: 'round-intro', roundId: round.id, number: roundNumber(round.id), title: round.title, subtitle: round.subtitle, ...(video && { video, startedAt: Date.now() - 60_000 }), ...penaltyOf(round), rules: true },
+      content: { kind: 'round-intro', roundId: round.id, number: roundNumber(round.id), title: round.title, subtitle: round.subtitle, ...(video && { video, startedAt: Date.now() - 60_000 }), ...penaltyOf(round, true), rules: true },
     },
   })
 }

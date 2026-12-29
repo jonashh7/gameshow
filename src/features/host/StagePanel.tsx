@@ -2,7 +2,7 @@ import { Check, Flag, Pause, Play, QrCode, RotateCcw, Trophy, X } from 'lucide-r
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import {
-  boardQuestions, boardTurn, configUsed, guessHint, hasNews, hasPhoneAnswer, isClosest, isReadAloud, nextTeam, penaltyRange, qrOn, needsBoth, snippetLabel, snippetsOf, snippetWorth, turnsPerTeam, usedTiles, type LiveTimer, type Question, type Round,
+  boardQuestions, boardTurn, configUsed, guessHint, hasNews, hasPhoneAnswer, isClosest, isReadAloud, nextTeam, introPenalty, qrOn, needsBoth, snippetLabel, snippetsOf, snippetWorth, turnsPerTeam, usedTiles, type LiveTimer, type Question, type Round,
 } from '../../core/content'
 import { NEWS } from '../../core/music'
 import { reportsFor } from '../../core/teamJokes'
@@ -66,7 +66,7 @@ function Now({ round }: { round?: Round }) {
   const live = useShow((s) => s.snapshot.live)
   const c = live.content
   const hasPhoneQuestions = useContent((s) => !!round && questionsOf(s.content, round.id).some(hasPhoneAnswer))
-  const penalty = useContent((s) => (round ? penaltyRange(round, questionsOf(s.content, round.id)) : ''))
+  const penalty = useContent((s) => (round ? introPenalty(round, questionsOf(s.content, round.id), c?.kind === 'round-intro' && c.rules) : ''))
   const introOver = useIntroOver(live.scene === 'intro' ? live.introStartedAt : null)
   if (!live.isLive)
     return (

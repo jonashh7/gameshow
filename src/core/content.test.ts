@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOARD_SIZE, boardTurn, DEFAULT_SNIPPETS, gain, givesFor, guessHint, introVideo, publishGuess, nextTeam, penaltyFor, penaltyRange, publishBoard, publishQuestion, revealSteps, roundTimerMs, timerLeft, usedTiles, type LiveTimer, type Question, type Round } from './content'
+import { BOARD_SIZE, boardTurn, DEFAULT_SNIPPETS, gain, givesFor, guessHint, introPenalty, introVideo, publishGuess, nextTeam, penaltyFor, penaltyRange, publishBoard, publishQuestion, revealSteps, roundTimerMs, timerLeft, usedTiles, type LiveTimer, type Question, type Round } from './content'
 
 const round: Round = {
   id: 'r',
@@ -191,6 +191,13 @@ describe('minuspoint for forkert svar', () => {
     expect(live).toMatchObject({ closest: true, phoneAnswer: 'text' })
     expect(live).not.toHaveProperty('penalty')
     for (const other of [{ ...written, answer: '37,0 grader i Ødum og Odense' }, { ...written, phoneAnswer: false }]) expect(publishQuestion(other, less1, at)).not.toHaveProperty('closest')
+  })
+
+  it('viser først prisen på regelskærmen, når breaking news bryder ind i introen', () => {
+    const news = { ...round, config: { penalty: 1, introVideo: 'aftraekker', breakingNews: true } }
+    expect(introPenalty(news, [plain])).toBe('')
+    expect(introPenalty(news, [plain], true)).toBe('1')
+    expect(introPenalty({ ...news, config: { penalty: 1, introVideo: 'mixtape' } }, [plain])).toBe('1')
   })
 
   it('koster ikke noget i opgaver, ved skriftlige svar og i runder uden reglen', () => {
