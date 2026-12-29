@@ -93,15 +93,11 @@ for at in (4.45, 4.62, 4.74):  # en enkelt boble eller tre i stilheden
     m.put(sweep(700, 1300, 0.05) * np.sin(np.pi * tt(0.05) / 0.05), at, 0.05)
 m.save('ryst', fade=0.05, room=0.06)
 
-# ---------- Sidstepladsen: pfft, og en trist lille fløjte ----------
-m = Mix(2.2)
+# ---------- Sidstepladsen: et sølle pfft ----------
+m = Mix(1)
 m.put(pop(0.7), 0, 0.12)
 m.put(noise(0.55, 1200, 7000) * np.exp(-tt(0.55) / 0.13), 0.02, 0.6)
-f = 620 - 300 * (tt(0.75) / 0.75) + 14 * np.sin(2 * np.pi * 7 * tt(0.75))
-m.put(np.sin(2 * np.pi * np.cumsum(f) / SR) * np.minimum(1, np.minimum(tt(0.75), 0.75 - tt(0.75)) / 0.06), 0.35, 0.16)
-for i in range(9):  # det drypper op på plads
-    m.put(sweep(380 + i * 30, 700 + i * 40, 0.05) * np.sin(np.pi * tt(0.05) / 0.05), 1.15 + i * 0.1, 0.07)
-m.save('pfft', lufs=-17)
+m.save('pfft', lufs=-16)
 
 # ---------- Holdene i midten ----------
 m = Mix(1.6)

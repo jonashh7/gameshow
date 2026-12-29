@@ -6,18 +6,20 @@ import { at, back, clamp, easeIn, easeInOut, easeOut, H, hit, mix, ramp, RETRO, 
 import { playFx } from './sound'
 
 /** Flasken tegnes med mundingen i 0,0. */
-const BOTTLE_H = 668
-const PHOTO = 290
+const BOTTLE_H = 640
+const PHOTO = 196
+/** Her står flaskerne. Navnet er nedenunder. */
+const FLOOR = 985
 /** Strålens højde for førerholdet, og hvor lidt der altid er. */
-const JET_MAX = 210
+const JET_MAX = 135
 const JET_MIN = 26
 
 /** Vandret plads til hvert hold, og hvor stor en flaske der kan være på den. */
 export function columns(n: number) {
   const width = Math.min(760, 1840 / Math.max(n, 1))
-  return { width, size: Math.min(0.85, width / 480), x: (i: number) => W / 2 + (i - (n - 1) / 2) * width }
+  return { width, size: Math.min(0.94, width / 285), x: (i: number) => W / 2 + (i - (n - 1) / 2) * width }
 }
-const mouthY = (size: number) => H - 616 * size
+const mouthY = (size: number) => FLOOR - BOTTLE_H * size
 
 export type Champagne = {
   update: (teams: Team[], events: ScoreEvent[]) => void
@@ -74,10 +76,10 @@ export function createChampagne(show: boolean): Champagne {
       now.map(pourOf).forEach((p, i) => {
         const level = levels.get(p.team.id) ?? p.share
         levels.set(p.team.id, level + (p.share - level) * (1 - Math.exp(-dt * 5)))
-        bottle(g, t, p, level, i, x(i), size * mix(1, 1.22, near), width)
+        bottle(g, t, p, level, i, x(i), size * mix(1, 1.18, near), width)
       })
 
-      if (show) splash(g, t - bangAt)
+      if (show) splash(g, t - bangAt, bangAt - Math.min(...now.map((p) => pourOf(p).popAt)), now.map((_, i) => x(i)))
       if (t < bangAt + 6) {
         confetti(g, t, bangAt, 130)
         for (let i = 0; i < 6; i++) burst(g, 120 + rnd(i + 60) * 1680, 120 + rnd(i + 70) * 330, ramp(t, bangAt + 0.2 + i * 0.3, 1.1), 36, 330, i + 60)
@@ -93,12 +95,12 @@ export function createChampagne(show: boolean): Champagne {
     // Rystes op og ned og fra side til side, vildere og vildere. Lige før proppen går, sitrer flasken.
     const nervous = show ? ramp(t, p.popAt - 0.45, 0.4) * (s < 0 ? 1 : 0) : 0
     const kick = s > 0 ? hit(s, 0, 0.5) * (p.pop === 'pfft' ? 0.15 : 1) : 0
-    const angle = shaking * 0.24 * Math.sin(beat) + nervous * 0.025 * Math.sin(t * 75) + 0.012 * Math.sin(t * 1.3 + i * 2) * (s > 0 ? 1 : 0)
+    const angle = shaking * 0.2 * Math.sin(beat) + nervous * 0.025 * Math.sin(t * 75) + 0.012 * Math.sin(t * 1.3 + i * 2) * (s > 0 ? 1 : 0)
     const enter = show ? (1 - back(ramp(t, 0.05 + i * 0.08, 0.5))) * 800 : (1 - easeOut(ramp(t, 0, 0.35))) * 800
     const y = mouthY(size) + enter - shaking * 46 * Math.sin(beat * 2 + 0.7) + kick * 34
 
-    at(g, x, y + 330 * size, size, angle, () => {
-      g.translate(0, -330)
+    at(g, x, y + (BOTTLE_H / 2) * size, size, angle, () => {
+      g.translate(0, -BOTTLE_H / 2)
       // Uden for flasken: strålen kommer op bag foliekanten.
       const jet = s < 0 ? 0 : jetHeight(s, level, p) / size
       if (jet > 0) foam(g, t, jet, p.leads, i)
@@ -108,6 +110,8 @@ export function createChampagne(show: boolean): Champagne {
       cork(g, t, s, p, jet, nervous + shaking)
     })
 
+    const name = neonName(g, p.team, width)
+    for (const l of name) at(g, x, l.y + Math.max(0, enter), 1, 0, () => neonText(g, l.text, l.px, p.team.color, 'center'))
     if (p.pop === 'pfft' && s > 0 && s < 1.2) puff(g, x, y, s, size)
     if (s > 0) score(g, x, y - jetHeight(s, level, p), s, p, width, size)
   }
@@ -152,10 +156,10 @@ function foam(g: G, t: number, jet: number, leads: boolean, seed: number) {
   const count = 7 + Math.round(jet / 16)
   for (let k = 0; k < count; k++) {
     const u = (k / count + t * 1.6) % 1
-    drop(g, Math.sin(t * 9 + k * 2.4) * (5 + 12 * u), 16 - (jet + 6) * u, mix(27, leads ? 40 : 33, u))
+    drop(g, Math.sin(t * 9 + k * 2.4) * (5 + 12 * u), 16 - (jet + 6) * u, mix(20, leads ? 31 : 25, u))
   }
   // Skumhatten under proppen
-  for (let k = 0; k < 7; k++) drop(g, (k - 3) * (leads ? 21 : 15), -jet + 5 * Math.sin(t * 8 + k * 1.7) + Math.abs(k - 3) * 6, leads ? 33 : 25)
+  for (let k = 0; k < 7; k++) drop(g, (k - 3) * (leads ? 15 : 11), -jet + 5 * Math.sin(t * 8 + k * 1.7) + Math.abs(k - 3) * 6, leads ? 25 : 19)
 }
 
 function cork(g: G, t: number, s: number, p: Pour, jet: number, tremble: number) {
@@ -175,7 +179,7 @@ function cork(g: G, t: number, s: number, p: Pour, jet: number, tremble: number)
       angle = easeOut(u) * TAU * 3 + 0.14 * Math.sin(t * 5)
     }
   }
-  at(g, x, y, 1, angle, () => {
+  at(g, x, y, 0.72, angle, () => {
     sprite(g, 'prop', [140, 160], 1.5, (q) => {
       q.lineJoin = 'round'
       const wood = q.createLinearGradient(-50, 0, 50, 0)
@@ -215,7 +219,7 @@ function puff(g: G, x: number, y: number, s: number, size: number) {
     g.globalAlpha = 0.4 * fade
     g.fillStyle = '#e6dff2'
     g.beginPath()
-    g.arc(x + (90 + k * 14 * easeOut(ramp(s, 0, 1))) * size, y - (30 + (k % 3) * 16 + s * 30) * size, (12 + k * 4) * size * easeOut(ramp(s, 0, 0.5)), 0, TAU)
+    g.arc(x + (60 + k * 14 * easeOut(ramp(s, 0, 1))) * size, y - (30 + (k % 3) * 16 + s * 30) * size, (12 + k * 4) * size * easeOut(ramp(s, 0, 0.5)), 0, TAU)
     g.fill()
   }
   g.globalAlpha = fade
@@ -223,7 +227,7 @@ function puff(g: G, x: number, y: number, s: number, size: number) {
   g.textAlign = 'left'
   g.textBaseline = 'middle'
   g.font = `italic ${RETRO(Math.max(30, 58 * size))}`
-  g.fillText('pfft', x + 210 * size, y - (46 + s * 30) * size)
+  g.fillText('pfft', x + 170 * size, y - (46 + s * 30) * size)
   g.globalAlpha = 1
 }
 
@@ -235,12 +239,12 @@ function score(g: G, x: number, y: number, s: number, p: Pour, width: number, si
   const value = Math.round(p.score * easeOut(ramp(s, from, 0.9)))
   const px = Math.min(128, width * 0.36)
   if (p.leads) {
-    g.font = `${70 * size + 18}px system-ui, "Segoe UI Emoji", "Noto Color Emoji", sans-serif`
+    g.font = `${62 * size + 14}px system-ui, "Segoe UI Emoji", "Noto Color Emoji", sans-serif`
     g.textAlign = 'center'
     g.textBaseline = 'alphabetic'
     g.fillStyle = '#fff'
     g.globalAlpha = clamp(grow)
-    g.fillText('👑', x, y - 62 * size - 10)
+    g.fillText('👑', x, y - 50 * size)
     g.globalAlpha = 1
   }
   // Tallet står ved siden af proppen, så det kan være stort uden at ramme skiltet.
@@ -262,11 +266,13 @@ function neonText(g: G, text: string, px: number, color: string, align: CanvasTe
   g.fillText(text, 0, 0)
 }
 
-/** Champagnen rammer skærmen, står et øjeblik og løber ned, så stillingen kommer til syne. */
-function splash(g: G, s: number) {
-  if (s <= 0 || s > 3.6) return
+/** Champagnen rammer skærmen fra den første prop (`before` sekunder før braget), står et øjeblik og løber ned, så stillingen kommer til syne. */
+function splash(g: G, s: number, before: number, bottles: number[]) {
+  if (s <= -before || s > 3.6) return
   for (let i = 0; i < 80; i++) {
-    const hitAt = 0.15 + rnd(i + 5) * 0.5
+    // Før braget holder skummet sig fra flaskehalsene, så man ser propperne gå
+    const blocks = rnd(i + 41) * H < 700 && bottles.some((x) => Math.abs(x - ((i * 0.618) % 1) * W) < 300)
+    const hitAt = i < 40 && !blocks ? 0.1 - before * rnd(i + 5) : 0.08 + rnd(i + 5) * 0.4
     const grow = back(ramp(s, hitAt, 0.16))
     if (grow <= 0) continue
     const slide = easeIn(ramp(s, 0.65 + rnd(i + 9) * 0.45, 1.6)) * (1000 + 500 * rnd(i + 3))
@@ -322,103 +328,158 @@ function photoOf(url: string) {
 /** Hentes på forhånd, så flaskerne har billeder på fra første øjeblik. */
 export const loadPhotos = (teams: Team[]) => teams.forEach((t) => t.photoUrl && photoOf(t.photoUrl))
 
-/** Flasken med holdets billede som etiket. Midten er i 0,0. */
+/** Flasken med holdets billede som etiket: slank hals med guldfolie, lange skrå skuldre og lige krop. Midten er i 0,0. */
 function glass(g: G, team: Team) {
   const photo = team.photoUrl ? photoOf(team.photoUrl) : null
   const icons = powerupsOf(team)
   const perks = POWERUP_KINDS.map((k) => WHEEL_FIELDS[k].icon.repeat(icons[k])).join('')
   const key = ['flaske', team.id, team.name, team.color, team.photoUrl?.length, team.photoUrl?.slice(-24), !!photo, perks, document.fonts.check(RETRO(40))].join('|')
-  sprite(g, key, [620, BOTTLE_H + 120], 1.35, (q) => {
+  sprite(g, key, [360, BOTTLE_H + 120], 2, (q) => {
     q.translate(0, -BOTTLE_H / 2)
     q.lineJoin = 'round'
     const outline = () => {
       q.beginPath()
-      q.moveTo(-36, 0)
-      q.lineTo(-40, 105)
-      q.bezierCurveTo(-46, 180, -212, 170, -212, 290)
-      q.lineTo(-212, BOTTLE_H - 24)
-      q.quadraticCurveTo(-212, BOTTLE_H, -160, BOTTLE_H)
-      q.lineTo(160, BOTTLE_H)
-      q.quadraticCurveTo(212, BOTTLE_H, 212, BOTTLE_H - 24)
-      q.lineTo(212, 290)
-      q.bezierCurveTo(212, 170, 46, 180, 40, 105)
-      q.lineTo(36, 0)
+      q.moveTo(-27, 0)
+      q.lineTo(-27, 12)
+      q.quadraticCurveTo(-36, 16, -34, 30)
+      q.lineTo(-29, 40)
+      q.lineTo(-34, 130)
+      q.bezierCurveTo(-42, 232, -118, 226, -118, 350)
+      q.lineTo(-118, BOTTLE_H - 22)
+      q.quadraticCurveTo(-117, BOTTLE_H, -94, BOTTLE_H)
+      q.quadraticCurveTo(0, BOTTLE_H + 6, 94, BOTTLE_H)
+      q.quadraticCurveTo(117, BOTTLE_H, 118, BOTTLE_H - 22)
+      q.lineTo(118, 350)
+      q.bezierCurveTo(118, 226, 42, 232, 34, 130)
+      q.lineTo(29, 40)
+      q.lineTo(34, 30)
+      q.quadraticCurveTo(36, 16, 27, 12)
+      q.lineTo(27, 0)
       q.closePath()
     }
     outline()
-    const green = q.createLinearGradient(-212, 0, 212, 0)
-    for (const [stop, color] of [[0, '#04160f'], [0.18, '#1f7a4d'], [0.32, '#0d4a30'], [0.75, '#072a1c'], [1, '#02100a']] as const) green.addColorStop(stop, color)
+    const green = q.createLinearGradient(-118, 0, 118, 0)
+    for (const [stop, color] of [[0, '#03130c'], [0.14, '#2f9a5f'], [0.3, '#0f5535'], [0.7, '#08301f'], [0.92, '#1a6a43'], [1, '#02100a']] as const) green.addColorStop(stop, color)
     q.shadowColor = team.color
-    q.shadowBlur = 60
+    q.shadowBlur = 45
     q.fillStyle = green
     q.fill()
     q.strokeStyle = team.color
-    q.lineWidth = 9
+    q.lineWidth = 6
     q.stroke()
     q.shadowBlur = 0
-    // Guldfolien om halsen
+    q.textAlign = 'center'
+    q.textBaseline = 'middle'
+
     q.save()
     outline()
     q.clip()
-    const gold = q.createLinearGradient(-60, 0, 60, 0)
-    for (const [stop, color] of [[0, '#8a5a10'], [0.3, '#fff0a8'], [0.55, '#e8b53a'], [1, '#7a4a08']] as const) gold.addColorStop(stop, color)
+    // Den tykke bund
+    const base = q.createLinearGradient(0, BOTTLE_H - 40, 0, BOTTLE_H)
+    base.addColorStop(0, 'rgba(0,0,0,0)')
+    base.addColorStop(1, 'rgba(0,0,0,.6)')
+    q.fillStyle = base
+    q.fillRect(-120, BOTTLE_H - 40, 240, 50)
+    // Guldfolien ned over halsen, med spids kant som på en rigtig flaske
+    const foil = () => {
+      q.beginPath()
+      q.moveTo(-130, -5)
+      q.lineTo(130, -5)
+      q.lineTo(130, 176)
+      q.lineTo(64, 190)
+      q.lineTo(0, 232)
+      q.lineTo(-64, 190)
+      q.lineTo(-130, 176)
+      q.closePath()
+    }
+    const gold = q.createLinearGradient(-52, 0, 52, 0)
+    for (const [stop, color] of [[0, '#8a5a10'], [0.28, '#fff3b8'], [0.45, '#f0c040'], [0.75, '#c78d1e'], [1, '#7a4a08']] as const) gold.addColorStop(stop, color)
+    foil()
     q.fillStyle = gold
-    q.fillRect(-120, -5, 240, 125)
-    q.fillStyle = '#7a4a08'
-    q.fillRect(-120, 22, 240, 6)
-    q.fillRect(-120, 114, 240, 7)
+    q.fill()
+    q.strokeStyle = '#7a4a08'
+    q.lineWidth = 4
+    q.stroke()
+    // Folderne i folien
+    q.save()
+    foil()
+    q.clip()
+    q.lineWidth = 2
+    for (let k = 0; k < 16; k++) {
+      const y = 44 + k * 11
+      q.strokeStyle = k % 2 ? 'rgba(122,74,8,.4)' : 'rgba(255,250,214,.5)'
+      q.beginPath()
+      q.moveTo(-60 + 50 * rnd(k), y)
+      q.lineTo(-20 + 60 * rnd(k + 9), y + 9 * (rnd(k + 20) - 0.5))
+      q.stroke()
+    }
     q.restore()
+    q.fillStyle = 'rgba(122,74,8,.7)'
+    q.fillRect(-60, 38, 120, 5)
+    // Båndet om halsen
+    q.fillStyle = team.color
+    q.fillRect(-60, 122, 120, 26)
+    q.fillStyle = '#1a0b2e'
+    q.font = RETRO(17)
+    q.fillText('2026', 0, 136)
+    q.restore()
+
     // Etiketten
     q.fillStyle = '#fff8e3'
     q.strokeStyle = '#d9a52e'
-    q.lineWidth = 7
+    q.lineWidth = 5
     q.beginPath()
-    q.roundRect(-186, 222, 372, 394, 16)
+    q.roundRect(-109, 344, 218, 252, 10)
     q.fill()
     q.stroke()
     q.save()
     q.beginPath()
-    q.roundRect(-PHOTO / 2, 236, PHOTO, PHOTO, 12)
+    q.roundRect(-PHOTO / 2, 354, PHOTO, PHOTO, 6)
     q.clip()
     q.fillStyle = team.color
-    q.fillRect(-PHOTO / 2, 236, PHOTO, PHOTO)
+    q.fillRect(-PHOTO / 2, 354, PHOTO, PHOTO)
     if (photo) {
       // Udfylder firkanten uden at strække billedet
       const k = Math.min(photo.naturalWidth, photo.naturalHeight)
-      q.drawImage(photo, (photo.naturalWidth - k) / 2, (photo.naturalHeight - k) / 2, k, k, -PHOTO / 2, 236, PHOTO, PHOTO)
+      q.drawImage(photo, (photo.naturalWidth - k) / 2, (photo.naturalHeight - k) / 2, k, k, -PHOTO / 2, 354, PHOTO, PHOTO)
     }
     q.restore()
     q.fillStyle = '#1a0b2e'
-    q.textAlign = 'center'
-    q.textBaseline = 'middle'
     if (!photo) {
-      q.font = RETRO(130)
-      q.fillText(team.name.trim().charAt(0).toUpperCase() || '?', 0, 236 + PHOTO / 2)
+      q.font = RETRO(110)
+      q.fillText(team.name.trim().charAt(0).toUpperCase() || '?', 0, 354 + PHOTO / 2)
     }
-    nameLines(q, team.name).forEach(({ text, px, y }) => {
-      q.font = RETRO(px)
-      q.fillText(text, 0, y, 348)
-    })
-    q.font = perks ? '34px system-ui, "Segoe UI Emoji", "Noto Color Emoji", sans-serif' : RETRO(17)
+    q.font = perks ? '30px system-ui, "Segoe UI Emoji", "Noto Color Emoji", sans-serif' : RETRO(24)
     q.fillStyle = '#a8761a'
-    q.fillText(perks || 'BRUT · ÅRGANG 2026', 0, 596, 348)
-    // Lysstriben i glasset
-    q.fillStyle = 'rgba(255,255,255,.22)'
+    q.fillText(perks || 'BRUT', 0, 575, 200)
+    // Lyset i glasset
+    q.strokeStyle = 'rgba(255,255,255,.5)'
+    q.lineCap = 'round'
+    q.lineWidth = 7
     q.beginPath()
-    q.roundRect(-203, 300, 8, 270, 4)
-    q.fill()
+    q.moveTo(-99, 326)
+    q.quadraticCurveTo(-94, 268, -68, 232)
+    q.stroke()
   })
 }
 
-/** Navnet på én linje, hvis det kan læses, ellers på to. */
-function nameLines(q: G, name: string) {
-  q.font = RETRO(100)
-  const fit = (text: string, max: number) => Math.min(max, 34500 / Math.max(1, q.measureText(text).width))
-  const one = fit(name, 42)
-  const words = name.trim().split(/\s+/)
-  if (one >= 28 || words.length < 2) return [{ text: name, px: one, y: 556 }]
-  const splits = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')])
-  const best = splits.map((lines) => ({ lines, px: Math.min(...lines.map((l) => fit(l, 31))) })).sort((a, b) => b.px - a.px)[0]
-  return best.lines.map((text, i) => ({ text, px: best.px, y: 541 + i * 31 }))
+const names = new Map<string, { text: string; px: number; y: number }[]>()
+/** Navnet under flasken på én linje, hvis det kan læses, ellers på to. */
+function neonName(g: G, { name }: Team, width: number) {
+  const key = [name, width, document.fonts.check(RETRO(40))].join('|')
+  let lines = names.get(key)
+  if (!lines) {
+    g.font = RETRO(100)
+    const fit = (text: string, max: number) => Math.min(max, ((width - 26) * 100) / Math.max(1, g.measureText(text).width))
+    const one = fit(name, 52)
+    const words = name.trim().split(/\s+/)
+    if (one >= 26 || words.length < 2) lines = [{ text: name, px: one, y: 1034 }]
+    else {
+      const splits = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')])
+      const best = splits.map((two) => ({ two, px: Math.min(...two.map((l) => fit(l, 30))) })).sort((a, b) => b.px - a.px)[0]
+      lines = best.two.map((text, i) => ({ text, px: best.px, y: 1019 + i * 34 }))
+    }
+    names.set(key, lines)
+  }
+  return lines
 }
-

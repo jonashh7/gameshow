@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState, type CSSProperties } from 'react'
-import { CHAMPAGNE_SECONDS, FIRST_POP, pours, SHAKE_END, SHAKE_FROM } from '../../core/champagne'
+import { BANG, FIRST_POP, pours, SHAKE_END, SHAKE_FROM } from '../../core/champagne'
 import { useSongOver } from '../../core/useIntroOver'
 import type { ScoreEvent, Team } from '../../core/types'
 import { columns, createChampagne } from './champagneArt'
@@ -21,10 +21,10 @@ export function ScoreboardScene({ startedAt = null, teams, events }: { startedAt
   useEffect(() => champagne.update(teams, events), [champagne, teams, events])
   const shaking = useSongOver(startedAt, SHAKE_FROM)
   const quiet = useSongOver(startedAt, SHAKE_END)
-  const popped = useSongOver(startedAt, CHAMPAGNE_SECONDS - 3.4)
+  const popped = useSongOver(startedAt, BANG + 1.6)
   const rows = pours(teams, events)
   const tied = rows.length > 1 && rows.every((r) => r.leads)
-  const evenOut = useSongOver(startedAt, FIRST_POP + 0.8)
+  const evenOut = useSongOver(startedAt, FIRST_POP + 1.6)
   const done = !show || popped || (tied && evenOut)
 
   return (
@@ -62,7 +62,7 @@ function Pops({ teams, events, order }: { teams: Team[]; events: ScoreEvent[]; o
         <motion.div
           key={p.key}
           className={`absolute rounded-full border-4 border-[#0b0614] px-6 py-1 font-retro font-black text-black ${p.delta > 0 ? 'bg-neon-yellow' : 'bg-red-400'}`}
-          style={{ left: x(order.indexOf(p.team.id)) + 90 * size, top: 1080 - 470 * size, fontSize: 34 + 34 * size }}
+          style={{ left: x(order.indexOf(p.team.id)) + 90 * size, top: 990 - 450 * size, fontSize: 34 + 34 * size }}
           initial={{ scale: 0, rotate: -40 }}
           animate={{ scale: 1, rotate: 10 }}
           exit={{ scale: 0 }}

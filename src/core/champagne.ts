@@ -7,11 +7,11 @@ import type { ScoreEvent, Team } from './types'
 export const SHAKE_FROM = 0.7
 export const SHAKE_END = 4.2
 /** Den bagerste flaske giver op. */
-export const FIRST_POP = 5
-/** Førerholdets prop. */
-export const BANG = 7.4
+export const FIRST_POP = 4.9
+/** Førerholdets prop. De andre går lige inden, tæt efter hinanden, mens skummet begynder at ramme skærmen. */
+export const BANG = 5.6
 /** Derefter står stillingen roligt. */
-export const CHAMPAGNE_SECONDS = 12.5
+export const CHAMPAGNE_SECONDS = 10.5
 
 export type Pour = {
   team: Team
@@ -38,7 +38,7 @@ export function pours(teams: Team[], events: ScoreEvent[]): Pour[] {
       const leads = score === top
       const pop = leads ? 'bang' : step === 0 ? 'pfft' : 'prop'
       // Står alle lige, er der ingen at vente på.
-      const popAt = steps.length === 1 ? FIRST_POP : leads ? BANG : step === 0 ? FIRST_POP : FIRST_POP + 1.1 + (0.9 * (step - 1)) / Math.max(1, steps.length - 3)
+      const popAt = steps.length === 1 ? FIRST_POP : FIRST_POP + ((BANG - FIRST_POP) * step) / (steps.length - 1)
       return { team, score, share: leads ? 1 : (score - low) / (top - low), leads, popAt, pop }
     })
 }
