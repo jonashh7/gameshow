@@ -1,5 +1,6 @@
 import { at, back, clamp, CYAN, easeIn, easeInOut, easeOut, type G, H, hit, mix, neon, PINK, pulse, ramp, RETRO, rnd, sprite, TAU, W, YELLOW } from './draw'
 import { HORIZON, paintSky, paintSun, palm } from './miami'
+import { paintPosters, type Poster } from './posters'
 import { ring, sign, sparks, widthOf } from './stage'
 import { INK, limb, shape, star } from './toon'
 
@@ -41,7 +42,7 @@ const LEFT: Look = { jacket: '#ff6ec7', shade: '#c93a9a', shirt: '#3de8e0', trou
 const RIGHT: Look = { jacket: '#22c9d6', shade: '#12869f', shirt: '#ff4fa3', trousers: '#4b2a86', hat: '#4a1c78', band: PINK, skin: '#c97f55', hair: '#1f0d2b' }
 
 /** Hvad tænker jeg på?: to 80'er-cowboys i buzzerduel ved solnedgang, klippet som en western. */
-export function drawAftraekker(g: G, t: number, title: string) {
+export function drawAftraekker(g: G, t: number, title: string, posters: Poster[] = []) {
   const beat = pulse(t - (FIRST % BEAT), BEAT)
   const shot = hit(t, SHOT, 0.45)
   const slam = hit(t, SLAM, 0.45)
@@ -50,7 +51,7 @@ export function drawAftraekker(g: G, t: number, title: string) {
   const quake = Math.max(shot, slam, 0.15 * kick)
   g.translate(Math.sin(t * 91) * 22 * quake, Math.cos(t * 77) * 16 * quake)
   if (t < 0.2) eyes(g, SQUINT, 0) // gør nærbillederne klar bag det sorte, så klippet ikke hakker
-  if (t < EYES[0] || t >= ANSWER) duel(g, t, beat, shot)
+  if (t < EYES[0] || t >= ANSWER) duel(g, t, beat, shot, posters)
   else if (t < HANDS) eyes(g, t, beat)
   else hands(g, t, beat, kick)
   // Klip som på film: et kort lysglimt mellem billederne
@@ -75,7 +76,7 @@ export function drawAftraekker(g: G, t: number, title: string) {
 }
 
 /** Totalbilledet: de to står over for hinanden med knappen imellem sig. */
-function duel(g: G, t: number, beat: number, shot: number) {
+function duel(g: G, t: number, beat: number, shot: number, posters: Poster[]) {
   const after = t >= ANSWER
   const zoom = after ? mix(1.1, 1, easeOut(ramp(t, ANSWER, 0.9))) : mix(1, 1.16, easeInOut(ramp(t, 0.3, EYES[0] - 0.3)))
   // Lynzoom ind på den ene, over på den anden og ud igen
@@ -94,6 +95,9 @@ function duel(g: G, t: number, beat: number, shot: number) {
   at(g, W - 30, H + 10, [-1.08, 1.08], -0.02 - sway, () => palm(g))
   if (after) ring(g, t - SHOT, YELLOW)
 
+  // Vinden og skuddene rusker i plakaterne, og efter braget hænger de skævt.
+  const gust = 0.12 * hit(t, WHISTLE, 1.6) + 0.4 * hit(t, ANSWER, 1.4) + 0.25 * hit(t, SHOT, 1.2)
+  paintPosters(g, t, posters, gust, easeOut(ramp(t, ANSWER, 0.5)))
   tumbleweed(g, t, WHISTLE, 1.95)
   tumbleweed(g, t, SHOT + 0.5, 4)
   at(g, W / 2, GROUND, 1, 0, () => stand(g, after ? 0.5 * hit(t, SHOT, 0.5) : 0, 0.55 + 0.45 * beat))

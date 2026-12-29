@@ -1,6 +1,8 @@
 import { motion, useAnimate } from 'motion/react'
 import { memo, useEffect, useState, type ReactNode } from 'react'
 import { NEWS } from '../../core/music'
+import type { Team } from '../../core/types'
+import { TeamBadge } from './Scenes'
 import { Newsreader } from './Newsreader'
 import { useSongTime } from './useSongTime'
 
@@ -27,7 +29,7 @@ const HEADLINES = [
 const TICKER = ['Neonlysene var på tilbud', 'Det var introsangene ikke', 'Værten afviser at vise regnskabet', 'Champagnen er ikke berørt af besparelserne', 'Eksperter kalder budgettet ”meget lyserødt”', 'Buzzere kan afhentes, når de er betalt']
 
 /** Falsk nyhedsudsendelse, der bryder ind i rundens intro. Bliver stående med det sidste billede, til hosten går videre. */
-export function BreakingNews({ startedAt }: { startedAt: number }) {
+export function BreakingNews({ startedAt, teams }: { startedAt: number; teams: Team[] }) {
   const { t, now, blocked } = useSongTime(NEWS_SRC, startedAt, NEWS.seconds, true)
   // Genindlæses skærmen senere, vises slutbilledet uden den røde forside.
   const [late] = useState(() => Date.now() - startedAt > STUDIO * 1000)
@@ -47,7 +49,7 @@ export function BreakingNews({ startedAt }: { startedAt: number }) {
           {t >= STUDIO - 0.2 && (
             <>
               <Studio />
-              <Picture t={t} now={now} />
+              <Picture t={t} now={now} teams={teams} />
               <LowerThird headline={headline.text} />
             </>
           )}
@@ -166,9 +168,9 @@ const Ticker = memo(() => (
 ))
 
 /** Værten byder velkommen i studiet, så overtager grafikken, og til sidst er vi tilbage hos værten. */
-function Picture({ t, now }: { t: number; now: () => number }) {
+function Picture({ t, now, teams }: { t: number; now: () => number; teams: Team[] }) {
   if (t >= PRIZE) return <Newsreader key="slut" now={now}><Medal /></Newsreader>
-  if (t >= SOUND) return <Shown key="lyd"><Mouth /></Shown>
+  if (t >= SOUND) return <Shown key="lyd"><Mouth teams={teams} /></Shown>
   if (t >= NEON) return <Shown key="budget"><Budget t={t} /></Shown>
   return <Newsreader key="start" now={now}><Crash /></Newsreader>
 }
@@ -286,8 +288,8 @@ const NOISES = [
   { text: 'DING!', x: 1080, y: 380, turn: -5 },
 ]
 
-/** En mund, der selv leverer buzzerlyden. */
-const Mouth = memo(() => (
+/** En mund, der selv leverer buzzerlyden, med holdene på hver sin side. */
+const Mouth = memo(({ teams }: { teams: Team[] }) => (
   <div className="relative h-full w-[1500px]">
     <svg viewBox="-300 -300 600 600" className="absolute left-[450px] h-full">
       <motion.g animate={{ scaleY: [0.55, 1, 0.7, 1.05, 0.55] }} transition={{ duration: 0.9, repeat: Infinity }}>
@@ -297,6 +299,15 @@ const Mouth = memo(() => (
         <ellipse cx="0" cy="72" rx="95" ry="30" fill="#ff7a90" />
       </motion.g>
     </svg>
+    {[teams.slice(0, Math.ceil(teams.length / 2)), teams.slice(Math.ceil(teams.length / 2))].map((side, right) => (
+      <div key={right} className={`absolute inset-y-0 flex w-[430px] flex-wrap content-center items-center justify-center gap-5 ${right ? '-right-[60px]' : '-left-[60px]'}`}>
+        {side.map((team, i) => (
+          <motion.div key={team.id} initial={{ scale: 0, rotate: right ? 12 : -12 }} animate={{ scale: 1, rotate: right ? 4 : -4 }} transition={{ delay: 0.1 + i * 0.12, type: 'spring', stiffness: 260, damping: 15 }}>
+            <TeamBadge team={team} size={side.length === 1 ? 400 : side.length === 2 ? 270 : 190} />
+          </motion.div>
+        ))}
+      </div>
+    ))}
     {NOISES.map((n, i) => (
       <motion.div
         key={n.text}

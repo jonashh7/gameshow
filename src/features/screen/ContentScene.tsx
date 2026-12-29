@@ -31,7 +31,7 @@ export function ContentScene({ content, teams }: { content: LiveContent | null; 
           (content.video === 'mixtape' ? (
             <MixtapeIntro key={`mixtape-${content.startedAt}`} startedAt={content.startedAt ?? 0} number={content.number} subtitle={content.subtitle} />
           ) : isJingleIntro(content.video) ? (
-            <JingleIntroView key={`jingle-${content.startedAt}`} name={content.video} startedAt={content.startedAt ?? 0} title={content.title} news={content.news} />
+            <JingleIntroView key={`jingle-${content.startedAt}`} name={content.video} startedAt={content.startedAt ?? 0} title={content.title} news={content.news} teams={teams} />
           ) : content.video ? (
             <IntroVideo key={`video-${content.startedAt}`} video={content.video} sealKey={content.videoKey} startedAt={content.startedAt ?? 0} />
           ) : (
