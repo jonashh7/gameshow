@@ -9,8 +9,10 @@ const START = 0.15
 const ASK = [0.28, 0.42, 0.6, 1.1, 1.28, 1.6]
 /** "Nu er det tid til", og så slaget før pausen */
 const NOW = [2.7, 2.92, 3.05, 3.38, 3.82, 4.28]
-/** Klippet ind på ansigtet */
-const CLOSE = 2.5
+/** Holdet fatter det i pausen, lige før navnet */
+const GOT_IT = 4.45
+/** Hvert ord giver en ny bevægelse, og til sidst jubles der */
+const MOVES = [...ASK, ...NOW, GOT_IT + 0.14]
 const KORT = 5.06
 const SAGT = 5.73
 const DROP = 6.19
@@ -39,13 +41,12 @@ const TEAM: Look[] = [
 /** Ansigtets udtryk. Alle tal går fra 0 til 1, og `look` går fra -1 (venstre) til 1 (højre). */
 interface Mood {
   open?: number
-  puff?: number
   shut?: number
   doubt?: number
   look?: number
 }
 
-/** Kort sagt: en deltager forklarer på livet løs, sluger ordene igen, holder vejret og råber så rundens navn ud. */
+/** Kort sagt: en deltager forklarer på livet løs, holdet fatter det til sidst, og så bliver rundens navn råbt ud. */
 export function drawKortSagt(g: G, t: number, title: string) {
   const beat = pulse(t - START, BEAT)
   const drop = hit(t, DROP, 0.45)
@@ -55,16 +56,15 @@ export function drawKortSagt(g: G, t: number, title: string) {
   g.save()
   const quake = Math.max(drop, 0.8 * shout, 0.6 * end, 0.15 * drum)
   g.translate(Math.sin(t * 91) * 20 * quake, Math.cos(t * 77) * 14 * quake)
-  if (t < CLOSE) explain(g, t, beat, drum)
+  if (t < KORT) explain(g, t, beat, drum)
   else {
     rays(g, t)
-    if (t < KORT) holdBreath(g, t)
-    else shoutOut(g, t, beat, Math.max(drop, end))
+    shoutOut(g, t, beat, Math.max(drop, end))
   }
   bulbs(g, t, beat)
   words(g, t, title, beat, Math.max(drop, end))
   sparks(g, t - DROP)
-  const light = Math.max(0.7 * drop, 0.45 * hit(t, KORT, 0.2), 0.3 * end, 0.5 * hit(t, CLOSE, 0.15))
+  const light = Math.max(0.7 * drop, 0.6 * hit(t, KORT, 0.2), 0.3 * end)
   if (light > 0.01) {
     g.fillStyle = `rgba(255,255,255,${light})`
     g.fillRect(-100, -100, W + 200, H + 200)
@@ -76,9 +76,9 @@ export function drawKortSagt(g: G, t: number, title: string) {
   }
 }
 
-/** Studiet: deltageren fægter med armene, og holdet forstår ingenting. */
+/** Studiet: deltageren fægter med armene, og holdet er lost, til det endelig går op for dem. */
 function explain(g: G, t: number, beat: number, drum: number) {
-  const zoom = 1 + 0.05 * ramp(t, 0, CLOSE) + 0.015 * drum
+  const zoom = 1 + 0.07 * ramp(t, 0, KORT) + 0.015 * drum
   g.save()
   g.translate(W / 2, 620)
   g.scale(zoom, zoom)
@@ -86,17 +86,33 @@ function explain(g: G, t: number, beat: number, drum: number) {
   at(g, W / 2, H / 2, 1, 0, () => sprite(g, 'studie', [W + 80, H + 80], 1, paintStudio))
   // Holdet bag deres pult
   TEAM.forEach((look, i) => {
-    const doubt = back(ramp(t, 0.7 + i * 0.28, 0.25))
-    const no = Math.sin((t - 1.7) * 17 + i) * ramp(t, 1.75, 0.2)
-    at(g, 1040 + i * 205, 592 + (i % 2) * 26 - 8 * beat, 0.4, 0.1 * doubt * (i % 2 ? 1 : -1) + 0.05 * no, () => person(g, look, { doubt, look: -1 + 0.5 * no }))
+    const got = back(ramp(t, GOT_IT + [0.24, 0, 0.12, 0.36][i], 0.18))
+    const doubt = back(ramp(t, 0.7 + i * 0.28, 0.25)) * (1 - clamp(got))
+    const no = Math.sin((t - 1.7) * 17 + i) * ramp(t, 1.75, 0.2) * (1 - ramp(t, 2.6, 0.3))
+    // De gætter løs i anden halvdel
+    const guess = t > 2.9 && t < GOT_IT ? 0.3 * Math.max(0, Math.sin(t * 9 + i * 1.9)) : 0
+    const x = 1040 + i * 205
+    const y = 592 + (i % 2) * 26 - 8 * beat - 46 * got
+    if (got > 0) for (const s of [-1, 1]) {
+      const hand = mix(0, -205, got)
+      for (let f = 0; f < 3; f++) limb(g, look.skin, 13, [x + s * 78, y + hand, x + s * (64 + f * 16), y + hand - 40], 6)
+      limb(g, look.skin, 30, [x + s * 86, y + 60 + hand * 0.6, x + s * 78, y + hand], 7)
+      limb(g, look.top, 42, [x + s * 70, y + 230, x + s * 92, y + 90 + hand * 0.5], 7)
+    }
+    limb(g, look.skin, 38, [x, y + 70, x, y + 112], 7)
+    shape(g, look.top, () => g.roundRect(x - 84, y + 108, 168, 220, 46), 8)
+    at(g, x, y, 0.4, 0.1 * doubt * (i % 2 ? 1 : -1) + 0.05 * no, () => person(g, look, { doubt, open: Math.max(guess, 0.7 * clamp(got)), look: -1 + 0.5 * no }))
   })
   at(g, 1350, 850, 1, 0, () => sprite(g, 'pult', [980, 420], 1.1, paintDesk))
   player(g, 440, 985, t)
   ASK.forEach((from, i) => {
     if (t < from) return
-    const k = back(ramp(t, from, 0.22))
+    // Hver boble får en ny forklaring i sangens anden halvdel
+    const fresh = t >= NOW[i]
+    const k = back(ramp(t, fresh ? NOW[i] : from, 0.22))
     const [x, y] = [[790, 330], [1010, 190], [1260, 300], [1490, 170], [1680, 330], [800, 610]][i]
-    at(g, mix(540, x, clamp(k)), mix(400, y, clamp(k)) + 7 * Math.sin(t * 5 + i), 0.86 * k, 0.05 * Math.sin(t * 6 + i * 2), () => bubble(g, i))
+    const way = fresh ? 1 : clamp(k)
+    at(g, mix(540, x, way), mix(400, y, way) + 7 * Math.sin(t * 5 + i), (fresh ? mix(0.5, 0.86, k) : 0.86 * k) * (t >= GOT_IT ? 1 - easeIn(ramp(t, GOT_IT + i * 0.05, 0.16)) : 1), 0.05 * Math.sin(t * 6 + i * 2), () => bubble(g, fresh ? i + 6 : i))
   })
   g.restore()
 }
@@ -110,14 +126,21 @@ const POSES = [
   [-300, -540, 300, -540],
   [-90, -300, 250, -700],
   [-260, -690, 330, -560],
+  [-290, -400, 110, -360],
+  [-120, -700, 210, -700],
+  [-300, -560, 320, -380],
+  [-110, -320, 130, -690],
+  [-280, -660, 300, -660],
+  [-190, -420, 330, -500],
+  [-240, -700, 240, -700],
 ]
 
 function player(g: G, x: number, y: number, t: number) {
-  const n = ASK.filter((from) => t >= from).length
-  const k = n ? back(ramp(t, ASK[n - 1], 0.16)) : 1
+  const n = MOVES.filter((from) => t >= from).length
+  const k = n ? back(ramp(t, MOVES[n - 1], 0.16)) : 1
   const from = POSES[Math.max(0, n - 1)]
   const [lx, ly, rx, ry] = POSES[n].map((v, i) => mix(from[i], v, k) + 9 * Math.sin(t * 19 + i * 2))
-  const hop = n ? 34 * Math.sin(Math.PI * ramp(t, ASK[n - 1], 0.2)) : 0
+  const hop = n ? 34 * Math.sin(Math.PI * ramp(t, MOVES[n - 1], 0.2)) : 0
   at(g, x, y, 1, 0, () => {
     g.fillStyle = '#1a063055'
     g.beginPath()
@@ -201,34 +224,6 @@ function card(g: G, color: number) {
   })
 }
 
-/** Nærbilledet: ordene bliver slugt ét for ét, kinderne vokser, og så holdes vejret. */
-function holdBreath(g: G, t: number) {
-  const eaten = NOW.reduce((sum, at) => sum + back(ramp(t, at + 0.12, 0.14)), 0) / NOW.length
-  const strain = ramp(t, NOW[5] + 0.2, KORT - NOW[5] - 0.2)
-  const gulp = Math.max(...NOW.map((from) => (t >= from && t < from + 0.16 ? 1 : 0)))
-  const zoom = mix(1.2, 1.4, easeIn(ramp(t, CLOSE, KORT - CLOSE)))
-  const shake = 16 * strain * Math.sin(t * 95)
-  at(g, W / 2 + shake, 590, zoom, 0.02 * Math.sin(t * 7), () => person(g, PLAYER, { open: 0.45 * gulp, puff: eaten * (1 + 0.12 * strain), look: 0.7 * Math.sin(t * 9) * (1 - strain) }, 0.75 * strain))
-  // Damp ud af ørerne
-  if (strain > 0) for (let i = 0; i < 10; i++) {
-    const side = i % 2 ? 1 : -1
-    const k = (strain * 2.2 + rnd(i)) % 1
-    g.globalAlpha = (1 - k) * Math.min(1, strain * 4)
-    g.fillStyle = '#ffffff'
-    g.beginPath()
-    g.arc(W / 2 + side * (520 + k * 380), 520 - k * 170 + rnd(i + 9) * 60, 34 + 60 * k, 0, TAU)
-    g.fill()
-  }
-  g.globalAlpha = 1
-  NOW.forEach((from, i) => {
-    const k = easeIn(ramp(t, from - 0.12, 0.27))
-    if (k >= 1) return
-    const [x, y] = [[250, 300], [1670, 300], [210, 620], [1710, 620], [330, 900], [1590, 900]][i]
-    const show = back(ramp(t, CLOSE, 0.2))
-    at(g, mix(x, W / 2, k), mix(y, 750, k) + 8 * Math.sin(t * 5 + i), 1.05 * show * mix(1, 0.12, k), k * (i % 2 ? 2 : -2), () => bubble(g, i))
-  })
-}
-
 /** Navnet bliver råbt ud, og holdet springer op og jubler. */
 function shoutOut(g: G, t: number, beat: number, thump: number) {
   const settle = easeOut(ramp(t, DROP, 0.4))
@@ -270,13 +265,12 @@ function cards(g: G, s: number) {
   }
 }
 
-/** Et hoved med hår. 0,0 er midt i ansigtet, og hovedet er cirka 520 højt. `red` farver ansigtet. */
-function person(g: G, l: Look, m: Mood, red = 0) {
-  const { open = 0, puff = 0, shut = 0, doubt = 0, look = 0 } = m
+/** Et hoved med hår. 0,0 er midt i ansigtet, og hovedet er cirka 520 højt. */
+function person(g: G, l: Look, m: Mood) {
+  const { open = 0, shut = 0, doubt = 0, look = 0 } = m
   sprite(g, `bag${l.hair}${l.style}`, [1100, 1000], 1, (own) => paintHair(own, l))
   const chin = 235 + 90 * open
-  const wide = 205 + 25 * puff
-  const cheek = 165 + 105 * puff
+  const wide = 205
   const parts = () => {
     g.beginPath()
     g.moveTo(-wide, -90)
@@ -286,10 +280,6 @@ function person(g: G, l: Look, m: Mood, red = 0) {
     for (const s of [-1, 1]) {
       g.moveTo(s * wide + 44, -10)
       g.ellipse(s * wide, -10, 44, 56, 0, 0, TAU)
-      if (puff > 0.02) {
-        g.moveTo(s * cheek + 95 + 60 * puff, 95)
-        g.ellipse(s * cheek, 95, 95 + 60 * puff, 85 + 58 * puff, 0, 0, TAU)
-      }
     }
   }
   // Øreringene hænger bag kinderne
@@ -310,17 +300,10 @@ function person(g: G, l: Look, m: Mood, red = 0) {
   g.stroke()
   g.fillStyle = l.skin
   g.fill()
-  if (red > 0) {
-    g.globalAlpha = red
-    g.fillStyle = '#ff2447'
-    parts()
-    g.fill()
-    g.globalAlpha = 1
-  }
   g.fillStyle = '#ff3d7f66'
   for (const s of [-1, 1]) {
     g.beginPath()
-    g.ellipse(s * (140 + 110 * puff), 62, 44 + 24 * puff, 28 + 18 * puff, 0, 0, TAU)
+    g.ellipse(s * 140, 62, 44, 28, 0, 0, TAU)
     g.fill()
   }
   for (const s of [-1, 1]) at(g, s * 92, -60, [s, 1], 0, () => {
@@ -334,11 +317,10 @@ function person(g: G, l: Look, m: Mood, red = 0) {
       g.lineTo(52, 40)
       g.stroke()
     } else {
-      const big = 1 + 0.22 * puff
-      shape(g, '#ffffff', () => g.ellipse(0, 0, 60 * big, 70 * big, 0, 0, TAU), 12)
+      shape(g, '#ffffff', () => g.ellipse(0, 0, 60, 70, 0, 0, TAU), 12)
       g.fillStyle = INK
       g.beginPath()
-      g.arc(s * look * 26, 6, 27 - 8 * puff, 0, TAU)
+      g.arc(s * look * 26, 6, 27, 0, TAU)
       g.fill()
       g.fillStyle = '#fff'
       g.beginPath()
@@ -347,20 +329,20 @@ function person(g: G, l: Look, m: Mood, red = 0) {
       // Øjenskygge
       g.save()
       g.beginPath()
-      g.ellipse(0, 0, 60 * big, 70 * big, 0, 0, TAU)
+      g.ellipse(0, 0, 60, 70, 0, 0, TAU)
       g.clip()
       g.fillStyle = l.style === 'fladt' ? l.skin : l.band ?? TEAL
-      g.fillRect(-90, -120, 180, 86 - 36 * puff)
+      g.fillRect(-90, -120, 180, 86)
       g.fillStyle = INK
-      g.fillRect(-90, -36 - 36 * puff, 180, 10)
+      g.fillRect(-90, -36, 180, 10)
       g.restore()
     }
     // Bryn: det ene løftes, når holdet er i tvivl
     g.strokeStyle = INK
     g.lineWidth = 22
     g.beginPath()
-    const lift = -112 - 44 * puff - 20 * open - (s > 0 ? 46 : -18) * doubt
-    g.moveTo(-44, lift + 14 - 26 * puff)
+    const lift = -112 - 20 * open - (s > 0 ? 46 : -18) * doubt
+    g.moveTo(-44, lift + 14)
     g.quadraticCurveTo(10, lift - 24, 58, lift + 12)
     g.stroke()
   })
@@ -370,27 +352,17 @@ function person(g: G, l: Look, m: Mood, red = 0) {
   g.moveTo(-18, 34)
   g.quadraticCurveTo(0, 54, 20, 34)
   g.stroke()
-  mouth(g, open, puff, doubt, chin)
+  mouth(g, open, doubt, chin)
 }
 
-function mouth(g: G, open: number, puff: number, doubt: number, chin: number) {
+function mouth(g: G, open: number, doubt: number, chin: number) {
   if (open < 0.08) {
     g.lineWidth = 18
     g.strokeStyle = INK
     g.beginPath()
-    if (puff > 0.05) {
-      // Læberne er presset sammen
-      shape(g, '#e0245e', () => g.ellipse(0, 122, 46, 30, 0, 0, TAU), 12)
-      g.beginPath()
-      g.moveTo(-34, 122)
-      g.quadraticCurveTo(0, 112, 34, 122)
-      g.lineWidth = 9
-      g.stroke()
-    } else {
-      g.moveTo(-66, 128)
-      g.quadraticCurveTo(0, 128 + 40 * (1 - 2 * doubt), 66, 128 - 24 * doubt)
-      g.stroke()
-    }
+    g.moveTo(-66, 128)
+    g.quadraticCurveTo(0, 128 + 40 * (1 - 2 * doubt), 66, 128 - 24 * doubt)
+    g.stroke()
     return
   }
   const w = 62 + 78 * open
@@ -550,6 +522,55 @@ const PICTURES: ((g: G) => void)[] = [
       g.lineTo(-52, 36)
     }, 8)
   },
+  // Is
+  (g) => {
+    shape(g, ORANGE, () => [[-32, 2], [32, 2], [0, 82]].forEach(([x, y]) => g.lineTo(x, y)), 7)
+    shape(g, PINK, () => g.arc(0, -24, 42, 0, TAU), 7)
+    shape(g, '#e0245e', () => g.arc(4, -72, 13, 0, TAU), 6)
+  },
+  // Hjerte
+  (g) => shape(g, '#ff2f6d', () => {
+    g.moveTo(0, 66)
+    g.bezierCurveTo(-120, -14, -66, -96, 0, -38)
+    g.bezierCurveTo(66, -96, 120, -14, 0, 66)
+  }, 8),
+  // Nøgle
+  (g) => {
+    shape(g, YELLOW, () => [[-20, -12], [82, -12], [82, 34], [62, 34], [62, 12], [44, 12], [44, 28], [26, 28], [26, 12], [-20, 12]].forEach(([x, y]) => g.lineTo(x, y)), 7)
+    shape(g, YELLOW, () => g.arc(-44, 0, 36, 0, TAU), 7)
+    shape(g, '#ffffff', () => g.arc(-50, 0, 13, 0, TAU), 6)
+  },
+  // Ballon
+  (g) => {
+    g.lineWidth = 6
+    g.beginPath()
+    g.moveTo(0, 34)
+    g.quadraticCurveTo(22, 54, 0, 82)
+    g.stroke()
+    shape(g, CYAN, () => g.ellipse(0, -24, 46, 56, 0, 0, TAU), 8)
+    shape(g, CYAN, () => [[0, 30], [-12, 46], [12, 46]].forEach(([x, y]) => g.lineTo(x, y)), 5)
+  },
+  // Solbriller
+  (g) => {
+    g.lineWidth = 12
+    g.beginPath()
+    g.moveTo(-84, -20)
+    g.lineTo(84, -20)
+    g.stroke()
+    for (const s of [-1, 1]) shape(g, PINK, () => {
+      g.moveTo(s * 10, -20)
+      g.lineTo(s * 78, -20)
+      g.quadraticCurveTo(s * 80, 42, s * 44, 40)
+      g.quadraticCurveTo(s * 10, 38, s * 10, -20)
+    }, 8)
+  },
+  // Kaktus
+  (g) => {
+    limb(g, '#1fbf6b', 18, [0, 10, -42, 10, -42, -26], 6)
+    limb(g, '#1fbf6b', 18, [0, -8, 42, -8, 42, -44], 6)
+    limb(g, '#1fbf6b', 32, [0, 40, 0, -58], 7)
+    shape(g, ORANGE, () => [[-38, 38], [38, 38], [28, 80], [-28, 80]].forEach(([x, y]) => g.lineTo(x, y)), 7)
+  },
 ]
 
 /** Studievæg med 80'er-mønster og et gulv i neon. */
@@ -613,12 +634,11 @@ function paintDesk(g: G) {
 
 /** Stråler fra midten, som i en tegneserie. */
 function rays(g: G, t: number) {
-  const loud = t >= KORT
-  g.fillStyle = loud ? '#ff3d9a' : '#5a22b8'
+  g.fillStyle = '#ff3d9a'
   g.fillRect(-100, -100, W + 200, H + 200)
-  g.fillStyle = loud ? '#8f2be0' : '#7a35d8'
+  g.fillStyle = '#8f2be0'
   g.beginPath()
-  const turn = t * (loud ? 0.35 : 0.12)
+  const turn = t * 0.35
   for (let i = 0; i < 16; i++) {
     const a = turn + (i / 16) * TAU
     g.moveTo(W / 2, 620)
@@ -626,7 +646,7 @@ function rays(g: G, t: number) {
     g.lineTo(W / 2 + Math.cos(a + 0.2) * 1600, 620 + Math.sin(a + 0.2) * 1600)
   }
   g.fill()
-  if (loud) ring(g, t - KORT, '#ffffff')
+  ring(g, t - KORT, '#ffffff')
   ring(g, t - DROP, CYAN)
 }
 

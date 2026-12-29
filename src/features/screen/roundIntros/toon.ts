@@ -27,7 +27,10 @@ export function shape(g: G, color: string, path: () => void, edge = 9) {
   g.strokeStyle = INK
   g.lineWidth = edge
   g.lineJoin = 'round'
+  const cap = g.lineCap
+  g.lineCap = 'butt' // runde ender giver en prik i hjørnet af rect og roundRect
   g.stroke()
+  g.lineCap = cap
 }
 
 export function star(g: G, x: number, y: number, r: number, color: string) {
