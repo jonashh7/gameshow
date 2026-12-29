@@ -184,6 +184,15 @@ describe('minuspoint for forkert svar', () => {
     expect(penaltyRange(fixed, [plain, song])).toBe('1')
   })
 
+  it('lader det nærmeste hold vinde, når holdene skriver et tal', () => {
+    const written = { ...plain, phoneAnswer: true, answer: '5 dage' }
+    const at = { number: 1, total: 1, step: 0, answered: false }
+    const live = publishQuestion(written, less1, at)
+    expect(live).toMatchObject({ closest: true, phoneAnswer: 'text' })
+    expect(live).not.toHaveProperty('penalty')
+    for (const other of [{ ...written, answer: '37,0 grader i Ødum og Odense' }, { ...written, phoneAnswer: false }]) expect(publishQuestion(other, less1, at)).not.toHaveProperty('closest')
+  })
+
   it('koster ikke noget i opgaver, ved skriftlige svar og i runder uden reglen', () => {
     const fixed = { ...round, config: { penalty: 1 } }
     expect(penaltyFor({ ...plain, answer: '' }, fixed)).toBe(0)

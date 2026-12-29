@@ -2,7 +2,7 @@ import { Check, Pause, Play, QrCode, RotateCcw, Trophy, X } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import {
-  boardQuestions, boardTurn, configUsed, guessHint, hasNews, hasPhoneAnswer, isReadAloud, nextTeam, penaltyRange, qrOn, needsBoth, snippetLabel, snippetsOf, snippetWorth, turnsPerTeam, usedTiles, type LiveTimer, type Question, type Round,
+  boardQuestions, boardTurn, configUsed, guessHint, hasNews, hasPhoneAnswer, isClosest, isReadAloud, nextTeam, penaltyRange, qrOn, needsBoth, snippetLabel, snippetsOf, snippetWorth, turnsPerTeam, usedTiles, type LiveTimer, type Question, type Round,
 } from '../../core/content'
 import { NEWS } from '../../core/music'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
@@ -170,12 +170,17 @@ function LiveQuestion({ title }: { title: string }) {
       {isReadAloud(r) && !answered && <p className="-mb-1 text-sm font-bold text-cyan-200">📣 Læs op. Teksten står ikke på skærmen.</p>}
       <QuestionDetails round={r} q={q} step={lq.step} points={lq.points} note={false} />
       {playable && <MediaButtons q={q} playing={lq.mediaPlaying} played={lq.mediaPlaying || lq.mediaNonce > 0} snippet={lq.snippet} answered={answered} noWrong={!!lq.penalty} />}
+      {isClosest(q) && (
+        <p className="rounded-lg border border-cyan-400/60 bg-cyan-500/15 px-2.5 py-1.5 text-sm leading-snug font-bold text-cyan-100 sm:text-base">
+          ✍️ Begge hold skriver et bud. Det nærmeste får {lq.points} point, og er de lige tæt på, får begge. Ingen får minus.
+        </p>
+      )}
       {lq.penalty && !answered && <Penalty cost={`${lq.penalty}`} tap />}
       {(isBoard || lq.task) && <TurnPicker label={lq.task ? 'Hvem er på?' : 'Hvem svarer?'} active={lq.turn ?? null} onPick={(id) => setTurn(r, id)} />}
       {lq.task && <TaskWinner turn={lq.turn ?? null} winner={lq.winner} />}
       {!answered && !lq.task && (
         <div className="flex gap-2 empty:hidden">
-          {!playable && !lq.penalty && <WrongButton />}
+          {!playable && !lq.penalty && !isClosest(q) && <WrongButton />}
           {hasPhoneAnswer(q) && <QrToggle round={r} short />}
         </div>
       )}

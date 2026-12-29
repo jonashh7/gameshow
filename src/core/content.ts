@@ -213,6 +213,8 @@ export type LiveQuestion = {
   winner?: string
   /** Svarskiltet på telefonen: to knapper eller et skrivefelt. Skærmen viser QR-koden, indtil svaret afsløres. */
   phoneAnswer?: PhoneAnswer
+  /** Svaret er et tal, som holdene skriver et bud på. Det nærmeste hold vinder. */
+  closest?: true
   /** Tæller op, hver gang hosten trykker "Forkert", så skærmen viser det røde kryds. */
   wrong?: number
 }
@@ -386,6 +388,9 @@ export type PhoneAnswer = 'yesno' | 'text'
 /** Har spørgsmålet et svarskilt på telefonen, når QR-koden er slået til? */
 export const hasPhoneAnswer = (q: Question) => q.phoneAnswer && !q.media
 
+/** Skriver holdene et bud på et tal, f.eks. "5 dage"? Så vinder det nærmeste hold, også når ingen rammer. */
+export const isClosest = (q: Question) => hasPhoneAnswer(q) && /^\d+([.,]\d+)?( [a-zæøå]+)?$/i.test(q.answer.trim())
+
 /** Hosten kan slå QR-koden fra for en runde, f.eks. når holdene svarer med rigtige skilte. */
 export const qrOn = (r: Round) => r.config.phoneQr !== false
 
@@ -427,6 +432,7 @@ export function publishQuestion(
     step,
     ...(snippets.length > 0 && { snippet }),
     ...(phoneAnswerFor(q, r) && { phoneAnswer: phoneAnswerFor(q, r) }),
+    ...(isClosest(q) && { closest: true as const }),
     ...(r.kind !== 'board' && isTask(q) && { task: true, turn: opts.turn ?? null }),
     ...(r.kind === 'board' && { category: q.category, used: opts.used ?? [], turn: opts.turn ?? null, opener: opts.opener ?? null }),
   }
