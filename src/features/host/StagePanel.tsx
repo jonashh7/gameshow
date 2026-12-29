@@ -10,7 +10,7 @@ import { useShow } from '../../core/store'
 import { isVar, verdictOf, type Verdict } from '../../core/varCheck'
 import { useIntroOver } from '../../core/useIntroOver'
 import { formatTimer, useTimerLeft } from '../../core/useTimerLeft'
-import { crownTask, currentLiveQuestion, decideVar, goToStep, markWrong, mediaControl, popCorks, roundNumber, routeNow, setQr, setTurn, showTimer, teamOrder, toggleTimer } from './liveContent'
+import { accuse, crownTask, currentLiveQuestion, decideVar, goToStep, markWrong, mediaControl, popCorks, roundNumber, routeNow, setQr, setTurn, showTimer, teamOrder, toggleTimer } from './liveContent'
 import { usePrepared } from './prepared'
 import { PerksPicker } from './PerksPicker'
 import { Note, QuestionDetails } from './QuestionDetails'
@@ -143,6 +143,7 @@ function Now({ round }: { round?: Round }) {
 
 /** VAR-tjekket kører, til hosten afgør det. */
 function VarPanel({ verdict }: { verdict: Verdict | null }) {
+  const suspect = useShow((s) => s.snapshot.live.suspect)
   return (
     <Stage title="VAR-tjek" note={verdict ? 'Afgjort' : 'Dommeren kigger'}>
       <div className="grid grid-cols-2 gap-2">
@@ -153,6 +154,7 @@ function VarPanel({ verdict }: { verdict: Verdict | null }) {
           <X size={24} className="shrink-0" /> Afvist
         </button>
       </div>
+      <TurnPicker label="Hvem brokker sig? Kommer på forbryderfoto" active={suspect} onPick={accuse} />
       <Text>{verdict ? 'Skal det ændre stillingen, så ret pointene nedenfor.' : 'Træk den, så længe det er sjovt. Showet står stille imens.'}</Text>
     </Stage>
   )

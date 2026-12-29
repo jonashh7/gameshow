@@ -292,7 +292,7 @@ export function toggleOverlay(scene: 'scoreboard' | 'pause' | 'black' | 'var') {
   const content = atRest(live.content, Date.now())
   if (scene === 'scoreboard') return dispatch({ type: 'live.set', patch: { scene: live.scene === 'scoreboard' && content ? 'content' : 'scoreboard', resumeScene: null, content } })
   if (live.scene === scene) return dispatch({ type: 'live.set', patch: { scene: under, resumeScene: null } })
-  dispatch({ type: 'live.set', patch: { scene, resumeScene: under, content } })
+  dispatch({ type: 'live.set', patch: { scene, resumeScene: under, content, ...(scene === 'var' && { suspect: null }) } })
 }
 
 /** Starter VAR-tjekket. Er det i gang, fortsætter showet, hvor det slap. */
@@ -302,6 +302,12 @@ export function toggleVar() {
   if (live.scene === 'winner' && Date.now() < (live.winnerAt ?? 0) + WINNER_SECONDS * 1000) return // vindersangen får lov at blive færdig
   if (isVar(live.scene)) dispatch({ type: 'live.set', patch: { scene: live.resumeScene ?? 'scoreboard', resumeScene: null } })
   else toggleOverlay('var')
+}
+
+/** Holdet, der brokker sig, kommer på forbryderfoto. Et tryk mere tager det væk igen. */
+export function accuse(teamId: string) {
+  const { live } = useShow.getState().snapshot
+  if (isVar(live.scene)) dispatch({ type: 'live.set', patch: { suspect: live.suspect === teamId ? null : teamId } })
 }
 
 /** Dommerens afgørelse. Den kan laves om, så længe den står på skærmen. */

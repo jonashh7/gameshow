@@ -7,6 +7,7 @@ import { ContentScene } from './ContentScene'
 import { TeamBadge } from './Scenes'
 import { ScoreBar } from './ScoreBar'
 import { ScoreboardScene } from './ScoreboardScene'
+import { Mugshot } from './Mugshot'
 import { startVarSound } from './sound'
 import { STAGE_H, STAGE_W } from './Stage'
 import { WheelScene } from './WheelScene'
@@ -42,6 +43,7 @@ export function VarScene(props: Props) {
   useEffect(() => (present ? startVarSound(verdict ?? 'tjek') : undefined), [verdict, present])
   const { text, decided } = useScript(verdict)
   const result = verdict && decided ? RULINGS[verdict] : null
+  const suspect = props.teams.find((t) => t.id === props.live.suspect)
   const middle = Math.ceil(props.teams.length / 2)
 
   return (
@@ -75,13 +77,14 @@ export function VarScene(props: Props) {
             >
               <Situation {...props} />
             </motion.div>
-            {verdict ? <motion.div className="absolute inset-0 bg-[#0b0614]" initial={{ opacity: 0 }} animate={{ opacity: decided ? 0.55 : 0.78 }} /> : <Viewfinder />}
+            {verdict ? <motion.div className="absolute inset-0 bg-[#0b0614]" initial={{ opacity: 0 }} animate={{ opacity: decided ? 0.55 : 0.78 }} /> : suspect ? null : <Viewfinder />}
+            <AnimatePresence>{suspect && <Mugshot key={suspect.id} team={suspect} verdict={decided ? verdict : null} />}</AnimatePresence>
             {verdict && !decided && <Deciding />}
           </div>
         </div>
       </motion.div>
 
-      {result && <Stamp key={verdict} color={result.color} word={result.word} party={verdict === 'medhold'} />}
+      {result && <Stamp key={verdict} color={result.color} word={result.word} party={verdict === 'medhold'} aside={!!suspect} />}
 
       <motion.div
         className="absolute inset-x-[120px] bottom-[34px] flex h-[112px] items-center justify-center rounded-full border-4 bg-[#0b0614e6]"
@@ -256,7 +259,7 @@ const CONFETTI = Array.from({ length: 44 }, (_, i) => {
 })
 
 /** Ordet falder hen over storskærmen, på samme slag som i lyden (HIT i scripts/make-var-sounds.py). */
-function Stamp({ color, word, party }: { color: string; word: string; party: boolean }) {
+function Stamp({ color, word, party, aside }: { color: string; word: string; party: boolean; /** Glider bagefter op i hjørnet, så forbryderfotoet kan ses. */ aside: boolean }) {
   return (
     <div className="pointer-events-none absolute inset-0 z-10" data-stamp>
       <motion.div className="absolute inset-0" style={{ background: color }} initial={{ opacity: 0.6 }} animate={{ opacity: 0 }} transition={{ duration: 0.6 }} />
@@ -267,6 +270,7 @@ function Stamp({ color, word, party }: { color: string; word: string; party: boo
           ))}
         </div>
       )}
+      <motion.div className="absolute inset-0" initial={false} animate={aside ? { x: -390, y: -215, scale: 0.42 } : { x: 0, y: 0, scale: 1 }} transition={aside ? { delay: 1.5, duration: 0.45, ease: 'easeInOut' } : { duration: 0 }}>
       <motion.div className="absolute inset-x-0 top-[532px] flex justify-center" style={{ y: '-50%' }} initial={{ scale: 3, rotate: -14, opacity: 0.3 }} animate={{ scale: [3, 1, 1.06, 1], rotate: -5, opacity: 1 }} transition={{ duration: 0.34, times: [0, 0.35, 0.65, 1], ease: 'easeIn' }}>
         <div
           className="rounded-[36px] border-[14px] bg-[#0b0614ee] px-[56px] py-[26px] leading-none whitespace-nowrap text-white"
@@ -274,6 +278,7 @@ function Stamp({ color, word, party }: { color: string; word: string; party: boo
         >
           {word}
         </div>
+      </motion.div>
       </motion.div>
     </div>
   )

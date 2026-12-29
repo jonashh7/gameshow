@@ -21,7 +21,7 @@ export function ScoreboardScene({ startedAt = null, teams, events }: { startedAt
   useEffect(() => champagne.update(teams, events), [champagne, teams, events])
   const shaking = useSongOver(startedAt, SHAKE_FROM)
   const quiet = useSongOver(startedAt, SHAKE_END)
-  const popped = useSongOver(startedAt, CHAMPAGNE_SECONDS - 4)
+  const popped = useSongOver(startedAt, CHAMPAGNE_SECONDS - 3.4)
   const rows = pours(teams, events)
   const tied = rows.length > 1 && rows.every((r) => r.leads)
   const evenOut = useSongOver(startedAt, FIRST_POP + 0.8)

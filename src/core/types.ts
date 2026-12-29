@@ -54,6 +54,8 @@ export type LiveState = {
   musicVolume: number
   /** Tidspunkt (ms) hvor champagneflaskerne på stillingen blev rystet. */
   corksAt: number | null
+  /** Holdet, der brokker sig under VAR-tjekket, og derfor er på forbryderfoto. null = intet hold valgt. */
+  suspect: string | null
   /** Hvor langt showet er nået på spillepladen. -1 = ikke begyndt. */
   progress: number
   /** Stiger ved hver ændring. Bruges til "seneste handling vinder". */
@@ -94,6 +96,7 @@ export const initialLive = (): LiveState => ({
   musicOff: false,
   musicVolume: 50,
   corksAt: null,
+  suspect: null,
   progress: -1,
   version: 0,
 })

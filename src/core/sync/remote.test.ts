@@ -21,9 +21,9 @@ function fakeDb(row: Record<string, unknown> | null = null) {
 const read = async (db: ReturnType<typeof fakeDb>) => (await fetchChanged(db as unknown as SupabaseClient, 'x', new Set(['live_state']))).live
 
 describe('live-tilstanden i databasen', () => {
-  it('kommer uændret tilbage, også champagnen, der ligger sammen med hjulet', async () => {
+  it('kommer uændret tilbage, også forbryderfotoet og champagnen, der ligger sammen med hjulet', async () => {
     const db = fakeDb()
-    const live = { ...initialLive(), isLive: true, corksAt: 123_000, version: 7 }
+    const live = { ...initialLive(), isLive: true, suspect: 'rød', corksAt: 123_000, version: 7 }
     await applyRemote(db as unknown as SupabaseClient, { type: 'live.set', patch: {} }, { ...emptySnapshot('x'), live })
     expect(await read(db)).toEqual(live)
   })
@@ -31,6 +31,6 @@ describe('live-tilstanden i databasen', () => {
     const db = fakeDb()
     await applyRemote(db as unknown as SupabaseClient, { type: 'live.set', patch: {} }, emptySnapshot('x'))
     db.row!.wheel = initialWheel()
-    expect(await read(db)).toMatchObject({ corksAt: null, wheel: initialWheel() })
+    expect(await read(db)).toMatchObject({ suspect: null, corksAt: null, wheel: initialWheel() })
   })
 })

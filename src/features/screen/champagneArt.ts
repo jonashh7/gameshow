@@ -269,7 +269,7 @@ function splash(g: G, s: number) {
     const hitAt = 0.15 + rnd(i + 5) * 0.5
     const grow = back(ramp(s, hitAt, 0.16))
     if (grow <= 0) continue
-    const slide = easeIn(ramp(s, 0.7 + rnd(i + 9) * 0.5, 1.8)) * (1000 + 500 * rnd(i + 3))
+    const slide = easeIn(ramp(s, 0.65 + rnd(i + 9) * 0.45, 1.6)) * (1000 + 500 * rnd(i + 3))
     const r = 60 + 170 * rnd(i + 21) ** 1.5
     const px = ((i * 0.618) % 1) * W
     const py = rnd(i + 41) * H + slide
@@ -278,7 +278,7 @@ function splash(g: G, s: number) {
       const run = g.createLinearGradient(0, py - Math.min(slide, 500), 0, py)
       run.addColorStop(0, 'rgba(255,246,214,0)')
       run.addColorStop(1, 'rgba(255,246,214,.4)')
-      g.globalAlpha = 1 - ramp(s, 1.8, 1.4)
+      g.globalAlpha = 1 - ramp(s, 1.6, 1.3)
       g.fillStyle = run
       g.fillRect(px - r * 0.5, py - Math.min(slide, 500), r, Math.min(slide, 500))
       g.globalAlpha = 1
