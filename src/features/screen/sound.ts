@@ -70,12 +70,12 @@ export const bang = () => noise(500, 0.9, 0.35)
 
 // Lydene til svar og point er indspillet i introsangens toneart og tempo. De ligger i public/audio/fx/.
 
-export type Fx = 'rigtigt' | 'forkert' | 'minus' | 'afsloer' | 'foering' | 'raes' | 'nyhed' | 'efterlyst' | 'soem' | 'foto' | 'tremmer' | 'var-tjek' | 'var-medhold' | 'var-afvist' | VarVoice
+export type Fx = 'rigtigt' | 'forkert' | 'minus' | 'afsloer' | 'foering' | 'foto' | 'tremmer' | 'var-tjek' | 'var-medhold' | 'var-afvist' | VarVoice
 /** Speakerens stemme til VAR-tjekket. Skærmen virker også uden. */
 export type VarVoice = 'var-tjek-stemme' | 'var-medhold-stemme' | 'var-afvist-stemme'
 /** Stemmefilerne, der ligger i public/audio/fx/. */
 const VAR_VOICES: VarVoice[] = ['var-tjek-stemme', 'var-medhold-stemme', 'var-afvist-stemme']
-const FX: Fx[] = ['rigtigt', 'forkert', 'minus', 'afsloer', 'foering', 'raes', 'nyhed', 'efterlyst', 'soem', 'foto', 'tremmer', 'var-tjek', 'var-medhold', 'var-afvist', ...VAR_VOICES]
+const FX: Fx[] = ['rigtigt', 'forkert', 'minus', 'afsloer', 'foering', 'foto', 'tremmer', 'var-tjek', 'var-medhold', 'var-afvist', ...VAR_VOICES]
 const buffers = new Map<Fx, AudioBuffer>()
 
 /** Hentes, når skærmen åbnes, så lydene er klar og virker, selv hvis nettet ryger. */
@@ -94,16 +94,14 @@ export async function loadFx() {
   }
 }
 
-/** `offset` er sekunder inde i lyden. Returnerer stop. */
-export function playFx(name: Fx, offset = 0): () => void {
+export function playFx(name: Fx) {
   const buffer = buffers.get(name)
-  if (!ctx || !buffer || offset >= buffer.duration) return () => {}
+  if (!ctx || !buffer) return
   void ctx.resume()
   const src = ctx.createBufferSource()
   src.buffer = buffer
   src.connect(ctx.destination)
-  src.start(0, offset)
-  return () => src.stop()
+  src.start()
 }
 
 /** Skal passe med scripts/make-var-sounds.py: åbningen, og derefter fire takter ved 120 BPM, der gentages. */

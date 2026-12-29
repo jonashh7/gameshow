@@ -2,8 +2,6 @@ import { motion, useAnimate } from 'motion/react'
 import { memo, useEffect, useState, type ReactNode } from 'react'
 import { NEWS } from '../../core/music'
 import type { Team } from '../../core/types'
-import { reportsFor } from '../../core/teamJokes'
-import { NewsReport, useReport } from './NewsReport'
 import { TeamBadge } from './Scenes'
 import { Newsreader } from './Newsreader'
 import { useSongTime } from './useSongTime'
@@ -30,7 +28,7 @@ const HEADLINES = [
 ]
 const TICKER = ['Neonlysene var på tilbud', 'Det var introsangene ikke', 'Værten afviser at vise regnskabet', 'Champagnen er ikke berørt af besparelserne', 'Eksperter kalder budgettet ”meget lyserødt”', 'Buzzere kan afhentes, når de er betalt']
 
-/** Falsk nyhedsudsendelse, der bryder ind i rundens intro. Når oplæseren er færdig, kommer der et indslag om hvert hold, til hosten går videre. */
+/** Falsk nyhedsudsendelse, der bryder ind i rundens intro. Bliver stående med det sidste billede, til hosten går videre. */
 export function BreakingNews({ startedAt, teams }: { startedAt: number; teams: Team[] }) {
   const { t, now, blocked } = useSongTime(NEWS_SRC, startedAt, NEWS.seconds, true)
   // Genindlæses skærmen senere, vises slutbilledet uden den røde forside.
@@ -40,9 +38,6 @@ export function BreakingNews({ startedAt, teams }: { startedAt: number; teams: T
   useEffect(() => {
     if (sting && !late && scope.current) void animate(scope.current, { x: [0, -24, 18, -8, 0], y: [0, 12, -10, 4, 0] }, { duration: 0.4 })
   }, [sting, late, animate, scope])
-
-  const reports = reportsFor(teams)
-  const report = useReport(startedAt + NEWS.seconds * 1000, reports.length)
 
   if (t < 0) return null
   const headline = HEADLINES.findLast((h) => t >= h.at) ?? HEADLINES[0]
@@ -54,8 +49,8 @@ export function BreakingNews({ startedAt, teams }: { startedAt: number; teams: T
           {t >= STUDIO - 0.2 && (
             <>
               <Studio />
-              {report === null ? <Picture t={t} now={now} teams={teams} /> : <NewsReport key={report} report={reports[report % reports.length]} />}
-              <LowerThird tag={report === null ? undefined : reports[report % reports.length].source} headline={report === null ? headline.text : reports[report % reports.length].text} />
+              <Picture t={t} now={now} teams={teams} />
+              <LowerThird headline={headline.text} />
             </>
           )}
           {!late && t < STUDIO + 0.8 && <Front leaving={t >= STUDIO} />}
@@ -138,11 +133,11 @@ const Studio = memo(() => (
 ))
 
 /** Rød etiket, overskrift og rullende tekst i bunden. */
-function LowerThird({ tag = 'BREAKING NEWS', headline }: { tag?: string; headline: string }) {
+function LowerThird({ headline }: { headline: string }) {
   return (
     <motion.div className="absolute inset-x-0 bottom-0" initial={{ y: 400 }} animate={{ y: 0 }} transition={{ delay: 0.35, duration: 0.45, ease: 'easeOut' }}>
       <div className="inline-block px-[70px] py-4 text-[44px] leading-none font-extrabold text-white" style={{ background: RED }}>
-        {tag}
+        BREAKING NEWS
       </div>
       <div className="h-[170px] overflow-hidden bg-white px-[70px]">
         <motion.div key={headline} className="text-[88px] leading-[166px] font-extrabold tracking-tight whitespace-nowrap text-[#0b1a45]" initial={{ y: 170 }} animate={{ y: 0 }} transition={{ duration: 0.3, ease: 'easeOut' }}>

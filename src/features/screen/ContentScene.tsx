@@ -16,7 +16,6 @@ import { MixtapeIntro } from './MixtapeIntro'
 import { PrizeWheelIntro, WheelIntro } from './WheelIntro'
 import { AboveScoreBar } from './ScoreBar'
 import { TeamBadge } from './Scenes'
-import { WantedScene } from './WantedScene'
 import { TimerView } from './TimerView'
 
 export function ContentScene({ content, teams }: { content: LiveContent | null; teams: Team[] }) {
@@ -44,7 +43,6 @@ export function ContentScene({ content, teams }: { content: LiveContent | null; 
           ) : (
             <AboveScoreBar key="map"><MapScene map={content} teams={teams} /></AboveScoreBar>
           ))}
-        {content?.kind === 'wanted' && <WantedScene key={`efterlyst-${content.startedAt}`} startedAt={content.startedAt} teams={teams} />}
         {content?.kind === 'wheel-intro' && <PrizeWheelIntro key={`hjul-${content.startedAt}`} startedAt={content.startedAt} team={teams.find((t) => t.id === content.teamId) ?? null} />}
         {content?.kind === 'guess' && <AboveScoreBar key={`guess-${content.roundId}`}><GuessView g={content} /></AboveScoreBar>}
         {content?.kind === 'board' && <AboveScoreBar key={`board-${content.roundId}`}><BoardView b={content} turn={turn} /></AboveScoreBar>}

@@ -5,6 +5,7 @@ import type { Team } from '../../core/types'
 import { BreakingNews, NEWS_COVERS } from './BreakingNews'
 import { DRAW, jingleSrc } from './roundIntros'
 import { H, RETRO, W } from './roundIntros/draw'
+import { makePosters, type Face, type Poster } from './roundIntros/posters'
 import { smoothClock } from './smoothClock'
 import { useSongTime } from './useSongTime'
 
@@ -12,6 +13,14 @@ import { useSongTime } from './useSongTime'
 export function JingleIntroView({ name, startedAt, title, news, teams }: { name: JingleIntro; startedAt: number; title: string; news?: boolean; teams: Team[] }) {
   const { now, blocked } = useSongTime(jingleSrc(name), startedAt, VIDEO_SECONDS[name])
   const canvas = useRef<HTMLCanvasElement>(null)
+  // Holdenes billeder hænger på små plakater bag cowboyerne.
+  const posters = useRef<Poster[]>([])
+  const faces = JSON.stringify(name === 'aftraekker' ? teams.map((team) => [team.photoUrl, team.color, team.name]) : [])
+  useEffect(() => {
+    let gone = false
+    void makePosters(JSON.parse(faces) as Face[]).then((made) => !gone && (posters.current = made))
+    return () => void (gone = true)
+  }, [faces])
   useEffect(() => {
     const g = canvas.current?.getContext('2d')
     if (!g) return
@@ -23,7 +32,7 @@ export function JingleIntroView({ name, startedAt, title, news, teams }: { name:
       t = Math.max(t, smooth(now(), ts)) // spring aldrig tilbage, når sangen slutter, og uret tager over
       g.setTransform(1, 0, 0, 1, 0, 0)
       g.globalAlpha = 1
-      DRAW[name](g, t, title)
+      DRAW[name](g, t, title, posters.current)
       if (news && t > NEWS_AT + NEWS_COVERS) return // skjult bag nyheden, så der er ingen grund til at tegne videre
       raf = requestAnimationFrame(frame)
     }

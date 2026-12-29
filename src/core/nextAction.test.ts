@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { publishBoard, publishQuestion, questionSchema, roundSchema, type LiveTimer, type Round } from './content'
 import { publishMap } from './map'
-import { NEWS, NEWS_AT, PRIZE_INTRO_SECONDS, introSeconds, RACE_SECONDS, REPORT_SECONDS } from './music'
+import { NEWS, NEWS_AT, PRIZE_INTRO_SECONDS } from './music'
 import { nextAction, TRAVEL_MS, travelMs } from './nextAction'
 import { emptySnapshot, type LiveState, type Snapshot } from './types'
 
@@ -62,14 +62,12 @@ describe('Næste-knappen', () => {
     expect(intro(PRIZE_INTRO_SECONDS + 0.5).run).toBeNull()
     expect(intro(PRIZE_INTRO_SECONDS + 1)).toMatchObject({ label: 'Start Lykkehjulet', run: { do: 'prize-wheel' } })
 
-    // Efter hjulet kommer efterlyst-plakaterne, og derefter reglerne.
-    const wanted = { label: 'Vis efterlyst-plakaterne', run: { do: 'wanted', round: { id: 'quiz' } } }
-    expect(next({ content: { kind: 'wanted', roundId: 'quiz', startedAt: 99_000 } }, { content: withTask })).toMatchObject({ label: 'Forklar reglerne', run: { do: 'rules', round: { id: 'quiz' } } })
+    const rules = { label: 'Forklar reglerne', run: { do: 'rules', round: { id: 'quiz' } } }
     const onWheel = (patch: Partial<LiveState['wheel']>) => next({ scene: 'wheel', content: lq, wheel: wheel({ mode: 'buzzer', teamId: 'Rød', ...patch }) }, { content: withTask })
     expect(onWheel({}).label).toBe('Tryk SPIN nedenfor')
     // Kun vinderen spinner, så der er ikke et næste hold.
-    expect(onWheel({ spin, spun: ['Rød'] })).toMatchObject(wanted)
-    expect(next({ content: lq }, { content: withTask })).toMatchObject(wanted)
+    expect(onWheel({ spin, spun: ['Rød'] })).toMatchObject(rules)
+    expect(next({ content: lq }, { content: withTask })).toMatchObject(rules)
     const shown = { kind: 'round-intro' as const, roundId: 'quiz', number: 1, title: '', subtitle: '', rules: true as const }
     expect(next({ content: shown }, { content: withTask })).toMatchObject({ label: 'Første spørgsmål', run: { do: 'question', question: { id: 'a' } } })
   })
@@ -80,7 +78,6 @@ describe('Næste-knappen', () => {
       next({ content: { kind: 'round-intro', roundId: 'buzz', number: 1, title: '', subtitle: '', video: 'aftraekker', startedAt: 100_000 - seconds * 1000, news: true } }, { content: withNews })
     expect(at(1).run).toMatchObject({ do: 'news' })
     expect(at(NEWS_AT + 1)).toMatchObject({ label: 'Spring nyheden over', run: { do: 'question', question: { id: 'lyd' } } })
-    expect(introSeconds({ kind: 'round-intro', roundId: 'buzz', number: 1, title: '', subtitle: '', news: true, newsTeams: 2 })).toBe(NEWS_AT + NEWS.seconds + 2 * REPORT_SECONDS)
     expect(at(NEWS_AT + NEWS.seconds)).toMatchObject({ label: 'Vis opgaven', run: { do: 'question', question: { id: 'lyd' } } })
   })
   it('lader sangens egne knapper styre lyden og fører kun videre til svaret', () => {
@@ -120,10 +117,7 @@ describe('Næste-knappen', () => {
   })
   it('viser stillingen én gang efter uret og går så til næste runde', () => {
     const done: LiveTimer = { kind: 'timer', roundId: 'ur', roundTitle: '', subtitle: '', totalMs: 30_000, remainingMs: 30_000, endsAt: 90_000, turn: 4, teamId: 'Blå' }
-    expect(next({ content: done })).toMatchObject({ label: 'Vis stillingen', run: { do: 'race' } })
-    // Ræset kan springes over og er væk, når det er kørt færdigt.
-    expect(next({ content: done, scene: 'scoreboard', raceAt: 99_000 })).toMatchObject({ label: 'Spring ræset over', run: { do: 'scoreboard' } })
-    expect(next({ content: done, scene: 'scoreboard', raceAt: 100_000 - RACE_SECONDS * 1000 }).label).toBe('Næste runde: musik')
+    expect(next({ content: done })).toMatchObject({ label: 'Vis stillingen', run: { do: 'scoreboard' } })
     expect(next({ content: done, scene: 'scoreboard' })).toMatchObject({ label: 'Næste runde: musik', run: { do: 'goto', stop: 4 } })
     // Midt i runden fører knappen stadig tilbage til uret.
     expect(next({ content: { ...done, turn: 1, teamId: 'Rød' }, scene: 'scoreboard' }).run).toEqual({ do: 'content' })

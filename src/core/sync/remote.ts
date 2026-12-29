@@ -26,8 +26,8 @@ type LiveRow = {
   content: LiveContent | null
   intro_started_at: number | null
   signup_open: boolean
-  /** Forbryderfotoet og ræset ligger sammen med hjulet, så databasen ikke skal have nye kolonner lige før showet. */
-  wheel: (WheelState & Partial<Pick<LiveState, 'suspect' | 'raceAt'>>) | null
+  /** Forbryderfotoet ligger sammen med hjulet, så databasen ikke skal have en ny kolonne lige før showet. */
+  wheel: (WheelState & Partial<Pick<LiveState, 'suspect'>>) | null
   winner_at: number | null
   music_off: boolean
   music_volume: number
@@ -54,7 +54,7 @@ const eventFromRow = (r: EventRow): ScoreEvent => ({
   createdAt: r.created_at,
 })
 const liveFromRow = (r: LiveRow): LiveState => {
-  const { suspect = null, raceAt = null, ...wheel } = { ...initialWheel(), ...r.wheel }
+  const { suspect = null, ...wheel } = { ...initialWheel(), ...r.wheel }
   return {
     isLive: r.is_live,
     scene: r.scene,
@@ -65,7 +65,6 @@ const liveFromRow = (r: LiveRow): LiveState => {
     signupOpen: r.signup_open,
     wheel,
     suspect,
-    raceAt,
     winnerAt: r.winner_at === null ? null : Number(r.winner_at),
     musicOff: r.music_off,
     musicVolume: r.music_volume ?? 50,
@@ -82,7 +81,7 @@ const liveToRow = (showId: string, l: LiveState): LiveRow => ({
   content: l.content,
   intro_started_at: l.introStartedAt,
   signup_open: l.signupOpen,
-  wheel: { ...l.wheel, suspect: l.suspect, raceAt: l.raceAt },
+  wheel: { ...l.wheel, suspect: l.suspect },
   winner_at: l.winnerAt,
   music_off: l.musicOff,
   music_volume: l.musicVolume,

@@ -1,6 +1,6 @@
 import { boardQuestions, introVideo, isReadAloud, isTask, nextTeam, revealSteps, snippetsOf, timerLeft, turnsPerTeam, usedTiles, type Content, type LiveContent, type LiveQuestion, type LiveTimer, type MapStop, type Question, type Round } from './content'
 import { route } from './map'
-import { INTRO_SECONDS, introSeconds, NEWS_AT, PRIZE_INTRO_SECONDS, RACE_SECONDS, WHEEL_INTRO_SECONDS } from './music'
+import { INTRO_SECONDS, introSeconds, NEWS_AT, PRIZE_INTRO_SECONDS, WHEEL_INTRO_SECONDS } from './music'
 import type { LiveState, Snapshot, Team } from './types'
 import { nextSpinner, WHEEL_NAME } from './wheel'
 
@@ -18,11 +18,11 @@ export const travelMs = (art?: MapStop['art']) => (art === 'chance' ? WHEEL_INTR
 export const MIN_SPIN_MS = 1000
 
 export type NextRun =
-  | { do: 'live' | 'intro' | 'map' | 'resume' | 'content' | 'answer' | 'closeWheel' | 'pick-tile' | 'scoreboard' | 'race' | 'prize-wheel' }
+  | { do: 'live' | 'intro' | 'map' | 'resume' | 'content' | 'answer' | 'closeWheel' | 'pick-tile' | 'scoreboard' | 'prize-wheel' }
   /** Rejs til et felt på spillepladen, eller åbn det, holdene allerede står på. */
   | { do: 'goto' | 'open'; stop: number }
   | { do: 'winner'; stop: number }
-  | { do: 'round-intro' | 'news' | 'wanted' | 'rules' | 'board' | 'timer-ready'; round: Round; turn?: number }
+  | { do: 'round-intro' | 'news' | 'rules' | 'board' | 'timer-ready'; round: Round; turn?: number }
   | { do: 'question'; round: Round; question: Question }
   | { do: 'step'; step: number }
   | { do: 'wheel-team'; teamId: string }
@@ -111,8 +111,6 @@ function afterRound(input: NextInput, roundId: string): NextAction {
 
 /** Pointtavlen vises tit mellem to spørgsmål. Er der noget i gang, skal det først frem igen. */
 function onScoreboard(input: NextInput): NextAction {
-  const { scene, raceAt } = input.snapshot.live
-  if (scene === 'scoreboard' && raceAt !== null && input.now < raceAt + RACE_SECONDS * 1000) return { label: 'Spring ræset over', hint: 'Stillingen kommer af sig selv', color: 'slate', run: { do: 'scoreboard' } }
   const c = input.snapshot.live.content
   const busy = c?.kind === 'board' || c?.kind === 'timer' || c?.kind === 'guess' || (c?.kind === 'question' && c.answer === null)
   if (!busy) return onContent(input)
@@ -150,10 +148,6 @@ function onContent(input: NextInput): NextAction {
     }
     case 'question':
       return onQuestion(input, c)
-    case 'wanted': {
-      const round = roundOf(input, c)
-      return round ? showRules(round) : toStop(input, live.progress + 1)
-    }
     case 'wheel-intro': {
       const end = c.startedAt + PRIZE_INTRO_SECONDS * 1000
       if (input.now < end) return { label: 'Spring introen over', hint: `${WHEEL_NAME.buzzer}et er på vej`, color: 'slate', run: { do: 'prize-wheel' } }
@@ -209,7 +203,7 @@ function onQuestion(input: NextInput, lq: LiveQuestion): NextAction {
     if (teams.length > 0 && !lq.winner) return wait('Vælg det bedste hold nedenfor', `Holdet vinder et spin på ${WHEEL_NAME.buzzer}et`)
     const next = qs[i + 1]
     // Efter hjulet er der ro til reglerne, før det går løs.
-    if (next && lq.winner && qs.slice(0, i).every(isTask) && !isTask(next)) return teams.length > 0 ? { label: 'Vis efterlyst-plakaterne', hint: 'Holdenes billeder hænges op', color: 'orange', run: { do: 'wanted', round } } : showRules(round)
+    if (next && lq.winner && qs.slice(0, i).every(isTask) && !isTask(next)) return { label: 'Forklar reglerne', hint: 'Viser rundens skærm igen', color: 'purple', run: { do: 'rules', round } }
     return next ? { label: i === 0 ? 'Første spørgsmål' : 'Næste spørgsmål', color: 'pink', run: { do: 'question', round, question: next } } : afterRound(input, round.id)
   }
 
@@ -238,8 +232,6 @@ function onQuestion(input: NextInput, lq: LiveQuestion): NextAction {
   }
   return showAnswer(q)
 }
-
-const showRules = (round: Round): NextAction => ({ label: 'Forklar reglerne', hint: 'Viser rundens skærm igen', color: 'purple', run: { do: 'rules', round } })
 
 const showAnswer = (q: Question): NextAction => ({ label: 'Vis svar', hint: q.answer ? `Svar: ${q.answer}` : undefined, color: 'green', run: { do: 'answer' } })
 
@@ -272,7 +264,7 @@ function onTimer(input: NextInput, t: LiveTimer): NextAction {
   }
   const after = { ...afterRound(input, t.roundId), hint: 'Husk at give point' }
   // Midtvejs i showet: efter uret vises stillingen én gang, før næste runde.
-  if (input.snapshot.live.scene !== 'scoreboard' && after.run?.do === 'goto') return { ...after, label: 'Vis stillingen', hint: 'Giv point først, så kører neonræset', color: 'yellow', run: { do: 'race' } }
+  if (input.snapshot.live.scene !== 'scoreboard' && after.run?.do === 'goto') return { ...after, label: 'Vis stillingen', color: 'yellow', run: { do: 'scoreboard' } }
   return after
 }
 

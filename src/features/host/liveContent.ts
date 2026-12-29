@@ -38,9 +38,6 @@ function penaltyOf(round: Round, rules = false) {
   return penalty ? { penalty } : {}
 }
 
-/** Med mange hold ville nyhederne aldrig få ende. */
-const NEWS_TEAMS = 4
-
 /** Med `skipMs` begynder introen et stykke inde. */
 export function showRoundIntro(round: Round, skipMs = 0) {
   const video = introVideo(round)
@@ -52,7 +49,7 @@ export function showRoundIntro(round: Round, skipMs = 0) {
       scene: 'content',
       resumeScene: null,
       defaultPoints: round.defaultPoints,
-      content: { kind: 'round-intro', roundId: round.id, number: roundNumber(round.id), title: round.title, subtitle: round.subtitle, ...(video && { video, startedAt: Date.now() - skipMs }), ...penaltyOf(round), ...(hasNews(round) && { news: true as const, newsTeams: Math.min(NEWS_TEAMS, teamIds().length) }), ...(typeof videoKey === 'string' && { videoKey }) },
+      content: { kind: 'round-intro', roundId: round.id, number: roundNumber(round.id), title: round.title, subtitle: round.subtitle, ...(video && { video, startedAt: Date.now() - skipMs }), ...penaltyOf(round), ...(hasNews(round) && { news: true as const }), ...(typeof videoKey === 'string' && { videoKey }) },
     },
   })
 }
@@ -74,12 +71,6 @@ export function showRules(round: Round) {
     },
   })
 }
-
-/** Hænger holdenes billeder op som efterlyst-plakater. */
-export const showWanted = (round: Round) => dispatch({ type: 'live.set', patch: { ...progressOf(round), scene: 'content', resumeScene: null, content: { kind: 'wanted', roundId: round.id, startedAt: Date.now() } } })
-
-/** Neonræset med holdenes billeder. Bagefter kommer stillingen frem af sig selv. */
-export const startRace = () => dispatch({ type: 'live.set', patch: { scene: 'scoreboard', resumeScene: null, raceAt: Date.now() } })
 
 /** Lynrunden, hvor holdene gætter emnet, før introen afslører det. */
 export function showGuess(round: Round) {

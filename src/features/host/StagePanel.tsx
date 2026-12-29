@@ -1,17 +1,16 @@
-import { Check, Flag, Pause, Play, QrCode, RotateCcw, Trophy, X } from 'lucide-react'
+import { Check, Pause, Play, QrCode, RotateCcw, Trophy, X } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import {
   boardQuestions, boardTurn, configUsed, guessHint, hasNews, hasPhoneAnswer, isClosest, isReadAloud, nextTeam, introPenalty, qrOn, needsBoth, snippetLabel, snippetsOf, snippetWorth, turnsPerTeam, usedTiles, type LiveTimer, type Question, type Round,
 } from '../../core/content'
 import { NEWS } from '../../core/music'
-import { reportsFor } from '../../core/teamJokes'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { useShow } from '../../core/store'
 import { isVar, verdictOf, type Verdict } from '../../core/varCheck'
 import { useIntroOver } from '../../core/useIntroOver'
 import { formatTimer, useTimerLeft } from '../../core/useTimerLeft'
-import { accuse, crownTask, currentLiveQuestion, decideVar, goToStep, markWrong, mediaControl, roundNumber, routeNow, setQr, setTurn, showTimer, startRace, teamOrder, toggleTimer } from './liveContent'
+import { accuse, crownTask, currentLiveQuestion, decideVar, goToStep, markWrong, mediaControl, roundNumber, routeNow, setQr, setTurn, showTimer, teamOrder, toggleTimer } from './liveContent'
 import { usePrepared } from './prepared'
 import { PerksPicker } from './PerksPicker'
 import { Note, QuestionDetails } from './QuestionDetails'
@@ -81,7 +80,7 @@ function Now({ round }: { round?: Round }) {
   if (live.scene === 'intro') return <Stage title="Introen"><Text>Når sangen er slut, kommer spillepladen frem, så du kan forklare reglerne.</Text></Stage>
   if (live.scene === 'winner') return <Stage title="Vinderen kåres 🏆" />
   if (live.scene === 'waiting') return <Stage title="Venteskærmen er fremme" />
-  if (live.scene === 'scoreboard') return <Stage title="Stillingen er fremme"><Text>Fortæl, hvem der fører. Mangler et hold point, kan du give dem nu.</Text><RaceButton /></Stage>
+  if (live.scene === 'scoreboard') return <Stage title="Stillingen er fremme"><Text>Fortæl, hvem der fører. Mangler et hold point, kan du give dem nu.</Text></Stage>
 
   const title = round ? `${roundNumber(round.id)}. ${round.title}` : ''
   switch (round && c?.kind) {
@@ -112,14 +111,11 @@ function Now({ round }: { round?: Round }) {
               {!NEWS.voice && <p className="text-lg font-bold">”{NEWS.lines.map((l) => l.text).join(' ')}”</p>}
             </>
           )}
-          {c?.kind === 'round-intro' && c.news && <Reports count={c.newsTeams ?? 0} />}
           {hasPhoneQuestions && <QrToggle round={round!} />}
         </Stage>
       )
     case 'question':
       return <LiveQuestion title={title} />
-    case 'wanted':
-      return <Stage title={title} note="Efterlyst"><Text>Holdene hænger på plakaterne. Læs dem gerne højt, og gå så videre til reglerne.</Text></Stage>
     case 'wheel-intro':
       return <Stage title={title} note="Lykkehjulet"><Text>Introen spiller. Hjulet åbner af sig selv, når sangen er slut.</Text></Stage>
     case 'board':
@@ -134,31 +130,6 @@ function Now({ round }: { round?: Round }) {
       <Text>Holdene står ved {stop.round?.title || stop.title}.</Text>
     </Stage>
   )
-}
-
-/** Overskrifterne om holdene har ingen stemme, så hosten læser dem op, når oplæseren er færdig. */
-function Reports({ count }: { count: number }) {
-  const teams = useShow((s) => s.snapshot.teams)
-  if (count === 0) return null
-  return (
-    <div className="flex flex-col gap-1 text-sm sm:text-base">
-      <Text>Når oplæseren er færdig, kommer holdenes billeder. Læs dem op med nyhedsstemme:</Text>
-      {reportsFor(teams, count).map(({ team, source, text }) => (
-        <p key={team.id} className="leading-snug font-bold">
-          <span style={{ color: team.color }}>{team.name}.</span> {source}: {text}
-        </p>
-      ))}
-    </div>
-  )
-}
-
-function RaceButton() {
-  const enough = useShow((s) => s.snapshot.teams.length > 1)
-  return enough ? (
-    <button className="btn tone c-pink" onClick={startRace}>
-      <Flag size={18} className="shrink-0" /> Kør neonræset
-    </button>
-  ) : null
 }
 
 /** VAR-tjekket kører, til hosten afgør det. */

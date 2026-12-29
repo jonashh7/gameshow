@@ -1,15 +1,13 @@
-import type { CSSProperties } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { standings, type Standing } from '../../core/scores'
 import type { ScoreEvent, Team } from '../../core/types'
 import { POWERUP_KINDS, powerupsOf, WHEEL_FIELDS } from '../../core/wheel'
 import { AnimatedNumber } from './AnimatedNumber'
-import { IntroBackdrop } from './IntroBackdrop'
-import { burst, confetti, flash, lasers, palms, synth } from './introStyle'
-import { ramp, rnd, W, type G } from './roundIntros/draw'
+import { Burst } from './Burst'
 import { TeamBadge } from './Scenes'
 import { useScorePops } from './useScorePops'
 
+const PARTY = ['#ff2bd6', '#00f0ff', '#ffe14d', '#a855f7', '#39ff88']
 /** Søjlernes højde: sidste plads og førerholdet. Resten ligger imellem. */
 const PILLAR_MIN = 190
 const PILLAR_MAX = 330
@@ -28,8 +26,17 @@ export function ScoreboardScene({ teams, events }: { teams: Team[]; events: Scor
 
   return (
     <div className="absolute inset-0 overflow-hidden">
-      <IntroBackdrop paint={paint} />
-      <Sign />
+      <div className="synth-bg">
+        <div className="synth-grid opacity-40" />
+      </div>
+      <Spotlights color={leader?.color} />
+      <Confetti />
+
+      <div className="absolute inset-x-0 top-[38px] flex items-center justify-center gap-10">
+        <Bulbs />
+        <h1 className="font-display text-[104px] leading-none neon-pink">STILLING</h1>
+        <Bulbs />
+      </div>
 
       {n === 0 && <div className="absolute inset-x-0 top-[480px] text-center font-retro text-[44px] text-white/60">Ingen hold endnu</div>}
 
@@ -49,6 +56,7 @@ export function ScoreboardScene({ teams, events }: { teams: Team[]; events: Scor
           ))}
         </AnimatePresence>
       </div>
+      {n > 0 && <Burst />}
     </div>
   )
 }
@@ -118,20 +126,20 @@ function Pillar({ row: { team, score, rank }, index, width, photo, height, crown
       </motion.div>
 
       <div
-        className="mt-7 mb-3 flex w-full items-end justify-center text-center font-retro leading-[1.15] font-black intro-neon"
-        style={{ fontSize: nameSize, '--c': team.color } as CSSProperties}
+        className="mt-7 mb-3 flex w-full items-end justify-center text-center font-retro leading-[1.15] font-black text-white"
+        style={{ fontSize: nameSize, textShadow: `0 0 12px ${team.color}, 0 0 34px ${team.color}` }}
       >
         <span className="line-clamp-2 max-w-full pb-[0.12em]">{team.name}</span>
       </div>
 
       <motion.div
-        className="flex w-full flex-col items-center rounded-t-[36px] border-x-[10px] border-t-[10px] pt-4"
-        style={{ borderColor: team.color, background: 'rgba(12,2,28,.88)', boxShadow: `0 0 50px ${team.color}88` }}
+        className="flex w-full flex-col items-center rounded-t-3xl border-x-4 border-t-4 pt-3"
+        style={{ borderColor: team.color, background: `linear-gradient(180deg, ${team.color}bb, ${team.color}22 85%)`, boxShadow: `0 0 50px ${team.color}77, inset 0 0 40px ${team.color}66` }}
         initial={{ height: PILLAR_MIN }}
         animate={{ height }}
         transition={{ type: 'spring', stiffness: 80, damping: 13, delay: 0.3 }}
       >
-        <div className="font-retro leading-none font-black intro-neon" style={{ fontSize: numberSize, '--c': team.color } as CSSProperties}>
+        <div className="font-retro leading-none font-black text-white" style={{ fontSize: numberSize, textShadow: '0 5px 0 #0b0614, 0 0 24px #0b0614' }}>
           <AnimatedNumber value={score} />
         </div>
         {POWERUP_KINDS.some((k) => icons[k] > 0) && (
@@ -144,37 +152,53 @@ function Pillar({ row: { team, score, rank }, index, width, photo, height, crown
   )
 }
 
-/** Introens solnedgang, der kører roligt videre, med konfetti først og fyrværkeri så længe tavlen er fremme. */
-function paint(g: G, t: number) {
-  synth(g, t, t * 0.6)
-  palms(g, t * 0.12)
-  lasers(g, t * 0.6, 0.45)
-  confetti(g, t, 0.5, 150)
-  for (let i = 0; i < 6; i++) burst(g, 120 + rnd(i + 60) * 1680, 120 + rnd(i + 70) * 330, ramp(t, 0.4 + i * 0.3, 1.1), 40, 360, i + 60)
-  if (t > 3) {
-    const k = Math.floor((t - 3) / 1.6)
-    burst(g, 150 + rnd(k + 90) * (W - 300), 130 + rnd(k + 95) * 260, ((t - 3) % 1.6) / 1.2, 36, 300, k + 90)
-  }
-  flash(g, t, 0)
+/** Diskolys, der fejer hen over scenen. */
+function Spotlights({ color }: { color?: string }) {
+  return (
+    <>
+      {[color ?? '#ff2bd6', '#00f0ff', '#a855f7', '#ffe14d'].map((c, i) => (
+        <motion.div
+          key={i}
+          className="absolute -top-[120px] h-[1500px] w-[420px] origin-top"
+          style={{ left: 180 + i * 390, background: `linear-gradient(180deg, ${c}66, transparent 80%)`, clipPath: 'polygon(46% 0, 54% 0, 100% 100%, 0 100%)' }}
+          animate={{ rotate: i % 2 ? [22, -22, 22] : [-22, 22, -22] }}
+          transition={{ duration: 7 + i * 1.3, repeat: Infinity, ease: 'easeInOut' }}
+        />
+      ))}
+    </>
+  )
 }
 
-const BULBS = [
-  ...Array.from({ length: 22 }, (_, i) => ({ x: 20 + (i * 960) / 22, y: 18 })),
-  ...Array.from({ length: 3 }, (_, i) => ({ x: 980, y: 18 + (i * 120) / 3 })),
-  ...Array.from({ length: 22 }, (_, i) => ({ x: 980 - (i * 960) / 22, y: 138 })),
-  ...Array.from({ length: 3 }, (_, i) => ({ x: 20, y: 138 - (i * 120) / 3 })),
-]
-
-/** Skiltet fra introen med pærer hele vejen rundt. */
-export const Sign = ({ text = 'STILLINGEN' }: { text?: string }) => (
-  <motion.div className="absolute top-[16px] left-[460px] h-[156px] w-[1000px] rounded-[36px] border-[8px] border-neon-pink bg-[#0c021cee]" style={{ boxShadow: '0 0 60px #ff2bd6aa' }} initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 18 }}>
-    <div className="absolute -inset-[8px]">
-      {[0, 1, 2].map((group) => (
-        <motion.div key={group} className="absolute inset-0" animate={{ opacity: [1, 1, 0.2, 0.2] }} transition={{ duration: 0.9, times: [0, 0.62, 0.66, 1], delay: group * 0.3, repeat: Infinity }}>
-          {BULBS.map((b, i) => i % 3 === group && <span key={i} className="absolute size-[18px] -translate-1/2 rounded-full bg-[#fff7cf]" style={{ left: b.x, top: b.y, boxShadow: '0 0 16px 3px #ffe14d' }} />)}
-        </motion.div>
+/** Blinkende pærer på hver side af overskriften. */
+function Bulbs() {
+  return (
+    <div className="flex gap-5">
+      {PARTY.map((c, i) => (
+        <motion.span
+          key={c}
+          className="size-6 rounded-full"
+          style={{ background: c, boxShadow: `0 0 24px 5px ${c}` }}
+          animate={{ opacity: [1, 0.2, 1], scale: [1.15, 0.8, 1.15] }}
+          transition={{ duration: 1, repeat: Infinity, delay: i * 0.2 }}
+        />
       ))}
     </div>
-    <div className="absolute inset-0 flex items-center justify-center font-retro text-[84px] leading-none font-black intro-neon" style={{ '--c': '#ffe14d' } as CSSProperties}>{text}</div>
-  </motion.div>
-)
+  )
+}
+
+/** Stille konfettiregn, så længe tavlen er fremme. */
+function Confetti() {
+  return (
+    <div className="pointer-events-none absolute inset-0">
+      {Array.from({ length: 36 }, (_, i) => (
+        <motion.div
+          key={i}
+          className="absolute -top-8 rounded-sm"
+          style={{ left: `${(i * 37) % 100}%`, width: 12 + (i % 3) * 6, height: 8 + (i % 2) * 6, background: PARTY[i % PARTY.length] }}
+          animate={{ y: [0, 1140], x: [0, i % 2 ? 70 : -70, 0], rotate: [0, 360 * (i % 2 ? 2 : -2)] }}
+          transition={{ duration: 6 + (i % 7), repeat: Infinity, ease: 'linear', delay: -((i * 1.7) % 12) }}
+        />
+      ))}
+    </div>
+  )
+}

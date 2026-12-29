@@ -7,7 +7,7 @@ import { playFx } from './sound'
 
 /** Holdet, der brokker sig, på VAR-tjekkets storskærm (1152 × 648). Bliver protesten afvist, falder tremmerne ned. */
 export function Mugshot({ team, verdict }: { team: Team; verdict: Verdict | null }) {
-  useEffect(() => void playFx('foto'), [])
+  useEffect(() => playFx('foto'), [])
   useEffect(() => {
     if (verdict !== 'afvist') return
     const timer = setTimeout(() => playFx('tremmer'), 450) // efter stemplet

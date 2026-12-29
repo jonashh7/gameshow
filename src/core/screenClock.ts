@@ -37,7 +37,6 @@ export function createScreenClock(clock: () => number = Date.now) {
       ...live,
       introStartedAt: live.introStartedAt && time(live.introStartedAt),
       winnerAt: live.winnerAt && time(live.winnerAt),
-      raceAt: live.raceAt && time(live.raceAt),
       content: c && 'startedAt' in c && c.startedAt ? { ...c, startedAt: time(c.startedAt) } : c,
     }
     last = { live, out }

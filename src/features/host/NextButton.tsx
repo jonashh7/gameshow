@@ -19,7 +19,7 @@ function iconOf({ run, color }: NextAction): LucideIcon {
   if (color === 'slate') return SkipForward
   switch (run.do) {
     case 'live': return Radio
-    case 'intro': case 'round-intro': case 'news': case 'wanted': case 'rules': return Clapperboard
+    case 'intro': case 'round-intro': case 'news': case 'rules': return Clapperboard
     case 'answer': return Eye
     case 'question': return Send
     case 'winner': return Crown
@@ -28,7 +28,7 @@ function iconOf({ run, color }: NextAction): LucideIcon {
     case 'step': return Lightbulb
     case 'resume': case 'open': case 'prize-wheel': return Play
     case 'wheel-team': case 'task-team': return Users
-    case 'race': case 'scoreboard': return Trophy
+    case 'scoreboard': return Trophy
     case 'closeWheel': return FerrisWheel
     default: return ChevronRight
   }

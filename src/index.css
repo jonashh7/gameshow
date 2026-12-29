@@ -9,7 +9,6 @@
   --color-night-2: #160a26;
   --font-display: 'Monoton', 'Orbitron', system-ui, sans-serif;
   --font-retro: 'Orbitron', system-ui, sans-serif;
-  --font-western: 'Rye', 'Rockwell', serif;
   --font-sans: 'Inter', system-ui, sans-serif;
 }
 
@@ -50,16 +49,6 @@ html:has([data-host]) {
     0 0 6px #00f0ff,
     0 0 18px #00f0ff,
     0 0 42px #00f0ff;
-}
-
-/* Skriften fra showets intro: hvid med farvet kant og skær. Farven gives som --c. */
-.intro-neon {
-  color: #fff;
-  -webkit-text-stroke: 0.07em var(--c);
-  paint-order: stroke fill;
-  text-shadow:
-    0 0 0.12em var(--c),
-    0 0 0.4em var(--c);
 }
 
 /* Synthwave-baggrund: solnedgang + perspektivgitter */
