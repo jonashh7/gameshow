@@ -48,7 +48,7 @@ export function WinnerScene({ startedAt, teams, events }: { startedAt: number; t
   return (
     <div className="absolute inset-0 bg-black">
       {phase !== 'dark' && (
-        <div ref={scope} className="absolute inset-0">
+        <div ref={scope} className="absolute inset-0 will-change-transform">
           <div className="synth-bg">
             <div className="synth-grid opacity-40" />
           </div>

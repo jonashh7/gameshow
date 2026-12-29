@@ -36,7 +36,7 @@ export function MixtapeIntro({ startedAt, number, subtitle }: { startedAt: numbe
   const said = (cues: number[]) => cues.filter((c) => t >= c).length
   return (
     <motion.div className="absolute inset-0 overflow-hidden bg-black" exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
-      <div ref={scope} className="absolute inset-0">
+      <div ref={scope} className="absolute inset-0 will-change-transform">
         <div className="synth-bg">
           <div className="synth-grid opacity-40" />
         </div>
@@ -60,7 +60,7 @@ export function MixtapeIntro({ startedAt, number, subtitle }: { startedAt: numbe
 
         {/* Kassetten kommer ind, rykker til side for spørgsmålet og ender over titlen */}
         <motion.div
-          className="absolute left-1/2 w-[860px]"
+          className="absolute left-1/2 w-[860px] will-change-transform"
           style={{ x: '-50%' }}
           initial={late ? false : { top: 1100, rotate: -14, scale: 0.8 }}
           animate={
@@ -100,7 +100,7 @@ export function MixtapeIntro({ startedAt, number, subtitle }: { startedAt: numbe
 
         {phase === 'rewind' && (
           <motion.div
-            className="absolute inset-x-0 top-[850px] text-center font-retro text-[110px] font-black neon-pink"
+            className="absolute inset-x-0 top-[850px] text-center font-retro will-change-transform text-[110px] font-black neon-pink"
             animate={{ x: [0, -40, 0], opacity: [1, 0.5, 1] }}
             transition={{ duration: 0.3, repeat: Infinity }}
           >

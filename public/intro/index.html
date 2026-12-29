@@ -136,7 +136,7 @@ const nextFrame=()=>new Promise(requestAnimationFrame);
 // Lydens ur kommer i smaa ryk. Billedet foelger skaermens takt og retter sig blidt ind efter lyden.
 let est=0,seen=0;
 function smooth(target,ts){const d=(ts-seen)/1000;seen=ts;est+=d;const err=target-est;est=d>.1||Math.abs(err)>.06?target:est+err*.05;return est}
-if(START)ready.then(async()=>{if(Date.now()-START<3000){warm();await nextFrame();await nextFrame()}const A=window.A=new Audio('../audio/intro.mp3');let off=(Date.now()-START)/1000;if(off<3)off=0;let c0=performance.now()-off*1000,clock=off>=LEN;
+if(START)ready.then(async()=>{if(Date.now()-START<3000){warm();await nextFrame();await nextFrame()}const A=window.A=new Audio(parent.introSong||'../audio/intro.mp3');let off=(Date.now()-START)/1000;if(off<3)off=0;let c0=performance.now()-off*1000,clock=off>=LEN;
   if(!clock){A.currentTime=off;A.onended=()=>{c0=performance.now()-LEN*1000;clock=true};A.play().catch(e=>{if(e.name=='NotAllowedError'){clock=true;c0=performance.now()-off*1000;parent.postMessage({intro:'blocked'},location.origin)}})}
   (function tick(ts){const t=Math.max(0,smooth(clock?(performance.now()-c0)/1000:A.currentTime,ts));tell(t);render(t);requestAnimationFrame(tick)})(performance.now())});
 </script></body></html>

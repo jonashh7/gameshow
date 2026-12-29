@@ -10,6 +10,9 @@ import { BackgroundMusic } from './BackgroundMusic'
 import { NEWS_SRC } from './BreakingNews'
 import { MIXTAPE_SRC } from './MixtapeIntro'
 import { jingleSrc } from './roundIntros'
+import { prepareIntros } from './roundIntros/prepare'
+import { loadSong, songUrl } from './songs'
+import { FrameMeter } from './FrameMeter'
 import { FINALE_LOOP_SRC } from './finaleLoop'
 import { WHEEL_SRC } from './WheelIntro'
 import { loadFx, unlockSound } from './sound'
@@ -21,12 +24,12 @@ export function ScreenPage() {
   const { showId = '' } = useParams()
   const connect = useShow((s) => s.connect)
 
-  // Hent intro- og vindersangen med det samme, så de er klar, når hosten skal bruge dem.
+  // Hent sangene og tegn introerne med det samme, så de er klar, når hosten skal bruge dem.
   useEffect(() => {
-    for (const src of [INTRO_SRC, WINNER_SRC, MIXTAPE_SRC, WHEEL_SRC, NEWS_SRC, FINALE_LOOP_SRC, ...JINGLE_INTROS.map(jingleSrc)]) {
-      const a = new Audio(src)
-      a.preload = 'auto'
-    }
+    loadSong(INTRO_SRC).then(() => Object.assign(window, { introSong: songUrl(INTRO_SRC) })).catch(() => {}) // introen har sin egen side i en iframe
+    for (const src of [WINNER_SRC, MIXTAPE_SRC, WHEEL_SRC, NEWS_SRC, ...JINGLE_INTROS.map(jingleSrc)]) loadSong(src).catch(() => {})
+    new Audio(FINALE_LOOP_SRC).preload = 'auto'
+    void prepareIntros()
     void loadFx()
     // Prøves igen, når finalen starter.
     loadSealed('finale').catch(() => {})
@@ -44,6 +47,7 @@ export function ScreenPage() {
     <Stage>
       <ScreenView showId={showId} />
       <BackgroundMusic />
+      <FrameMeter />
 
       {!started && (
         // Browsere kræver et klik før lyd og fuldskærm. Klikket låser begge op.

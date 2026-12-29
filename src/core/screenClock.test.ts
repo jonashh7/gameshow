@@ -14,12 +14,14 @@ describe('createScreenClock', () => {
   it('bruger hostens tidspunkt, når skærmen lige er åbnet', () => {
     expect(createScreenClock(() => 1_010_000)(intro(1_000_000), false).introStartedAt).toBe(1_000_000)
   })
-  it('regner ikke en forsinkelse på nettet med, når forskellen er kendt', () => {
+  it('klipper aldrig begyndelsen af, selvom beskeden er længe om at komme frem', () => {
     let now = 1_000_200
     const screen = createScreenClock(() => now)
     screen(intro(1_000_000), true)
     now = 2_006_000
-    expect(screen(intro(2_000_000), true).introStartedAt).toBe(2_000_200)
+    expect(screen(intro(2_000_000), true).introStartedAt).toBe(2_006_000)
+    // Den lange ventetid må ikke huskes som en forskel på urene.
+    expect(screen(intro(1_900_000), false).introStartedAt).toBe(1_900_200)
   })
   it('lader en intro, der er sprunget frem i, begynde et stykke inde', () => {
     expect(createScreenClock(() => 1_008_800)(intro(1_000_000), true).introStartedAt).toBe(1_000_000)

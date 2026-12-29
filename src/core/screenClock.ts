@@ -9,8 +9,9 @@ const MAX_BEHIND_MS = 8_000
  * Kontrolpanelet kan køre på en telefon og skærmen på en computer, og deres ure går sjældent ens.
  * Sange og introer følger tidspunktet, de blev startet. Derfor oversættes det til skærmens eget ur.
  *
- * Forskellen måles, hver gang skærmen selv ser noget blive startet. Den mindste måling er den bedste,
- * for resten er ventetid på nettet. Et tidspunkt oversættes kun én gang, så en sang aldrig hopper.
+ * Ser skærmen selv noget blive startet, begynder det nu og fra begyndelsen, også når beskeden var længe om at komme frem.
+ * Forskellen på urene huskes til resten. Den mindste måling er den bedste, for resten er ventetid på nettet.
+ * Et tidspunkt oversættes kun én gang, så en sang aldrig hopper.
  */
 export function createScreenClock(clock: () => number = Date.now) {
   let skew: number | null = null
@@ -21,8 +22,9 @@ export function createScreenClock(clock: () => number = Date.now) {
     const before = known.get(hostTime)
     if (before !== undefined) return before
     const lag = clock() - hostTime
-    if (fresh && lag > -MAX_AHEAD_MS && lag < MAX_BEHIND_MS) skew = skew === null ? lag : Math.min(skew, lag)
-    const at = hostTime + (skew ?? 0)
+    const starts = fresh && lag > -MAX_AHEAD_MS && lag < MAX_BEHIND_MS
+    if (starts) skew = skew === null ? lag : Math.min(skew, lag)
+    const at = hostTime + (starts ? lag : (skew ?? 0))
     known.set(hostTime, at)
     return at
   }
