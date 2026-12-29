@@ -7,8 +7,8 @@ describe('publishMap', () => {
   rounds[rounds.length - 1].config = { introVideo: 'finale' }
   const wheel = route(rounds).findIndex((s) => s.art === 'chance')
 
-  it('viser buzzeren ved Hurtig på aftrækkeren', () => {
-    expect(route(rounds).find((s) => s.title === 'Hurtig på aftrækkeren')?.art).toBe('buzzer')
+  it('viser buzzeren ved Hvad tænker jeg på?', () => {
+    expect(route(rounds).find((s) => s.title === 'Hvad tænker jeg på?')?.art).toBe('buzzer')
   })
   it('skjuler finalen, og Lykkehjulet indtil det har været der', () => {
     for (const map of [publishMap(rounds), publishMap(rounds, { at: wheel - 1, from: wheel - 2, startedAt: 1 })]) {
