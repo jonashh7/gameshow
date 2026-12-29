@@ -1,8 +1,7 @@
-import { boardQuestions, introVideo, isReadAloud, isTask, isTiebreak, nextTeam, revealSteps, snippetsOf, timerLeft, turnsPerTeam, usedTiles, type Content, type LiveContent, type LiveQuestion, type LiveTimer, type MapStop, type Question, type Round } from './content'
+import { boardQuestions, introVideo, isReadAloud, isTask, nextTeam, revealSteps, snippetsOf, timerLeft, turnsPerTeam, usedTiles, type Content, type LiveContent, type LiveQuestion, type LiveTimer, type MapStop, type Question, type Round } from './content'
 import { CHAMPAGNE_SECONDS } from './champagne'
 import { route } from './map'
 import { INTRO_SECONDS, introSeconds, NEWS_AT, PRIZE_INTRO_SECONDS, WHEEL_INTRO_SECONDS } from './music'
-import { standings } from './scores'
 import type { LiveState, Snapshot, Team } from './types'
 import { nextSpinner, WHEEL_NAME } from './wheel'
 
@@ -89,22 +88,11 @@ export function nextAction(input: NextInput): NextAction {
   }
 }
 
-/** Står holdene lige på førstepladsen, og er omkampen ikke spillet endnu? */
-function tiebreak({ content, snapshot }: NextInput): NextAction | null {
-  const { teams, events, live } = snapshot
-  if (standings(teams, events).filter((s) => s.rank === 1).length < 2) return null
-  const round = content.rounds.find((r) => r.enabled && isTiebreak(r))
-  const question = round && content.questions.find((q) => q.roundId === round.id)
-  if (!question || live.content?.roundId === round.id) return null
-  return { label: 'Uafgjort: tag omkampen', hint: 'Har du husket alle point?', color: 'red', run: { do: 'question', round, question } }
-}
-
 /** Videre til et felt på spillepladen. */
-function toStop(input: NextInput, index: number): NextAction {
-  const { content } = input
+function toStop({ content }: NextInput, index: number): NextAction {
   const stop = route(content.rounds)[index]
   if (!stop) return wait('Showet er slut', 'Godt nytår!')
-  if (stop.art === 'winner') return tiebreak(input) ?? { label: 'Kår vinderen', hint: 'Tjek pointene først', color: 'orange', run: { do: 'winner', stop: index } }
+  if (stop.art === 'winner') return { label: 'Kår vinderen', hint: 'Tjek pointene først', color: 'orange', run: { do: 'winner', stop: index } }
   const beyond = route(content.rounds)[index + 1]
   if (stop.art === 'chance' && beyond?.round)
     return { label: `Næste runde: ${beyond.round.title}`, hint: `${stop.title} dukker op på vejen`, color: 'pink', run: { do: 'goto', stop: index } }
@@ -113,12 +101,9 @@ function toStop(input: NextInput, index: number): NextAction {
 
 /** Runden er slut: hvad kommer efter den på spillepladen? */
 function afterRound(input: NextInput, roundId: string): NextAction {
-  const { live } = input.snapshot
-  const { progress } = live
+  const { progress } = input.snapshot.live
   const stops = route(input.content.rounds)
   const at = stops.findIndex((s) => s.round?.id === roundId)
-  // Efter omkampen er der kun kåringen tilbage.
-  if (live.content?.kind === 'question' && live.content.tiebreak) return toStop(input, stops.length - 1)
   if (at < 0) return toStop(input, progress + 1)
   // Er Lykkehjulet allerede kørt, springes det over.
   const wheelDone = stops[at + 1]?.art === 'chance' && progress === at + 1

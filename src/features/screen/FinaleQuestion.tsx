@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { gain, type LiveQuestion } from '../../core/content'
 import { drawChaos, H, LEVELS, W } from './finaleChaos'
+import { MediaView } from './MediaView'
 import { PhoneQr } from './PhoneQr'
 import { BAR_H } from './ScoreBar'
 import { playFx } from './sound'
@@ -42,8 +43,8 @@ export function FinaleQuestion({ q }: { q: LiveQuestion }) {
       {!answered && (
         <div className="absolute inset-0 flex flex-col items-center font-retro font-black">
           <div className={`mt-[40px] text-[76px] leading-none ${last ? 'neon-pink' : 'neon-cyan'}`}>{q.tiebreak ? 'UAFGJORT: OMKAMP' : last ? 'SIDSTE SPØRGSMÅL' : `SPØRGSMÅL ${q.number} AF ${q.total}`}</div>
-          <div className="mt-[34px]">
-            {q.tiebreak ? <div className="flex h-[122px] items-center text-[54px] text-white">DET NÆRMESTE HOLD VINDER SHOWET</div> : <Road number={q.number} total={q.total} />}
+          <div className={q.media ? 'mt-[20px] mb-[120px]' : 'mt-[34px]'}>
+            {q.tiebreak ? <div className={`flex items-center text-[54px] text-white ${q.media ? 'h-[70px]' : 'h-[122px]'}`}>DET NÆRMESTE HOLD VINDER SHOWET</div> : <Road number={q.number} total={q.total} />}
           </div>
           <div className="mt-[56px] flex items-center gap-[70px]">
             {q.phoneAnswer && <PhoneQr kind={q.phoneAnswer} />}
@@ -56,12 +57,12 @@ export function FinaleQuestion({ q }: { q: LiveQuestion }) {
       <AnimatePresence>
         {answered && (
           <motion.div
-            className="absolute inset-0 flex flex-col items-center justify-center gap-14 px-[110px] text-center"
+            className={`absolute inset-0 flex flex-col items-center px-[110px] text-center ${q.media ? 'justify-start gap-6 pt-[30px]' : 'justify-center gap-14'}`}
             initial={{ opacity: 0, y: 60, scale: 0.8 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ type: 'spring', stiffness: 200, damping: 18, delay: 0.15 }}
           >
-            <h2 className="max-w-[1600px] font-sans text-[64px] leading-tight font-extrabold text-white">{q.prompt}</h2>
+            <h2 className={`max-w-[1700px] font-sans leading-tight font-extrabold text-white ${q.media ? 'text-[46px]' : 'text-[64px]'}`}>{q.prompt}</h2>
             <div className="max-w-[1700px] rounded-3xl border-4 border-neon-yellow bg-black/90 px-16 py-7 shadow-[0_0_80px_#ffe14d88]">
               <div className="font-retro text-[28px] font-bold tracking-[0.4em] text-neon-yellow">SVAR</div>
               <div className="font-retro leading-tight font-black text-white" style={{ fontSize: answer.length > 60 ? 54 : 84 }}>
@@ -71,6 +72,13 @@ export function FinaleQuestion({ q }: { q: LiveQuestion }) {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Samme afspiller før og efter svaret, så sangen ikke begynder forfra. */}
+      {q.media && (
+        <div className="absolute inset-x-0 flex justify-center" style={{ top: answered ? 400 : 222 }}>
+          <MediaView q={q} width={answered ? 900 : 1100} height={answered ? 506 : 110} />
+        </div>
+      )}
 
       <AnimatePresence>{!calm && !answered && <Transition number={q.number} level={levelOf(q.number, q.total)} last={last} tiebreak={q.tiebreak} />}</AnimatePresence>
     </motion.div>

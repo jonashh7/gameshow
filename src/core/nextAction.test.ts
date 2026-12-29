@@ -145,23 +145,16 @@ describe('Næste-knappen', () => {
     expect(map(99_900 - travelMs('chance')).run).toBeNull()
     expect(map(99_000 - travelMs('chance'))).toMatchObject({ label: 'Start Lykkehjulet', run: { do: 'open', stop: 2 } })
   })
-  it('tager omkampen før kåringen, men kun når holdene står lige', () => {
+  it('holder omkampen uden for ruten og går videre til kåringen efter den', () => {
     const extra = round('omkamp', 9, 'sequence', { tiebreak: true, readAloud: true })
-    const q = question('stor mand', 'omkamp', 0, { answer: '74 millioner', phoneAnswer: true })
-    const with9 = { rounds: [...content.rounds, extra], questions: [...content.questions, q] }
-    const at = (lq: LiveState['content'], points: number) => {
-      const snapshot = snap({ content: lq })
-      const events = points ? [{ id: 'e', teamId: 'Rød', delta: points, at: 0 } as unknown as Snapshot['events'][number]] : []
-      return nextAction({ snapshot: { ...snapshot, events }, content: with9, now: 100_000 })
-    }
+    const q = question('stor mand', 'omkamp', 0, { answer: '74 millioner', phoneAnswer: true, media: { kind: 'youtube', url: 'x', audioOnly: true } })
+    const more = { rounds: [...content.rounds, extra], questions: [...content.questions, q] }
     const asked = (answered: boolean) => publishQuestion(q, extra, { number: 1, total: 1, step: 0, answered })
-    expect(asked(false)).toMatchObject({ tiebreak: true, closest: true })
-    expect(at(ask('sang', 1, true), 1).run).toEqual({ do: 'winner', stop: 5 })
-    expect(at(ask('sang', 1, true), 0)).toMatchObject({ label: 'Uafgjort: tag omkampen', run: { do: 'question', question: { id: 'stor mand' } } })
-    expect(at(asked(false), 0).run).toEqual({ do: 'answer' })
-    // Er begge bud lige tæt på, kåres de sammen.
-    for (const points of [0, 1]) expect(at({ ...asked(true) }, points).run).toMatchObject({ do: 'winner' })
-    expect(publishMap(with9.rounds)).toEqual(publishMap(content.rounds))
+    expect(asked(false)).toMatchObject({ tiebreak: true, closest: true, phoneAnswer: 'text' })
+    expect(publishMap(more.rounds)).toEqual(publishMap(content.rounds))
+    expect(next({ content: ask('sang', 1, true) }, { content: more }).run).toEqual({ do: 'winner', stop: 5 })
+    expect(next({ progress: 4, content: asked(false) }, { content: more })).toMatchObject({ hint: 'Lyden er ikke spillet endnu', run: { do: 'answer' } })
+    expect(next({ progress: 4, content: asked(true) }, { content: more }).run).toEqual({ do: 'winner', stop: 5 })
   })
   it('ender med kåringen', () => {
     expect(next({ content: ask('sang', 1, true) }).run).toEqual({ do: 'winner', stop: 5 })

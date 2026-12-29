@@ -1,11 +1,11 @@
-import { Clapperboard, Crown, Dices, FerrisWheel, Hourglass, MonitorOff, Music, Pause, Play, Route, SkipForward, Sparkles, Square, Trophy, VolumeX, type LucideIcon } from 'lucide-react'
+import { Clapperboard, Crown, Dices, FerrisWheel, Hourglass, MonitorOff, Music, Pause, Play, Route, SkipForward, Sparkles, Square, Swords, Trophy, VolumeX, type LucideIcon } from 'lucide-react'
 import { useShow } from '../../core/store'
 import type { Scene } from '../../core/types'
 import { useState } from 'react'
 import { WHEEL_NAME } from '../../core/wheel'
 import { useContent } from '../../core/contentStore'
 import { ConfirmDialog } from './ConfirmDialog'
-import { introPatch, nextStop, routeNow, showMap, toggleOverlay } from './liveContent'
+import { findTiebreak, introPatch, nextStop, routeNow, showMap, showTiebreak, toggleOverlay } from './liveContent'
 import { openWheel } from './wheelActions'
 import { WinnerDialog } from './WinnerDialog'
 
@@ -32,6 +32,7 @@ export function ScreenPanel() {
   const show = (scene: Scene) => dispatch({ type: 'live.set', patch: { scene, resumeScene: null } })
   const playIntro = () => dispatch({ type: 'live.set', patch: introPatch() })
   const [ending, setEnding] = useState(false)
+  const hasTiebreak = useContent((s) => findTiebreak(s.content) !== null)
 
   const off = !live.isLive
   const onMap = onAir === 'content' && live.content?.kind === 'map'
@@ -81,6 +82,7 @@ export function ScreenPanel() {
           <ExtraButton icon={Dices} label="Taberhjul" color="c-yellow" on={onAir === 'wheel' && live.wheel.mode === 'lucky'} disabled={onAir === 'wheel'} onClick={() => openWheel('lucky')} hint="J" />
           <ExtraButton icon={FerrisWheel} label="Lykkehjul" color="c-pink" on={onAir === 'wheel' && live.wheel.mode !== 'lucky'} disabled={onAir === 'wheel'} onClick={() => openWheel('chance')} hint="H" />
           <WinnerButton />
+          {hasTiebreak && <ExtraButton icon={Swords} label="Omkamp" color="c-red" on={onAir === 'content' && live.content?.kind === 'question' && !!live.content.tiebreak} onClick={showTiebreak} />}
         </div>
       )}
 

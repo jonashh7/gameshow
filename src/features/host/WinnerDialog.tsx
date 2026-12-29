@@ -20,7 +20,7 @@ export function WinnerDialog({ onCancel, onConfirm }: { onCancel: () => void; on
         ))}
       </ul>
       <p className="text-sm text-white/60">
-        {winners.length > 1 ? 'Det står lige. Skærmen viser uafgjort, så stil et ekstra spørgsmål først, hvis I vil have én vinder.' : 'Tjek, at alle point er givet. Vinderen bliver afsløret på skærmen.'}
+        {winners.length > 1 ? 'Det står lige. Skærmen viser uafgjort, så tryk Annullér og derefter Omkamp, hvis I vil have én vinder.' : 'Tjek, at alle point er givet. Vinderen bliver afsløret på skærmen.'}
       </p>
     </ConfirmDialog>
   )

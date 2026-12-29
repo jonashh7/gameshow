@@ -1,4 +1,4 @@
-import { boardTurn, isTask, roundTimerMs, timerLeft, configUsed, introVideo, guessHint, hasNews, isTiebreak, publishGuess, nextTeam, introPenalty, publishBoard, publishQuestion, snippetsOf, usedTiles, type LiveContent, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
+import { boardTurn, isTask, roundTimerMs, timerLeft, configUsed, introVideo, guessHint, hasNews, isTiebreak, publishGuess, nextTeam, introPenalty, publishBoard, publishQuestion, snippetsOf, usedTiles, type Content, type LiveContent, type LiveQuestion, type LiveTimer, type Question, type Round } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { publishMap, route } from '../../core/map'
 import { NEWS_AT, PRIZE_INTRO_SECONDS, WINNER_SECONDS } from '../../core/music'
@@ -205,6 +205,19 @@ export function showQuestion(round: Round, q: Question) {
   // Forbered automatisk det næste spørgsmål, så hosten kan se det komme.
   const next = qs[qs.findIndex((x) => x.id === q.id) + 1]
   usePrepared.getState().select(round.id, next?.id ?? null)
+}
+
+/** Omkampen, hvis der er en. */
+export function findTiebreak(content: Content): { round: Round; question: Question } | null {
+  const round = content.rounds.find((r) => r.enabled && isTiebreak(r))
+  const question = round && questionsOf(content, round.id)[0]
+  return question ? { round, question } : null
+}
+
+/** Trykker omkampen frem. Bagefter fortsætter showet, hvor det slap. */
+export function showTiebreak() {
+  const found = findTiebreak(useContent.getState().content)
+  if (found) showQuestion(found.round, found.question)
 }
 
 /** Finder spørgsmålet og runden bag det, der er live lige nu. */

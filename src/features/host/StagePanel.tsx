@@ -1,4 +1,4 @@
-import { Check, Pause, Play, QrCode, RotateCcw, Trophy, Wine, X } from 'lucide-react'
+import { Check, Pause, Play, QrCode, RotateCcw, Swords, Trophy, Wine, X } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import {
@@ -6,11 +6,12 @@ import {
 } from '../../core/content'
 import { NEWS } from '../../core/music'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
+import { standings } from '../../core/scores'
 import { useShow } from '../../core/store'
 import { isVar, verdictOf, type Verdict } from '../../core/varCheck'
 import { useIntroOver } from '../../core/useIntroOver'
 import { formatTimer, useTimerLeft } from '../../core/useTimerLeft'
-import { accuse, crownTask, currentLiveQuestion, decideVar, goToStep, markWrong, mediaControl, popCorks, roundNumber, routeNow, setQr, setTurn, showTimer, teamOrder, toggleTimer } from './liveContent'
+import { accuse, crownTask, currentLiveQuestion, findTiebreak, decideVar, goToStep, markWrong, mediaControl, popCorks, roundNumber, routeNow, setQr, setTurn, showTiebreak, showTimer, teamOrder, toggleTimer } from './liveContent'
 import { usePrepared } from './prepared'
 import { PerksPicker } from './PerksPicker'
 import { Note, QuestionDetails } from './QuestionDetails'
@@ -89,7 +90,7 @@ function Now({ round }: { round?: Round }) {
   if (live.scene === 'intro') return <Stage title="Introen"><Text>Når sangen er slut, kommer spillepladen frem, så du kan forklare reglerne.</Text></Stage>
   if (live.scene === 'winner') return <Stage title="Vinderen kåres 🏆" />
   if (live.scene === 'waiting') return <Stage title="Venteskærmen er fremme" />
-  if (live.scene === 'scoreboard') return <Stage title="Stillingen er fremme"><Text>Fortæl, hvem der fører. Mangler et hold point, kan du give dem nu.</Text><CorksButton /></Stage>
+  if (live.scene === 'scoreboard') return <Stage title="Stillingen er fremme"><Text>Fortæl, hvem der fører. Mangler et hold point, kan du give dem nu.</Text><CorksButton /><TiebreakButton /></Stage>
 
   const title = round ? (isTiebreak(round) ? round.title : `${roundNumber(round.id)}. ${round.title}`) : ''
   switch (round && c?.kind) {
@@ -180,7 +181,7 @@ function LiveQuestion({ title }: { title: string }) {
     <Stage title={title} note={isBoard ? lq.category || 'Felt' : lq.task ? 'Opgave' : lq.tiebreak ? 'Ekstra spørgsmål ved uafgjort' : `Spørgsmål ${lq.number} af ${lq.total}`}>
       {isReadAloud(r) && !answered && <p className="-mb-1 text-sm font-bold text-cyan-200">📣 Læs op. Teksten står ikke på skærmen.</p>}
       <QuestionDetails round={r} q={q} step={lq.step} points={lq.points} note={false} />
-      {playable && <MediaButtons q={q} playing={lq.mediaPlaying} played={lq.mediaPlaying || lq.mediaNonce > 0} snippet={lq.snippet} answered={answered} noWrong={!!lq.penalty} />}
+      {playable && <MediaButtons q={q} playing={lq.mediaPlaying} played={lq.mediaPlaying || lq.mediaNonce > 0} snippet={lq.snippet} answered={answered} noWrong={!!lq.penalty || isClosest(q)} />}
       {isClosest(q) && (
         <p className="rounded-lg border border-cyan-400/60 bg-cyan-500/15 px-2.5 py-1.5 text-sm leading-snug font-bold text-cyan-100 sm:text-base">
           ✍️ Begge hold skriver et bud. Det nærmeste får {lq.points} point, og er de lige tæt på, får begge. Ingen får minus.
@@ -196,7 +197,23 @@ function LiveQuestion({ title }: { title: string }) {
         </div>
       )}
       <Note q={q} />
+      <TiebreakButton />
     </Stage>
+  )
+}
+
+/** Lige før kåringen kan hosten selv trykke omkampen frem. Står holdene lige, lyser knappen op. */
+function TiebreakButton() {
+  const { live, teams, events } = useShow((s) => s.snapshot)
+  const ready = useContent((s) => findTiebreak(s.content) !== null)
+  const c = live.content
+  const over = routeNow()[live.progress + 1]?.art === 'winner' && c?.kind === 'question' && c.answer !== null && c.number === c.total && !c.tiebreak
+  if (!ready || !over) return null
+  const tied = standings(teams, events).filter((s) => s.rank === 1).length > 1
+  return (
+    <button className={`btn tone c-red min-h-12 ${tied ? 'solid font-black' : ''}`} onClick={showTiebreak}>
+      <Swords size={20} className="shrink-0" /> {tied ? 'Det står lige: vis omkampen' : 'Vis omkampen'}
+    </button>
   )
 }
 
@@ -243,7 +260,7 @@ const WrongButton = () => (
 )
 
 /** Lyd og video: i musikrunden ét stykke af sangen ad gangen, ellers bare afspil og pause. */
-function MediaButtons({ q, playing, played, snippet, answered, noWrong }: { q: Question; playing: boolean; played: boolean; snippet?: number; answered: boolean; /** Forkert svar gives ved holdet, fordi det koster point. */ noWrong: boolean }) {
+function MediaButtons({ q, playing, played, snippet, answered, noWrong }: { q: Question; playing: boolean; played: boolean; snippet?: number; answered: boolean; /** Forkert svar gives ved holdet, når det koster point, og findes ikke, når det nærmeste bud vinder. */ noWrong: boolean }) {
   const snippets = answered ? [] : snippetsOf(q)
   const what = q.media?.kind === 'audio' || q.media?.audioOnly ? 'lyden' : 'videoen'
   return (

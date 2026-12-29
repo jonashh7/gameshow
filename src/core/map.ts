@@ -6,7 +6,7 @@ export type Stop = MapStop & { round?: Round }
 
 /**
  * Vejen gennem runderne frem til vinderen. Lykkehjulet ligger efter kategoripladen.
- * Omkampen er ikke med, for den spilles kun, hvis det står lige.
+ * Omkampen er ikke med, for den trykker hosten selv frem.
  * Hemmelige runder (med gættelyn eller finalevideo) får hverken navn eller grafik med ud til skærmen.
  */
 export function route(rounds: Round[]): Stop[] {

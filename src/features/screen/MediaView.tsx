@@ -48,17 +48,18 @@ export function MediaView({ q, width, height }: Props) {
     return (
       <div className="relative" style={box}>
         {player}
-        <Equalizer playing={q.mediaPlaying} tape={tape} analyser={analyser} />
+        <Equalizer playing={q.mediaPlaying} tape={tape} strip={height < 200} analyser={analyser} />
       </div>
     )
   }
 
   return (
     <div className="relative overflow-hidden rounded-3xl border-4 border-neon-pink/70 bg-black shadow-[0_0_60px_#ff2bd655]" style={box}>
-      {player}
+      {/* YouTube kræver en afspiller på mindst 200 px, også når kun lyden bruges i en lav stribe. */}
+      <div className="h-full min-h-[240px]">{player}</div>
       {hidePicture && (
         <div className="absolute inset-0 bg-[#0b0614]">
-          <Equalizer playing={q.mediaPlaying} tape={tape} />
+          <Equalizer playing={q.mediaPlaying} tape={tape} strip={height < 200} />
         </div>
       )}
     </div>
@@ -268,11 +269,11 @@ const BARS = 24
 const barColor = (i: number) => (i % 3 === 0 ? '#00f0ff' : i % 3 === 1 ? '#ff2bd6' : '#a855f7')
 
 /** Neon-equalizer til lyd uden billede, i musikrunden med kassetten over. Med `analyser` følger bjælkerne selve lyden. */
-export function Equalizer({ playing, tape, analyser }: { playing: boolean; tape: boolean; analyser?: AnalyserNode | null }) {
+export function Equalizer({ playing, tape, strip, analyser }: { playing: boolean; tape: boolean; /** Lav stribe uden luft over og under. */ strip?: boolean; analyser?: AnalyserNode | null }) {
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center gap-[4%] pb-[6%]">
+    <div className={`absolute inset-0 flex flex-col items-center justify-center gap-[4%] ${strip ? '' : 'pb-[6%]'}`}>
       {tape && <Cassette className="h-[56%] w-full shrink-0" spin={playing} />}
-      <div className={`flex w-full items-center justify-center gap-[1.2%] px-[3%] ${tape ? 'h-[30%]' : 'h-[65%]'}`}>{analyser ? <SongBars analyser={analyser} /> : <PlainBars playing={playing} />}</div>
+      <div className={`flex w-full items-center justify-center gap-[1.2%] px-[3%] ${tape ? 'h-[30%]' : strip ? 'h-[80%]' : 'h-[65%]'}`}>{analyser ? <SongBars analyser={analyser} /> : <PlainBars playing={playing} />}</div>
     </div>
   )
 }

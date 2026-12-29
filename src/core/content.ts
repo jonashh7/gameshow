@@ -93,7 +93,7 @@ export const questionSchema = z.object({
   notes: z.string().default(''),
   /** null = rundens standardpoint. */
   points: z.number().int().nullable().default(null),
-  /** Holdene må svare med svarskiltet på telefonen (QR-kode på skærmen). Gælder kun spørgsmål uden medie. */
+  /** Holdene må svare med svarskiltet på telefonen (QR-kode på skærmen). Gælder kun spørgsmål uden billede på skærmen. */
   phoneAnswer: z.boolean().default(false),
 })
 export type Question = z.infer<typeof questionSchema>
@@ -368,7 +368,7 @@ export function penaltyRange(r: Round, qs: Question[]): string {
 /** Prisen, der vises i rundens intro. Bryder breaking news ind, venter den til regelskærmen, så den ikke forstyrrer nyheden. */
 export const introPenalty = (r: Round, qs: Question[], rules = false) => (hasNews(r) && !rules ? '' : penaltyRange(r, qs))
 
-/** Omkampen er ikke en del af ruten. Næste-knappen viser den kun, hvis holdene står lige, når vinderen skal kåres. */
+/** Omkampen er ikke en del af ruten. Hosten trykker den selv frem, f.eks. hvis holdene står lige til sidst. */
 export const isTiebreak = (r: Round) => r.config.tiebreak === true
 
 /** Læser hosten selv rundens spørgsmål op, så teksten ikke må stå på skærmen? */
@@ -393,8 +393,8 @@ export function givesFor(q: LiveQuestion | null, points: number): number[] {
 
 export type PhoneAnswer = 'yesno' | 'text'
 
-/** Har spørgsmålet et svarskilt på telefonen, når QR-koden er slået til? */
-export const hasPhoneAnswer = (q: Question) => q.phoneAnswer && !q.media
+/** Har spørgsmålet et svarskilt på telefonen, når QR-koden er slået til? Et billede eller en video ville tage pladsen fra QR-koden. */
+export const hasPhoneAnswer = (q: Question) => q.phoneAnswer && (!q.media || !!q.media.audioOnly)
 
 /** Skriver holdene et bud på et tal, f.eks. "5 dage"? Så vinder det nærmeste hold, også når ingen rammer. */
 export const isClosest = (q: Question) => hasPhoneAnswer(q) && /^\d+([.,]\d+)*( [a-zæøå]+)?$/i.test(q.answer.trim())
