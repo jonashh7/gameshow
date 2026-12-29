@@ -1,7 +1,7 @@
 import { useShow } from '../../core/store'
 import type { NextRun } from '../../core/nextAction'
 import {
-  goToStep, goToStop, introPatch, openStop, revealAnswer, showBoard, showMap, showQuestion, showNews, showRoundIntro, showTimer, setTurn, openPrizeWheel, showRules,
+  goToStep, goToStop, introPatch, openStop, revealAnswer, showBoard, showMap, showQuestion, showNews, showRoundIntro, showTimer, setTurn, openPrizeWheel, showRules, showWanted, startRace,
 } from './liveContent'
 import { usePrepared } from './prepared'
 import { closeWheel, pickWheelTeam } from './wheelActions'
@@ -24,7 +24,9 @@ export function runNext(run: NextRun) {
     case 'map':
       return showMap()
     case 'scoreboard':
-      return dispatch({ type: 'live.set', patch: { scene: 'scoreboard', resumeScene: null } })
+      return dispatch({ type: 'live.set', patch: { scene: 'scoreboard', resumeScene: null, raceAt: null } })
+    case 'race':
+      return startRace()
     case 'resume':
       return dispatch({ type: 'live.set', patch: { scene: live.resumeScene ?? 'scoreboard', resumeScene: null } })
     case 'content':
@@ -36,6 +38,8 @@ export function runNext(run: NextRun) {
       return openStop(run.stop)
     case 'round-intro':
       return showRoundIntro(run.round)
+    case 'wanted':
+      return showWanted(run.round)
     case 'rules':
       return showRules(run.round)
     case 'news':

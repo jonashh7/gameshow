@@ -52,6 +52,10 @@ export type LiveState = {
   musicOff: boolean
   /** Baggrundsmusikkens lydstyrke, 0-100. 50 er standard. */
   musicVolume: number
+  /** Holdet, der brokker sig under VAR-tjekket, og derfor er på forbryderfoto. null = intet hold valgt. */
+  suspect: string | null
+  /** Tidspunkt (ms) hvor neonræset før stillingen blev startet. */
+  raceAt: number | null
   /** Hvor langt showet er nået på spillepladen. -1 = ikke begyndt. */
   progress: number
   /** Stiger ved hver ændring. Bruges til "seneste handling vinder". */
@@ -91,6 +95,8 @@ export const initialLive = (): LiveState => ({
   winnerAt: null,
   musicOff: false,
   musicVolume: 50,
+  suspect: null,
+  raceAt: null,
   progress: -1,
   version: 0,
 })

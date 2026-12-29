@@ -22,8 +22,14 @@ export const VIDEO_SECONDS: Record<string, number> & Record<JingleIntro, number>
 export const NEWS = news
 /** Så længe får rundens intro lov at spille, før breaking news bryder ind. */
 export const NEWS_AT = 13.8
-/** Hele rundeintroens længde, med breaking news, hvis den er med. */
-export const introSeconds = (c: LiveRoundIntro) => (c.news ? NEWS_AT + NEWS.seconds : c.video ? (VIDEO_SECONDS[c.video] ?? 0) : 0)
+/** Så længe varer indslaget om hvert hold, når oplæseren er færdig. Værten læser selv overskriften højt. */
+export const REPORT_SECONDS = 6
+/** Neonræset, før stillingen kommer frem. Passer med scripts/make-team-sounds.py. */
+export const RACE_SECONDS = 13
+/** Så længe er der lyd på, mens efterlyst-plakaterne bliver hamret op. */
+export const WANTED_SECONDS = 5
+/** Hele rundeintroens længde, med breaking news og indslagene om holdene, hvis de er med. */
+export const introSeconds = (c: LiveRoundIntro) => (c.news ? NEWS_AT + NEWS.seconds + (c.newsTeams ?? 0) * REPORT_SECONDS : c.video ? (VIDEO_SECONDS[c.video] ?? 0) : 0)
 
 /**
  * Hvor højt baggrundsmusikken skal spille lige nu (0 = stille, 1 = normal; hostens skyder ganges på bagefter), og hvornår det skal vurderes igen (ms),
@@ -42,12 +48,14 @@ export function musicLevel(live: LiveState, now: number): { level: number; reche
   if (isVar(live.scene)) return level(0) // har sin egen musik
   if (live.scene === 'intro') return after(live.introStartedAt, INTRO_SECONDS)
   if (live.scene === 'winner') return after(live.winnerAt, WINNER_SECONDS)
+  if (live.scene === 'scoreboard' && live.raceAt) return after(live.raceAt, RACE_SECONDS)
   if (live.scene === 'wheel') return level(0.5)
   if (live.scene === 'content' && live.content) {
     const c = live.content
     // Finalesangen kører selv videre i loop, til hosten går videre (finaleLoop.ts).
     if (c.kind === 'round-intro' && c.video === 'finale') return level(0)
     if (c.kind === 'round-intro' && c.video) return after(c.startedAt, introSeconds(c))
+    if (c.kind === 'wanted') return after(c.startedAt, WANTED_SECONDS)
     if (c.kind === 'wheel-intro') return after(c.startedAt, PRIZE_INTRO_SECONDS)
     // Spørgsmål med lyd eller video: helt stille, også mellem afspilningerne.
     if (c.kind === 'question' && c.task && c.turn) return level(0) // holdets egen lyd skal kunne høres

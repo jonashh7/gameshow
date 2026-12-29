@@ -243,6 +243,8 @@ export type LiveRoundIntro = {
   penalty?: string
   /** Breaking news afbryder introen (NEWS_AT sekunder inde). */
   news?: true
+  /** Så mange hold får deres eget indslag, når oplæseren er færdig. */
+  newsTeams?: number
   /** Tilbage efter opgaven og hjulet: slutbilledet står uden lyd, mens hosten forklarer reglerne. Næste er første rigtige spørgsmål. */
   rules?: true
 }
@@ -331,7 +333,10 @@ export type LiveWheelIntro = {
   task: LiveQuestion
 }
 
-export type LiveContent = LiveWheelIntro | LiveQuestion | LiveRoundIntro | LiveGuess | LiveBoard | LiveTimer | LiveMap
+/** Efterlyst-plakaterne med holdenes billeder. Kommer efter hjulet i buzzerrunden, lige før reglerne. */
+export type LiveWanted = { kind: 'wanted'; roundId: string; startedAt: number }
+
+export type LiveContent = LiveWanted | LiveWheelIntro | LiveQuestion | LiveRoundIntro | LiveGuess | LiveBoard | LiveTimer | LiveMap
 
 export function pointsFor(q: Question, r: Round): number {
   return q.points ?? r.defaultPoints
