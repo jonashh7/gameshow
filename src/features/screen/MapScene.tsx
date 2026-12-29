@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { LiveMap, MapStop } from '../../core/content'
 import type { Team } from '../../core/types'
 import { Burst } from './Burst'
@@ -65,23 +65,38 @@ export function boardLayout(n: number) {
   return { pos, road, spot }
 }
 
-/** Vejen mellem felterne. */
+/** Det udsnit af scenen, vejen ligger i. */
+const ROAD = { top: 400, height: 560 }
+
+/** Vejen mellem felterne. Prikkerne har deres eget lærred, så selve vejen ikke skal tegnes om i hvert billede. */
 export function Road({ d, still = false }: { d: string; still?: boolean }) {
+  const dots = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const g = dots.current!.getContext('2d')!
+    const road = new Path2D(d)
+    let raf = 0
+    const frame = (now: number) => {
+      g.setTransform(1, 0, 0, 1, 0, -ROAD.top)
+      g.clearRect(0, 0, 1920, 1080)
+      g.strokeStyle = '#00f0ff'
+      g.lineWidth = 8
+      g.lineCap = 'round'
+      g.setLineDash([4, 30])
+      g.lineDashOffset = 34 * (1 - ((now / 1200) % 1))
+      g.stroke(road)
+      if (!still) raf = requestAnimationFrame(frame)
+    }
+    raf = requestAnimationFrame(frame)
+    return () => cancelAnimationFrame(raf)
+  }, [d, still])
   return (
-    <svg className="absolute inset-0" width={1920} height={1080} viewBox="0 0 1920 1080">
-      <path d={d} fill="none" stroke="#000" strokeOpacity={0.5} strokeWidth={46} strokeLinecap="round" transform="translate(0 18)" />
-      <path d={d} fill="none" stroke="#3b1667" strokeWidth={44} strokeLinecap="round" />
-      <motion.path
-        d={d}
-        fill="none"
-        stroke="#00f0ff"
-        strokeWidth={8}
-        strokeLinecap="round"
-        strokeDasharray="4 30"
-        animate={still ? undefined : { strokeDashoffset: [34, 0] }}
-        transition={{ duration: 1.2, repeat: Infinity, ease: 'linear' }}
-      />
-    </svg>
+    <>
+      <svg className="absolute inset-0" width={1920} height={1080} viewBox="0 0 1920 1080">
+        <path d={d} fill="none" stroke="#000" strokeOpacity={0.5} strokeWidth={46} strokeLinecap="round" transform="translate(0 18)" />
+        <path d={d} fill="none" stroke="#3b1667" strokeWidth={44} strokeLinecap="round" />
+      </svg>
+      <canvas ref={dots} width={1920} height={ROAD.height} className="absolute left-0 max-w-none" style={{ top: ROAD.top }} />
+    </>
   )
 }
 
@@ -242,7 +257,7 @@ export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
           {[0, 0.25, 0.5].map((delay) => (
             <motion.div
               key={delay}
-              className="pointer-events-none absolute rounded-[50%] border-8"
+              className="pointer-events-none absolute rounded-[50%] border-8 will-change-transform"
               style={{ left: goalSpot.x - 200, top: goalSpot.y - 80, width: 400, height: 160, borderColor: COLORS[goal.art] }}
               initial={{ scale: 0.6, opacity: 1 }}
               animate={{ scale: 3.4, opacity: 0 }}
@@ -274,7 +289,7 @@ export function Stop({ stop, number, p, active, picked, done, dimmed, still = fa
           <ellipse rx={160} ry={56} fill={active ? color : '#24103f'} fillOpacity={active ? 0.55 : 1} stroke={color} strokeWidth={6} />
         </svg>
         <motion.div
-          className="absolute bottom-[2px] left-[-150px] flex w-[300px] items-end justify-center"
+          className="absolute bottom-[2px] left-[-150px] flex w-[300px] items-end justify-center will-change-transform"
           animate={{ y: active ? [0, -16, 0] : 0 }}
           transition={active ? { duration: 1.3, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.3 }}
         >
@@ -302,7 +317,7 @@ function Art({ art, still }: { art: MapStop['art']; still: boolean }) {
   if (art === 'chance')
     return (
       <div className="relative">
-        <motion.svg width={230} height={230} viewBox="-100 -100 200 200" animate={still ? undefined : { rotate: 360 }} transition={{ duration: 6, repeat: Infinity, ease: 'linear' }}>
+        <motion.svg className="will-change-transform" width={230} height={230} viewBox="-100 -100 200 200" animate={still ? undefined : { rotate: 360 }} transition={{ duration: 6, repeat: Infinity, ease: 'linear' }}>
           {Array.from({ length: 8 }, (_, i) => {
             const a = (i * Math.PI) / 4
             const b = a + Math.PI / 4
@@ -345,7 +360,7 @@ function Art({ art, still }: { art: MapStop['art']; still: boolean }) {
         <g>
           <rect x={86} y={10} width={28} height={20} rx={4} fill="#fff" />
           <circle cx={100} cy={100} r={72} fill="#1b0b33" stroke="#ff8a3d" strokeWidth={12} />
-          <motion.path d="M100 100 V48" stroke="#fff" strokeWidth={9} strokeLinecap="round" style={{ transformBox: 'view-box', transformOrigin: '100px 100px' }} animate={still ? undefined : { rotate: 360 }} transition={{ duration: 3, repeat: Infinity, ease: 'linear' }} />
+          <motion.path d="M100 100 V48" stroke="#fff" strokeWidth={9} strokeLinecap="round" style={{ willChange: 'transform', transformBox: 'view-box', transformOrigin: '100px 100px' }} animate={still ? undefined : { rotate: 360 }} transition={{ duration: 3, repeat: Infinity, ease: 'linear' }} />
           <circle cx={100} cy={100} r={10} fill="#ff8a3d" />
         </g>
       )}

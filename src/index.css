@@ -176,6 +176,16 @@ select.input option {
 .c-slate { --c: #94a3b8; }
 
 /* Kassettens spoler */
+/* Pærerne på Lykkehjulets kant */
+.rim-bulbs {
+  animation: bulbs 0.5s ease-in-out infinite alternate;
+  will-change: opacity;
+}
+@keyframes bulbs {
+  from {
+    opacity: 0.2;
+  }
+}
 @keyframes spin {
   to {
     transform: rotate(360deg);

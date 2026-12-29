@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useAnimate } from 'motion/react'
+import { AnimatePresence, easeIn, easeOut, motion, useAnimate } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { LiveMap } from '../../core/content'
 import { PRIZE_LEAD_SECONDS, WHEEL_INTRO_SECONDS, WHEEL_LEAD_SECONDS } from '../../core/music'
@@ -6,6 +6,8 @@ import type { Team } from '../../core/types'
 import { WHEEL_FIELDS, WHEEL_NAME, wheelFields, type WheelMode } from '../../core/wheel'
 import { Burst } from './Burst'
 import { boardLayout, MapScene, Road, Stop, tokenSize } from './MapScene'
+import { Particles } from './Particles'
+import { at, clamp, sprite, type G } from './roundIntros/draw'
 import { BAR_H } from './ScoreBar'
 import { TeamBadge } from './Scenes'
 import { STAGE_H } from './Stage'
@@ -60,7 +62,7 @@ export function WheelIntro(props: Props) {
 function useIntroSong(startedAt: number, lead: number) {
   // En lille forsinkelse på vejen til skærmen må ikke klippe begyndelsen af sangen.
   const [begin] = useState(() => (Date.now() - startedAt < 1500 ? Date.now() : startedAt) + lead * 1000)
-  return { begin, ...useSongTime(WHEEL_SRC, begin, CUE.end, true) }
+  return { ...useSongTime(WHEEL_SRC, begin, CUE.end, true), begin }
 }
 
 /**
@@ -159,13 +161,13 @@ function WheelShow({ t, begin, blocked, origin, mode, children }: ShowProps) {
 
   return (
     <motion.div className="absolute inset-0 overflow-hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
-      <div ref={scope} className="absolute inset-0">
+      <div ref={scope} className="absolute inset-0 will-change-transform">
         {children}
 
         {/* Gyldne stråler bag hjulet */}
         {zoom && (
           <motion.div
-            className="pointer-events-none absolute top-[-660px] left-[-240px] size-[2400px]"
+            className="pointer-events-none absolute top-[-660px] left-[-240px] size-[2400px] will-change-transform"
             style={{
               background: `repeating-conic-gradient(${GOLD}55 0deg 9deg, transparent 9deg 24deg)`,
               maskImage: 'radial-gradient(circle, #000 10%, transparent 62%)',
@@ -311,7 +313,7 @@ function Board({ map, teams, t }: { map: LiveMap; teams: Team[]; t: number }) {
   if (t >= CUE.line1[2]) return null
   return (
     <motion.div
-      className="absolute inset-0"
+      className="absolute inset-0 will-change-transform"
       style={{ transformOrigin: `${origin.x}px ${origin.y}px` }}
       animate={{ scale: zoom ? 4.5 : dark ? 1.35 : 1, opacity: zoom ? 0 : 1 }}
       transition={zoom ? { duration: 1.1, ease: 'easeIn' } : { duration: 2.5, ease: 'easeInOut' }}
@@ -404,14 +406,14 @@ function BigWheel({ begin, origin, kicks, zoom, prizes, settle, mode }: WheelPro
         : { x: origin.x, y: origin.y - 60 - kicks * 50, scale: 0.12 + kicks * 0.1 }
   return (
     <motion.div
-      className="absolute top-0 left-0 size-[960px]"
+      className="absolute top-0 left-0 size-[960px] will-change-transform"
       style={{ marginLeft: -WHEEL / 2, marginTop: -WHEEL / 2 }}
       initial={{ x: origin.x, y: origin.y + 40, scale: 0 }}
       animate={place}
       transition={settle ? { duration: 0.75, ease: 'easeInOut' } : { type: 'spring', stiffness: zoom ? 90 : 500, damping: zoom ? 14 : 16 }}
     >
       <Rim glow={false} />
-      <div ref={disc} className="absolute inset-0">
+      <div ref={disc} className="absolute inset-0 will-change-transform">
         <Disc fields={fields} landed={null} />
       </div>
       <div className="absolute top-[-34px] left-1/2 origin-top">
@@ -435,25 +437,38 @@ function Flash({ strong }: { strong: boolean }) {
 
 /** Guldmønter, der sprøjter op og falder ned igen. */
 function Coins({ from }: { from: { x: number; y: number } }) {
-  return (
-    <div className="pointer-events-none absolute" style={{ left: from.x, top: from.y }}>
-      {Array.from({ length: 34 }, (_, i) => {
-        const x = (((i * 61) % 34) / 33 - 0.5) * 2100
-        const up = 280 + ((i * 137) % 420)
-        const size = 54 + (i % 4) * 14
-        return (
-          <motion.div
-            key={i}
-            className="absolute flex items-center justify-center rounded-full border-[6px] border-[#b45309] font-black text-[#b45309]"
-            style={{ width: size, height: size, fontSize: size * 0.5, background: 'radial-gradient(circle at 35% 30%, #fff7c2, #ffd700 55%, #f59e0b)' }}
-            initial={{ x: 0, y: 0, scale: 0.3 }}
-            animate={{ x, y: [0, -up, 1100], scale: 1, scaleX: [1, -1, 1, -1, 1] }}
-            transition={{ duration: 1.9 + (i % 5) * 0.12, delay: (i % 6) * 0.03, x: { ease: 'linear', duration: 1.9 }, y: { duration: 1.9, times: [0, 0.35, 1], ease: ['easeOut', 'easeIn'] } }}
-          >
-            ★
-          </motion.div>
-        )
-      })}
-    </div>
-  )
+  return <Particles seconds={2.7} paint={(g, t) => paintCoins(g, t, from)} className="inset-0" />
+}
+
+function paintCoins(g: G, t: number, from: { x: number; y: number }) {
+  for (let i = 0; i < 34; i++) {
+    const k = t / 1.9
+    if (k >= 1) return
+    const x = (((i * 61) % 34) / 33 - 0.5) * 2100
+    const up = 280 + ((i * 137) % 420)
+    const size = 54 + (i % 4) * 14
+    const y = k < 0.35 ? -up * easeOut(k / 0.35) : -up + (1100 + up) * easeIn((k - 0.35) / 0.65)
+    const own = clamp((t - (i % 6) * 0.03) / (1.9 + (i % 5) * 0.12))
+    const grow = 0.3 + 0.7 * easeOut(own)
+    at(g, from.x + x * k + size / 2, from.y + y + size / 2, [grow * Math.cos(own * 4 * Math.PI), grow], 0, () =>
+      sprite(g, `mønt|${size}`, size + 4, 2, (q) => {
+        const gold = q.createRadialGradient(-size * 0.15, -size * 0.2, 0, -size * 0.15, -size * 0.2, size * 0.95)
+        gold.addColorStop(0, '#fff7c2')
+        gold.addColorStop(0.55, '#ffd700')
+        gold.addColorStop(1, '#f59e0b')
+        q.fillStyle = gold
+        q.strokeStyle = '#b45309'
+        q.lineWidth = 6
+        q.beginPath()
+        q.arc(0, 0, size / 2 - 3, 0, 7)
+        q.fill()
+        q.stroke()
+        q.fillStyle = '#b45309'
+        q.font = `900 ${size * 0.5}px Inter, system-ui, sans-serif`
+        q.textAlign = 'center'
+        q.textBaseline = 'middle'
+        q.fillText('★', 0, 2)
+      }),
+    )
+  }
 }

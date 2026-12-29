@@ -37,7 +37,7 @@ export function WheelScene({ wheel, teams }: { wheel: WheelState; teams: Team[] 
           <div ref={wheelRef} className="absolute inset-0 will-change-transform">
             <Disc fields={fields} landed={landed ? spin!.slot : null} />
           </div>
-          <div ref={pointerRef} className="absolute top-[-34px] left-1/2 origin-top">
+          <div ref={pointerRef} className="absolute top-[-34px] left-1/2 origin-top will-change-transform">
             <Pointer />
           </div>
         </div>
@@ -180,24 +180,21 @@ function playResult(result: WheelField) {
 
 /** Kant med pærer, der blinker på skift. Uden `glow`, når hjulet flyttes og skaleres, for filteret er tungt. */
 export function Rim({ glow = true }: { glow?: boolean }) {
+  // Hver anden pære ligger i sit eget lag og toner i css, så kanten med filteret kun tegnes én gang.
   return (
-    <svg viewBox="-480 -480 960 960" className="absolute inset-0" style={glow ? { filter: 'drop-shadow(0 0 40px #ff2bd6aa)' } : undefined}>
-      <circle r={R + 20} fill="#160a26" stroke="#ff2bd6" strokeWidth="6" />
-      {Array.from({ length: 24 }, (_, i) => {
-        const a = (i / 24) * Math.PI * 2
-        return (
-          <motion.circle
-            key={i}
-            cx={Math.cos(a) * (R + 12)}
-            cy={Math.sin(a) * (R + 12)}
-            r="8"
-            fill={i % 2 ? '#ffe14d' : '#00f0ff'}
-            animate={{ opacity: i % 2 ? [1, 0.2, 1] : [0.2, 1, 0.2] }}
-            transition={{ duration: 1, repeat: Infinity }}
-          />
-        )
-      })}
-    </svg>
+    <>
+      <svg viewBox="-480 -480 960 960" className="absolute inset-0" style={glow ? { filter: 'drop-shadow(0 0 40px #ff2bd6aa)' } : undefined}>
+        <circle r={R + 20} fill="#160a26" stroke="#ff2bd6" strokeWidth="6" />
+      </svg>
+      {['#00f0ff', '#ffe14d'].map((color, odd) => (
+        <svg key={color} viewBox="-480 -480 960 960" className="rim-bulbs absolute inset-0" style={{ animationDelay: `${odd * -0.5}s` }}>
+          {Array.from({ length: 12 }, (_, i) => {
+            const a = ((i * 2 + odd) / 24) * Math.PI * 2
+            return <circle key={i} cx={Math.cos(a) * (R + 12)} cy={Math.sin(a) * (R + 12)} r="8" fill={color} />
+          })}
+        </svg>
+      ))}
+    </>
   )
 }
 

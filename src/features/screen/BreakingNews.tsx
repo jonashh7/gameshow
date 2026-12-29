@@ -45,7 +45,7 @@ export function BreakingNews({ startedAt, teams }: { startedAt: number; teams: T
     <div className="absolute inset-0 overflow-hidden bg-[#050b1f] font-sans" data-news>
       {!sting && <Static />}
       {sting && (
-        <div ref={scope} className="absolute inset-0 bg-[#050b1f]">
+        <div ref={scope} className="absolute inset-0 bg-[#050b1f] will-change-transform">
           {t >= STUDIO - 0.2 && (
             <>
               <Studio />
