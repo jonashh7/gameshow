@@ -1,4 +1,4 @@
-import { Check, Pause, Play, QrCode, RotateCcw, Trophy, X } from 'lucide-react'
+import { Check, Pause, Play, QrCode, RotateCcw, Trophy, Wine, X } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import {
@@ -10,7 +10,7 @@ import { useShow } from '../../core/store'
 import { isVar, verdictOf, type Verdict } from '../../core/varCheck'
 import { useIntroOver } from '../../core/useIntroOver'
 import { formatTimer, useTimerLeft } from '../../core/useTimerLeft'
-import { accuse, crownTask, currentLiveQuestion, decideVar, goToStep, markWrong, mediaControl, roundNumber, routeNow, setQr, setTurn, showTimer, teamOrder, toggleTimer } from './liveContent'
+import { accuse, crownTask, currentLiveQuestion, decideVar, goToStep, markWrong, mediaControl, popCorks, roundNumber, routeNow, setQr, setTurn, showTimer, teamOrder, toggleTimer } from './liveContent'
 import { usePrepared } from './prepared'
 import { PerksPicker } from './PerksPicker'
 import { Note, QuestionDetails } from './QuestionDetails'
@@ -61,6 +61,15 @@ function Stage({ title, note, children }: { title: string; note?: string; childr
 
 const Text = ({ children }: { children: ReactNode }) => <p className="text-sm text-white/70 sm:text-base">{children}</p>
 
+function CorksButton() {
+  const enough = useShow((s) => s.snapshot.teams.length > 1)
+  return enough ? (
+    <button className="btn tone c-pink" onClick={popCorks}>
+      <Wine size={18} className="shrink-0" /> Ryst flaskerne igen
+    </button>
+  ) : null
+}
+
 function Now({ round }: { round?: Round }) {
   const live = useShow((s) => s.snapshot.live)
   const c = live.content
@@ -80,7 +89,7 @@ function Now({ round }: { round?: Round }) {
   if (live.scene === 'intro') return <Stage title="Introen"><Text>Når sangen er slut, kommer spillepladen frem, så du kan forklare reglerne.</Text></Stage>
   if (live.scene === 'winner') return <Stage title="Vinderen kåres 🏆" />
   if (live.scene === 'waiting') return <Stage title="Venteskærmen er fremme" />
-  if (live.scene === 'scoreboard') return <Stage title="Stillingen er fremme"><Text>Fortæl, hvem der fører. Mangler et hold point, kan du give dem nu.</Text></Stage>
+  if (live.scene === 'scoreboard') return <Stage title="Stillingen er fremme"><Text>Fortæl, hvem der fører. Mangler et hold point, kan du give dem nu.</Text><CorksButton /></Stage>
 
   const title = round ? `${roundNumber(round.id)}. ${round.title}` : ''
   switch (round && c?.kind) {

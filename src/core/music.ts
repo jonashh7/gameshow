@@ -1,3 +1,4 @@
+import { CHAMPAGNE_SECONDS } from './champagne'
 import type { LiveRoundIntro } from './content'
 import news from './news.json'
 import type { LiveState } from './types'
@@ -42,6 +43,7 @@ export function musicLevel(live: LiveState, now: number): { level: number; reche
   if (isVar(live.scene)) return level(0) // har sin egen musik
   if (live.scene === 'intro') return after(live.introStartedAt, INTRO_SECONDS)
   if (live.scene === 'winner') return after(live.winnerAt, WINNER_SECONDS)
+  if (live.scene === 'scoreboard' && live.corksAt) return after(live.corksAt, CHAMPAGNE_SECONDS)
   if (live.scene === 'wheel') return level(0.5)
   if (live.scene === 'content' && live.content) {
     const c = live.content

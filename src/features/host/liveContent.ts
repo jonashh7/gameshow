@@ -278,6 +278,9 @@ export function revealAnswer() {
   republish({ answered: true, ...(snippetsOf(cur.q).length > 0 && { mediaPlaying: true, mediaNonce: cur.live.mediaNonce + 1 }) })
 }
 
+/** Champagneflaskerne med holdenes billeder rystes og åbnes. Bagefter står stillingen fremme af sig selv. */
+export const popCorks = () => dispatch({ type: 'live.set', patch: { scene: 'scoreboard', resumeScene: null, corksAt: Date.now() } })
+
 /**
  * Lægger et andet billede over det, der er i gang: stillingen, pausen, sort skærm eller VAR-tjekket.
  * Ur og musik stopper, så intet løber videre imens. Er billedet der allerede, fjernes det igen.

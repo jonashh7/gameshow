@@ -52,6 +52,8 @@ export type LiveState = {
   musicOff: boolean
   /** Baggrundsmusikkens lydstyrke, 0-100. 50 er standard. */
   musicVolume: number
+  /** Tidspunkt (ms) hvor champagneflaskerne på stillingen blev rystet. */
+  corksAt: number | null
   /** Holdet, der brokker sig under VAR-tjekket, og derfor er på forbryderfoto. null = intet hold valgt. */
   suspect: string | null
   /** Hvor langt showet er nået på spillepladen. -1 = ikke begyndt. */
@@ -93,6 +95,7 @@ export const initialLive = (): LiveState => ({
   winnerAt: null,
   musicOff: false,
   musicVolume: 50,
+  corksAt: null,
   suspect: null,
   progress: -1,
   version: 0,
