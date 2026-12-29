@@ -5,8 +5,6 @@ import type { Verdict } from '../../core/varCheck'
 import { TeamBadge } from './Scenes'
 import { playFx } from './sound'
 
-const CHARGE = { null: 'GROFT BROK I FORENING', medhold: 'FRIKENDT', afvist: 'SKYLDIGE I GROFT BROK' }
-
 /** Holdet, der brokker sig, på VAR-tjekkets storskærm (1152 × 648). Bliver protesten afvist, falder tremmerne ned. */
 export function Mugshot({ team, verdict }: { team: Team; verdict: Verdict | null }) {
   useEffect(() => void playFx('foto'), [])
@@ -15,7 +13,6 @@ export function Mugshot({ team, verdict }: { team: Team; verdict: Verdict | null
     const timer = setTimeout(() => playFx('tremmer'), 450) // efter stemplet
     return () => clearTimeout(timer)
   }, [verdict])
-  const charge = CHARGE[`${verdict}`]
   // Orbitron er ca. 0,85 em bred pr. tegn.
   const nameSize = Math.max(24, Math.min(58, Math.floor(560 / (team.name.length * 0.85))))
   return (
@@ -44,9 +41,8 @@ export function Mugshot({ team, verdict }: { team: Team; verdict: Verdict | null
         animate={{ y: 0, rotate: -1 }}
         transition={{ delay: 0.25, type: 'spring', stiffness: 190, damping: 16 }}
       >
-        <div className="text-[24px] leading-tight text-neon-yellow">SAG NR. 31-12-2026</div>
         <div className="truncate px-4 leading-[1.25]" style={{ fontSize: nameSize, color: team.color }}>{team.name}</div>
-        <div className="text-[36px] leading-tight" style={{ color: verdict === 'medhold' ? '#39ff88' : verdict === 'afvist' ? '#ff6b84' : '#fff' }}>{charge}</div>
+        <div className="text-[52px] leading-tight">GROFT BROK</div>
       </motion.div>
       {/* Blitzen */}
       <motion.div className="absolute inset-0 bg-white" initial={{ opacity: 1 }} animate={{ opacity: [1, 0, 0.9, 0] }} transition={{ duration: 0.7, times: [0, 0.25, 0.35, 1] }} />

@@ -1,6 +1,6 @@
 """Lydene til holdenes billeder: neonræset, indslagene i breaking news, efterlyst-plakaterne og forbryderfotoet.
 Kør: python3 scripts/make-team-sounds.py. Kræver numpy og ffmpeg. Alt er lavet her, intet er lånt.
-Tiderne i ræset er de samme som LIGHTS, TURBO og DONE i src/features/screen/RaceScene.tsx, og længden som RACE_SECONDS i src/core/music.ts."""
+Tiderne i ræset er de samme som COUNT, GO, TURBO og DONE i src/features/screen/RaceScene.tsx, og længden som RACE_SECONDS i src/core/music.ts."""
 import re
 import subprocess
 
@@ -71,7 +71,7 @@ LIGHTS, TURBO, DONE, RACE = (0.8, 1.6, 2.4), 8.0, 9.6, 13.0
 GO = LIGHTS[2]
 STEP = 0.1  # sekstendedele ved 150 BPM, så både GO, TURBO og DONE falder på slag
 m = Mix(RACE)
-for at in LIGHTS[:2]:
+for at in (0.02, *LIGHTS[:2]):
     m.put(synth(62, 0.35, 0.2), at, 0.25)
 m.put(synth(74, 0.9, 0.45), GO, 0.3)
 
