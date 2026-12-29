@@ -151,9 +151,9 @@ function shape(g: G, color: string, path: () => void, edge = 9) {
 
 /** Cowboy med blazer og brede skuldre. Fødderne står i 0,0, og ansigtet vender mod højre. */
 function paintCowboy(g: G, l: Look) {
-  // Bagerste arm
-  at(g, -106, -188, [-0.9, 0.9], -0.08, () => openHand(g, l.skin))
-  limb(g, l.shade, 50, [-70, -390, -140, -310, -108, -214])
+  // Armen længst væk, delvist gemt bag kroppen
+  at(g, 164, -196, [-0.94, 0.94], -0.08, () => openHand(g, l.skin))
+  limb(g, l.shade, 50, [82, -392, 172, -330, 156, -232])
   // Bukser og støvler
   limb(g, l.trousers, 66, [-28, -240, -72, -130, -92, -44])
   limb(g, l.trousers, 66, [34, -240, 70, -130, 88, -44])
@@ -173,27 +173,33 @@ function paintCowboy(g: G, l: Look) {
     g.stroke()
     star(g, x - 56, -20, 24, YELLOW)
   }
-  // Trøje og bælte med stort spænde
-  shape(g, l.shirt, () => g.rect(-52, -430, 110, 200))
-  shape(g, '#5a2410', () => g.rect(-66, -254, 136, 32))
-  shape(g, YELLOW, () => g.roundRect(-16, -262, 50, 46, 10), 7)
-  // Blazer med skulderpuder
-  shape(g, l.jacket, () => {
-    g.moveTo(-26, -442)
-    g.quadraticCurveTo(-120, -446, -128, -396)
-    g.lineTo(-112, -262)
-    g.quadraticCurveTo(-140, -190, -178, -150)
-    g.lineTo(-60, -176)
-    g.lineTo(-30, -300)
+  // Brystet er drejet mod knappen: trøje og bælte med stort spænde
+  shape(g, l.shirt, () => g.rect(-20, -430, 116, 200))
+  shape(g, '#5a2410', () => g.rect(-60, -254, 152, 32))
+  shape(g, YELLOW, () => g.roundRect(28, -262, 46, 46, 10), 7)
+  // Blazer med skulderpuder: den fjerneste side er smal, den nærmeste bred
+  shape(g, l.shade, () => {
+    g.moveTo(70, -442)
+    g.quadraticCurveTo(120, -442, 124, -396)
+    g.lineTo(108, -262)
+    g.lineTo(126, -172)
+    g.lineTo(82, -190)
+    g.lineTo(78, -300)
   })
   shape(g, l.jacket, () => {
-    g.moveTo(36, -442)
-    g.quadraticCurveTo(124, -446, 132, -396)
-    g.lineTo(112, -262)
-    g.lineTo(126, -168)
-    g.lineTo(62, -186)
-    g.lineTo(40, -300)
+    g.moveTo(-4, -442)
+    g.quadraticCurveTo(-118, -450, -128, -396)
+    g.lineTo(-114, -262)
+    g.lineTo(-124, -168)
+    g.lineTo(2, -178)
+    g.lineTo(14, -300)
   })
+  shape(g, l.shade, () => {
+    g.moveTo(-14, -440)
+    g.lineTo(40, -372)
+    g.lineTo(14, -292)
+    g.lineTo(-30, -376)
+  }, 7)
   // Halstørklæde, nakkehår og hoved
   shape(g, l.hair, () => {
     g.moveTo(-6, -540)
@@ -210,9 +216,9 @@ function paintCowboy(g: G, l: Look) {
     g.quadraticCurveTo(-6, -404, -30, -444)
   })
   shape(g, l.band, () => {
-    g.moveTo(-44, -434)
-    g.quadraticCurveTo(10, -396, 62, -424)
-    g.lineTo(30, -362)
+    g.moveTo(-40, -436)
+    g.quadraticCurveTo(16, -396, 68, -424)
+    g.lineTo(46, -358)
   })
   // Solbriller, skægstubbe og en sur mund
   shape(g, '#0c0218', () => {
@@ -243,12 +249,12 @@ function paintCowboy(g: G, l: Look) {
     g.stroke()
     limb(g, '#ffe9a8', 7, [64, -438, 104, -430], 4) // tandstik
   }
-  // Forreste arm: hånden dirrer ved hoften, klar til at trykke
-  at(g, 166, -196, 1, -0.08, () => openHand(g, l.skin))
-  limb(g, l.jacket, 54, [92, -392, 178, -330, 158, -232])
+  // Den nærmeste arm hænger foran blazeren, og hånden er klar ved hoften
+  at(g, -120, -186, 1, 0.06, () => openHand(g, l.skin))
+  limb(g, l.jacket, 58, [-86, -386, -164, -306, -122, -222])
 }
 
-/** Hånd, der hænger klar ved hoften. Håndleddet er i 0,0, og tommelen peger mod højre. */
+/** Hånd, der hænger klar ved hoften. Håndleddet er i 0,0, og tommelen til højre skal vende ind mod kroppen. */
 function openHand(g: G, skin: string) {
   const parts: [number, number[]][] = [
     [32, [-4, -34, 0, 4]],
@@ -642,13 +648,13 @@ function hand(g: G, l: Look, t: number, nerves: number) {
     const twitch = nerves * 16 * Math.sin(t * (17 + i * 5) + i * 2)
     limb(g, l.skin, 46, [x, y, x + len, y - 22 + twitch * 0.4, x + len * 1.12, y + 92 + twitch], 10)
   }
-  finger(24, -34, 128, 0)
+  finger(16, -44, 84, 0) // lillefingeren er længst væk, og pegefingeren sidder ved tommelen
   limb(g, l.skin, 132, [-160, -22, 0, 4], 12)
-  finger(34, 4, 138, 1)
-  finger(10, 34, 118, 2)
-  finger(-28, 54, 88, 3)
+  finger(30, -14, 122, 1)
+  finger(26, 16, 138, 2)
+  finger(2, 44, 122, 3)
   // Tommelfinger
-  limb(g, l.skin, 48, [-128, 34, -96, 120, -40, 128], 10)
+  limb(g, l.skin, 48, [-126, 32, -92, 112, 6, 122], 10)
   // Håndryggen dækker fingrenes kanter
   g.strokeStyle = l.skin
   g.lineWidth = 104
