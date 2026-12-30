@@ -49,7 +49,7 @@ export function ContentScene({ content, teams }: { content: LiveContent | null; 
         {content?.kind === 'break' && <BreakScene key={`pause-${content.nextId}`} b={content} teams={teams} />}
         {content?.kind === 'guess' && <AboveScoreBar key={`guess-${content.roundId}`}><GuessView g={content} /></AboveScoreBar>}
         {content?.kind === 'board' && <AboveScoreBar key={`board-${content.roundId}`}><BoardView b={content} turn={turn} /></AboveScoreBar>}
-        {content?.kind === 'timer' && <AboveScoreBar key={`timer-${content.roundId}`}><TimerView t={content} team={teams.find((t) => t.id === content.teamId) ?? null} /></AboveScoreBar>}
+        {content?.kind === 'timer' && <AboveScoreBar key={`timer-${content.roundId}`}><TimerView t={content} team={teams.find((t) => t.id === content.teamId) ?? null} teams={teams} /></AboveScoreBar>}
         {content?.kind === 'question' && <AboveScoreBar key={`q-${content.questionId}`}>{content.task ? <TaskView q={content} teams={teams} /> : content.readAloud && (!content.media || content.media.audioOnly) ? <FinaleQuestion q={content} /> : <QuestionView q={content} turn={turn} />}</AboveScoreBar>}
       </AnimatePresence>
       {content?.kind === 'round-intro' && content.penalty && <PenaltyBanner key={content.startedAt} intro={content} cost={content.penalty} />}

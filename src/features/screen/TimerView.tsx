@@ -4,6 +4,7 @@ import type { LiveTimer } from '../../core/content'
 import { formatTimer, useTimerLeft } from '../../core/useTimerLeft'
 import type { Team } from '../../core/types'
 import { EXTRA_TIME_MS } from '../../core/wheel'
+import { PerkGiven } from './PerkGiven'
 import { TeamBadge } from './Scenes'
 import { horn, tick } from './sound'
 import { STARTS } from './starts'
@@ -12,7 +13,7 @@ const R = 330
 const CIRCUMFERENCE = 2 * Math.PI * R
 
 /** Nedtælling på storskærmen. De sidste 5 sekunder tikker, og til sidst lyder et horn. */
-export function TimerView({ t, team }: { t: LiveTimer; team: Team | null }) {
+export function TimerView({ t, team, teams }: { t: LiveTimer; team: Team | null; teams: Team[] }) {
   const left = useTimerLeft(t)
   const running = t.endsAt !== null
   const done = left === 0
@@ -105,6 +106,7 @@ export function TimerView({ t, team }: { t: LiveTimer; team: Team | null }) {
           </div>
         )}
       </div>
+      <PerkGiven teams={teams} hidden={running && !done} />
     </motion.div>
   )
 }

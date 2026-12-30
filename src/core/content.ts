@@ -326,6 +326,8 @@ export type LiveTimer = {
   teamId?: string | null
   /** Holdet har vundet Ekstra tid, som er lagt til turen. */
   extra?: boolean
+  /** Holdet, der trak det svære kort i denne tur og har fået et Gratis gæt for det. */
+  hard?: string
   /** Hvorfor holdet begynder. Kun med i rundens første tur. */
   why?: StartReason
 }
