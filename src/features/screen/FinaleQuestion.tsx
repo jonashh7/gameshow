@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { gain, type LiveQuestion } from '../../core/content'
 import { drawChaos, H, LEVELS, W } from './finaleChaos'
 import { MediaView } from './MediaView'
@@ -12,6 +12,8 @@ import { STAGE_H } from './Stage'
 const TRANSITION_MS = 2500
 const LAST_MS = 3300
 const HIT = 1
+/** Lys og ild tegnes lidt grovere end resten. Det kan ikke ses i farten, men halverer arbejdet for grafikkortet. */
+const CHAOS_SCALE = 2 / 3
 /** Spørgsmålet, der sidst fik sin overgang, så den ikke spiller igen, når stillingen eller et VAR-tjek har været fremme. */
 let introduced = ''
 
@@ -89,12 +91,13 @@ export function FinaleQuestion({ q }: { q: LiveQuestion }) {
 function Transition({ number, level, last, tiebreak }: { number: number; level: number; last: boolean; tiebreak?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
-    const g = canvas.current?.getContext('2d')
+    const g = canvas.current?.getContext('2d', { alpha: false })
     if (!g) return
     const start = performance.now()
     let raf = 0
     const frame = () => {
       const t = (performance.now() - start) / 1000
+      g.setTransform(CHAOS_SCALE, 0, 0, CHAOS_SCALE, 0, 0)
       drawChaos(g, level, t + 5, t - HIT)
       raf = requestAnimationFrame(frame)
     }
@@ -103,34 +106,68 @@ function Transition({ number, level, last, tiebreak }: { number: number; level: 
   }, [level])
   // Hvidt ville drukne i ilden til sidst.
   const color = last ? '#ff2b4d' : LEVELS[level].colors[0]
-  const glow = { WebkitTextStroke: `10px ${color}`, paintOrder: 'stroke', textShadow: `0 0 30px ${color}, 0 0 110px ${color}` } as const
   const slam = { type: 'spring', stiffness: 320, damping: 24, delay: HIT - 0.12 } as const
   return (
     <motion.div className="absolute inset-0 font-retro font-black text-white" exit={{ opacity: 0 }} transition={{ duration: 0.45 }} data-transition>
-      <canvas ref={canvas} width={W} height={H} className="absolute inset-0 h-full w-full origin-top" style={{ transform: `scale(${STAGE_H / (STAGE_H - BAR_H)})` }} />
+      <canvas ref={canvas} width={W * CHAOS_SCALE} height={H * CHAOS_SCALE} className="absolute inset-0 h-full w-full origin-top" style={{ transform: `scale(${STAGE_H / (STAGE_H - BAR_H)})` }} />
       {last ? (
         <div className="absolute inset-0 flex flex-col items-center justify-center pb-[80px]">
-          <motion.div className="text-[270px] leading-[1.1]" style={glow} initial={{ x: -2200 }} animate={{ x: 0 }} transition={slam}>
-            {tiebreak ? 'OMKAMP' : 'SIDSTE'}
+          <motion.div className="will-change-transform" initial={{ x: -2200 }} animate={{ x: 0 }} transition={slam}>
+            <GlowText text={tiebreak ? 'OMKAMP' : 'SIDSTE'} size={270} line={1.1} color={color} />
           </motion.div>
-          <motion.div className={`${tiebreak ? 'text-[140px]' : 'text-[200px]'} leading-[1.1]`} style={glow} initial={{ x: 2200 }} animate={{ x: 0 }} transition={slam}>
-            {tiebreak ? 'DET STÅR LIGE' : 'SPØRGSMÅL'}
+          <motion.div className="will-change-transform" initial={{ x: 2200 }} animate={{ x: 0 }} transition={slam}>
+            <GlowText text={tiebreak ? 'DET STÅR LIGE' : 'SPØRGSMÅL'} size={tiebreak ? 140 : 200} line={1.1} color={color} />
           </motion.div>
         </div>
       ) : (
         <motion.div
-          className="absolute inset-0 flex items-center justify-center pb-[220px]"
+          className="absolute inset-0 flex items-center justify-center pb-[220px] will-change-transform"
           initial={{ scale: 7, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ ...slam, opacity: { delay: HIT - 0.12, duration: 0.1 } }}
         >
-          <span className="text-[720px] leading-none" style={glow}>
-            {number}
-          </span>
+          <GlowText text={String(number)} size={720} line={1} color={color} />
         </motion.div>
       )}
     </motion.div>
   )
+}
+
+/** Plads til skæret rundt om bogstaverne. */
+const GLOW = 170
+
+/**
+ * Tekst med kant og skær, tegnet én gang på sit eget lærred. Som almindelig tekst skulle skæret regnes om i hvert billede,
+ * mens den flyver ind i syv gange størrelse, og så hakker hele overgangen.
+ */
+function GlowText({ text, size, line, color }: { text: string; size: number; line: number; color: string }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  useLayoutEffect(() => {
+    const c = canvas.current!
+    const g = c.getContext('2d')!
+    const font = `900 ${size}px Orbitron, system-ui, sans-serif`
+    g.font = font
+    const m = g.measureText(text)
+    c.width = Math.ceil(m.width) + 2 * GLOW
+    c.height = size * line + 2 * GLOW
+    c.style.margin = `${-GLOW}px`
+    g.font = font
+    g.textAlign = 'center'
+    g.lineJoin = 'round'
+    g.lineWidth = 10
+    g.strokeStyle = g.shadowColor = color
+    const y = c.height / 2 + (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2
+    for (const blur of [110, 30]) {
+      g.shadowBlur = blur
+      g.strokeText(text, c.width / 2, y)
+      g.fillStyle = color
+      g.fillText(text, c.width / 2, y)
+    }
+    g.shadowBlur = 0
+    g.fillStyle = '#fff'
+    g.fillText(text, c.width / 2, y)
+  }, [text, size, line, color])
+  return <canvas ref={canvas} className="block max-w-none" />
 }
 
 /** Vejen mod det sidste spørgsmål, som er størst og rødt. */
