@@ -159,3 +159,37 @@ export function startSong(cmd: Command, { start, fresh, repeat }: { start: numbe
     stop: () => clearInterval(watch),
   }
 }
+
+/** Er sangen ikke klar efter så længe, opgives det at gøre den klar på forhånd. */
+const PRIME_MAX_MS = 60_000
+
+/**
+ * Gør sangen klar, mens hosten læser op: YouTube henter først lyden, når der spilles, så den spilles kort uden lyd,
+ * til den er i gang, og stilles tilbage til start. `stop` slår altid lyden til igen.
+ */
+export function primeSong(cmd: Command, start: number) {
+  let first: number | undefined
+  let ready = false
+  const done = () => {
+    if (ready) return
+    ready = true
+    clearTimeout(giveUp)
+    cmd('pauseVideo')
+    cmd('seekTo', [start, true])
+  }
+  const giveUp = setTimeout(done, PRIME_MAX_MS)
+  cmd('mute')
+  cmd('seekTo', [start, true])
+  cmd('playVideo')
+  return {
+    info({ time }: YouTubeInfo) {
+      if (time === undefined || ready) return
+      first ??= time
+      if (time > first && time > start) done()
+    },
+    stop: () => {
+      clearTimeout(giveUp)
+      cmd('unMute')
+    },
+  }
+}

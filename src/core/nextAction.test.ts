@@ -160,6 +160,9 @@ describe('Næste-knappen', () => {
     const more = { rounds: [...content.rounds, extra], questions: [...content.questions, q] }
     const asked = (answered: boolean) => publishQuestion(q, extra, { number: 1, total: 1, step: 0, answered })
     expect(asked(false)).toMatchObject({ tiebreak: true, closest: true, phoneAnswer: 'text' })
+    // En uploadet lydfil har aldrig et billede, så QR-koden bliver, også uden fluebenet "kun lyd".
+    const uploaded = { ...q, media: { kind: 'audio' as const, url: 'x.mp3' } }
+    expect(publishQuestion(uploaded, extra, { number: 1, total: 1, step: 0, answered: false })).toMatchObject({ prompt: '', closest: true, phoneAnswer: 'text' })
     expect(publishMap(more.rounds)).toEqual(publishMap(content.rounds))
     expect(next({ content: ask('sang', 1, true) }, { content: more }).run).toEqual({ do: 'winner', stop: 5 })
     expect(next({ progress: 4, content: asked(false) }, { content: more })).toMatchObject({ hint: 'Lyden er ikke spillet endnu', run: { do: 'answer' } })
