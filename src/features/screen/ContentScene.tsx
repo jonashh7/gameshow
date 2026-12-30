@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { BOARD_SIZE, gain, nextTeam, type LiveBoard, type LiveContent, type LiveGuess, type LiveQuestion, type LiveRoundIntro, type StartReason } from '../../core/content'
+import { BOARD_SIZE, gain, nextTeam, type LiveBoard, type LiveContent, type LiveGuess, type LiveQuestion, type LiveRoundIntro } from '../../core/content'
 import { loadSealed, unseal } from '../../core/sealedVideo'
 import { isJingleIntro } from '../../core/music'
 import { useShow } from '../../core/store'
@@ -15,6 +15,7 @@ import { MapScene } from './MapScene'
 import { MixtapeIntro } from './MixtapeIntro'
 import { PrizeWheelIntro, WheelIntro } from './WheelIntro'
 import { BreakScene } from './BreakScene'
+import { STARTS } from './starts'
 import { AboveScoreBar } from './ScoreBar'
 import { TeamBadge } from './Scenes'
 import { TimerView } from './TimerView'
@@ -291,12 +292,6 @@ function TurnBanner({ team, label, size }: { team: Team; label: string; size: nu
 }
 
 const TILE_COLORS = ['#ff2bd6', '#00f0ff', '#a855f7', '#ffe14d']
-
-const STARTS: Record<StartReason, string> = {
-  points: 'Holdet med færrest point begynder',
-  perks: 'Det står lige: færrest fordele begynder',
-  draw: 'Alt står lige: der er trukket lod',
-}
 
 /** Kategoripladen: op til 8 felter (4 × 2). Brugte felter slukkes. */
 function BoardView({ b, turn }: { b: LiveBoard; turn: Team | null }) {

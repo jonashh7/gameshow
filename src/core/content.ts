@@ -326,6 +326,8 @@ export type LiveTimer = {
   teamId?: string | null
   /** Holdet har vundet Ekstra tid, som er lagt til turen. */
   extra?: boolean
+  /** Hvorfor holdet begynder. Kun med i rundens første tur. */
+  why?: StartReason
 }
 
 /** Så mange ture får hvert hold med uret. */

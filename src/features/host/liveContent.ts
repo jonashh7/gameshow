@@ -142,21 +142,26 @@ function saveBoard(round: Round, patch: { used?: string[]; turn?: string | null 
   saveRounds([{ ...r, config: { ...r.config, ...patch } }])
 }
 
+/** Holdet, der begynder en runde ud fra stillingen lige nu: det, der er bagud. */
+function starter(drawn: string | null = null) {
+  const { teams, events } = useShow.getState().snapshot
+  const points = scoresByTeam(teams, events)
+  return firstChooser(
+    teams.map((t) => {
+      const owned = powerupsOf(t)
+      return { id: t.id, points: points.get(t.id) ?? 0, perks: POWERUP_KINDS.reduce((sum, k) => sum + owned[k], 0) }
+    }),
+    drawn,
+  )
+}
+
 /** Hvem vælger felt nu? Er pladen helt ny, begynder holdet, der er bagud. */
 function chooser(round: Round): { turn: string | null; why?: StartReason } {
   const live = liveNow()
   const turn = boardTurn(round, live, teamIds())
   if (live?.kind === 'board' && live.roundId === round.id && turn) return { turn, why: live.why }
   if (usedTiles(round, live).length > 0) return { turn: turn ?? teamIds()[0] ?? null }
-  const { teams, events } = useShow.getState().snapshot
-  const points = scoresByTeam(teams, events)
-  const first = firstChooser(
-    teams.map((t) => {
-      const owned = powerupsOf(t)
-      return { id: t.id, points: points.get(t.id) ?? 0, perks: POWERUP_KINDS.reduce((sum, k) => sum + owned[k], 0) }
-    }),
-    turn,
-  )
+  const first = starter(turn)
   return { turn: first?.teamId ?? null, why: first?.why }
 }
 
@@ -429,7 +434,7 @@ const hasExtraTime = (round: Round, teamId: string | null) => {
 
 /**
  * Viser timeren på skærmen, klar til start. Uden `turn` nulstilles uret for det samme hold.
- * Et nyt turnummer giver turen videre til næste hold. `teamId` vælger holdet manuelt.
+ * Når runden begynder, er det holdet, der er bagud, som starter. Et nyt turnummer giver turen videre til næste hold. `teamId` vælger holdet manuelt.
  */
 export function showTimer(round: Round, turn?: number, teamId?: string) {
   const live = liveTimer()
@@ -437,7 +442,9 @@ export function showTimer(round: Round, turn?: number, teamId?: string) {
   const ids = teamIds()
   const current = t?.teamId && ids.includes(t.teamId) ? t.teamId : null
   const same = !!t && (turn === undefined || turn === (t.turn ?? 1))
-  const who = teamId ?? (same ? (current ?? ids[0] ?? null) : nextTeam(ids, t ? current : null))
+  const first = !t && !teamId ? starter() : null
+  const who = teamId ?? (first ? first.teamId : same ? (current ?? ids[0] ?? null) : nextTeam(ids, current))
+  const why = first?.why ?? (same && who === current ? t?.why : undefined)
   const extra = hasExtraTime(round, who)
   const ms = roundTimerMs(round) + (extra ? EXTRA_TIME_MS : 0)
   dispatch({
@@ -448,7 +455,7 @@ export function showTimer(round: Round, turn?: number, teamId?: string) {
       defaultPoints: round.defaultPoints,
       content: {
         kind: 'timer', roundId: round.id, roundTitle: round.title, subtitle: round.subtitle, totalMs: ms, remainingMs: ms, endsAt: null,
-        turn: turn ?? t?.turn ?? 1, teamId: who, extra,
+        turn: turn ?? t?.turn ?? 1, teamId: who, extra, ...(why && { why }),
       },
     },
   })

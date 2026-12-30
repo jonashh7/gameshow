@@ -401,7 +401,10 @@ function Clock({ title, round, t }: { title: string; round: Round; t: LiveTimer 
   return (
     <Stage title={title} note={`Tur ${t.turn ?? 1} af ${Math.max(1, teams.length) * turnsPerTeam(round)}`}>
       {fresh ? (
-        <TurnPicker label="Hvis tur er det?" active={t.teamId ?? null} onPick={(id) => showTimer(round, undefined, id)} />
+        <div>
+          <TurnPicker label="Hvis tur er det?" active={t.teamId ?? null} onPick={(id) => showTimer(round, undefined, id)} />
+          {t.why && <p className="mt-1 text-sm text-white/70">{STARTS[t.why]}</p>}
+        </div>
       ) : (
         team && (
           <p className="text-center text-lg font-extrabold" style={{ color: team.color }}>

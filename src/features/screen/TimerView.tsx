@@ -6,6 +6,7 @@ import type { Team } from '../../core/types'
 import { EXTRA_TIME_MS } from '../../core/wheel'
 import { TeamBadge } from './Scenes'
 import { horn, tick } from './sound'
+import { STARTS } from './starts'
 
 const R = 330
 const CIRCUMFERENCE = 2 * Math.PI * R
@@ -53,6 +54,7 @@ export function TimerView({ t, team }: { t: LiveTimer; team: Team | null }) {
             {team.name}
           </div>
           {t.extra && <div className="rounded-full border-4 border-neon-yellow px-7 py-2 text-[34px] text-neon-yellow">⏱️ +{EXTRA_TIME_MS / 1000} SEK.</div>}
+          {t.why && <div className="font-sans text-[34px] leading-tight font-bold text-neon-yellow">{STARTS[t.why]}</div>}
         </motion.div>
       )}
 
