@@ -209,7 +209,7 @@ function LiveQuestion({ title }: { title: string }) {
           {hasPhoneAnswer(q) && <QrToggle round={r} q={q} short />}
         </div>
       )}
-      <Note q={q} />
+      <Note q={q} answered={answered} />
       <TiebreakButton />
     </Stage>
   )
