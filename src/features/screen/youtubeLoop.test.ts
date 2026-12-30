@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { startSnippetLoop, startSong } from './youtubeLoop'
+import { primeSong, startSnippetLoop, startSong } from './youtubeLoop'
 
 describe('startSnippetLoop', () => {
   let log: string[]
@@ -170,5 +170,30 @@ describe('startSong', () => {
     song.info({ state: 0 })
     expect(log).toEqual(['seekTo', 'playVideo'])
     song.stop()
+  })
+})
+
+describe('primeSong', () => {
+  beforeEach(() => void vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it('henter sangen uden lyd, stiller den til start og slår lyden til igen', () => {
+    const log: string[] = []
+    const prime = primeSong((f) => void log.push(f), 0)
+    prime.info({ state: 1, time: 0 }) // f.eks. en reklame: sangen står stille
+    vi.advanceTimersByTime(20_000)
+    prime.info({ time: 0 })
+    expect(log).toEqual(['mute', 'seekTo', 'playVideo'])
+    prime.info({ time: 0.3 })
+    expect(log.slice(3)).toEqual(['pauseVideo', 'seekTo'])
+    prime.stop()
+    vi.advanceTimersByTime(100_000)
+    expect(log.slice(5)).toEqual(['unMute'])
+  })
+
+  it('slår også lyden til, hvis der trykkes afspil, før sangen er klar', () => {
+    const log: string[] = []
+    primeSong((f) => void log.push(f), 12).stop()
+    expect(log.at(-1)).toBe('unMute')
   })
 })
