@@ -10,11 +10,14 @@ import { LOOP_GAP_MS, startSnippetLoop, startSong, type YouTubeInfo } from './yo
 
 type Props = { q: LiveQuestion; width: number; height: number }
 
+const MIN_PLAYER_H = 240
+
 /** Viser spørgsmålets medie. Afspilning styres helt fra kontrolpanelet. */
 export function MediaView({ q, width, height }: Props) {
   // Ligger sangen som fil på computeren, spilles den i stedet for YouTube.
   const file = useSongUrl(canUseSongFile(q.media) ? q.questionId : null)
   const [badFile, setBadFile] = useState<string | null>(null)
+  const [refused, setRefused] = useState<string | null>(null)
   const [analyser, setAnalyser] = useState<AnalyserNode | null>(null)
   const m: Media | null = q.media && file && file !== badFile ? { ...q.media, kind: 'audio', url: file } : q.media
   // Billedets eget format, så rammen slutter tæt om det uden sorte kanter.
@@ -27,8 +30,10 @@ export function MediaView({ q, width, height }: Props) {
   // Med svaret spilles hele sangen.
   const loop = q.snippet === undefined ? undefined : q.answer !== null ? null : m.snippets?.[q.snippet]?.seconds
   const player = file === undefined ? null : (
-    <MediaPlayer media={m} playing={q.mediaPlaying} nonce={q.mediaNonce} loop={loop} onAnalyser={setAnalyser} onError={() => file && setBadFile(file)} />
+    <MediaPlayer media={m} playing={q.mediaPlaying} nonce={q.mediaNonce} loop={loop} onAnalyser={setAnalyser} onError={() => (file ? setBadFile(file) : setRefused(m.url))} />
   )
+
+  const shrink = Math.min(1, height / MIN_PLAYER_H)
 
   if (m.kind === 'image') {
     return (
@@ -55,11 +60,14 @@ export function MediaView({ q, width, height }: Props) {
 
   return (
     <div className="relative overflow-hidden rounded-3xl border-4 border-neon-pink/70 bg-black shadow-[0_0_60px_#ff2bd655]" style={box}>
-      {/* YouTube kræver en afspiller på mindst 200 px, også når kun lyden bruges i en lav stribe. */}
-      <div className="h-full min-h-[240px]">{player}</div>
+      {/* YouTube kræver en afspiller på mindst 200 px, hvor over halvdelen kan ses. I en lav stribe skaleres den derfor ned i stedet for at blive klippet over. */}
+      <div className="origin-top-left" style={{ width: width / shrink, height: height / shrink, transform: shrink < 1 ? `scale(${shrink})` : undefined }}>
+        {player}
+      </div>
       {hidePicture && (
         <div className="absolute inset-0 bg-[#0b0614]">
-          <Equalizer playing={q.mediaPlaying} tape={tape} strip={height < 200} />
+          <Equalizer playing={q.mediaPlaying && refused !== m.url} tape={tape} strip={height < 200} />
+          {refused === m.url && <div className="absolute inset-0 flex items-center justify-center bg-[#0b0614] text-[34px] font-bold text-white">YouTube vil ikke afspille sangen her</div>}
         </div>
       )}
     </div>
@@ -75,7 +83,7 @@ type PlayerProps = {
   loop?: number | null
   /** Lydfiler: her kan neonbjælkerne lytte med. null = kan ikke lade sig gøre. */
   onAnalyser?: (a: AnalyserNode | null) => void
-  /** Lydfiler: filen kan ikke spilles. */
+  /** Filen kan ikke spilles, eller YouTube siger nej, f.eks. fordi ejeren ikke tillader sangen på andre sider. */
   onError?: () => void
 }
 
@@ -151,12 +159,16 @@ const YT_HELLO_MS = 250
 const YT_HELLO_TIMEOUT_MS = 5000
 
 /** YouTube styres via iframe-API'ets postMessage. Uploadede filer rammer udsnittene mest præcist. */
-function YouTubePlayer({ media, playing, nonce, loop }: PlayerProps) {
+function YouTubePlayer({ media, playing, nonce, loop, onError }: PlayerProps) {
   const ref = useRef<HTMLIFrameElement>(null)
   const [loaded, setLoaded] = useState(false)
   const [ready, setReady] = useState(false)
   const last = useRef<string | null>(null)
   const onInfo = useRef<(info: YouTubeInfo) => void>(() => {})
+  const failed = useRef(onError)
+  useEffect(() => {
+    failed.current = onError
+  })
   const id = youtubeId(media.url)
   const start = media.start ?? 0
 
@@ -167,8 +179,10 @@ function YouTubePlayer({ media, playing, nonce, loop }: PlayerProps) {
         const m = JSON.parse(e.data) as { event?: string; info?: unknown }
         if (!m.event) return
         setReady(true)
+        if (m.event === 'onError') return failed.current?.()
         if (m.event === 'onStateChange' && typeof m.info === 'number') return onInfo.current({ state: m.info })
-        const info = m.info as { playerState?: unknown; currentTime?: unknown } | null
+        const info = m.info as { playerState?: unknown; currentTime?: unknown; videoData?: { errorCode?: unknown } | null } | null
+        if (info?.videoData?.errorCode) failed.current?.()
         const state = typeof info?.playerState === 'number' ? info.playerState : undefined
         const time = typeof info?.currentTime === 'number' ? info.currentTime : undefined
         if (state !== undefined || time !== undefined) onInfo.current({ state, time })
@@ -198,6 +212,7 @@ function YouTubePlayer({ media, playing, nonce, loop }: PlayerProps) {
     const cmd = (func: string, args: unknown[] = []) =>
       ref.current?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args, id: 1, channel: 'widget' }), '*')
     cmd('addEventListener', ['onStateChange'])
+    cmd('addEventListener', ['onError'])
     if (!playing) {
       cmd('pauseVideo')
       return
