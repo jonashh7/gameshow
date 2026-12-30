@@ -1,5 +1,5 @@
-import { AnimatePresence, easeIn, easeOut, motion, useAnimate } from 'motion/react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { AnimatePresence, motion, useAnimate } from 'motion/react'
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { LiveMap } from '../../core/content'
 import { PRIZE_LEAD_SECONDS, WHEEL_INTRO_SECONDS, WHEEL_LEAD_SECONDS } from '../../core/music'
 import { withBuzzer } from '../../core/map'
@@ -8,7 +8,7 @@ import { WHEEL_FIELDS, WHEEL_NAME, wheelFields, type WheelMode } from '../../cor
 import { Burst } from './Burst'
 import { boardLayout, MapScene, Road, Stop, tokenSize } from './MapScene'
 import { Particles } from './Particles'
-import { at, clamp, sprite, type G } from './roundIntros/draw'
+import { paintCoins } from './particlePaint'
 import { BAR_H } from './ScoreBar'
 import { TeamBadge } from './Scenes'
 import { STAGE_H } from './Stage'
@@ -37,7 +37,8 @@ const CUE = {
   settle: 17.35, // hjulet glider på plads til spillet
   end: WHEEL_INTRO_SECONDS - WHEEL_LEAD_SECONDS,
 }
-const HITS = [CUE.boom, ...CUE.kicks, CUE.line1[3], CUE.pop, CUE.finale]
+/** Her ryster billedet. Kun på det første trommeslag: tre rystelser oven i hinanden ligner, at billedet hakker. */
+const HITS = [CUE.boom, CUE.kicks[0], CUE.line1[3], CUE.pop, CUE.finale]
 const LINE1 = ['ET HJUL', 'AF LYKKE', 'ALT KAN', 'SKE!']
 const PRIZES = [
   { icon: '🥂', text: 'EN SKÅL', color: '#ff2bd6' },
@@ -45,6 +46,8 @@ const PRIZES = [
   { icon: '🔄', text: 'EN FORDEL', color: '#00f0ff' },
 ]
 const GOLD = '#ffe14d'
+/** Kan ikke ses, men er nok til, at browseren tegner laget færdigt. Ved 0 venter den. */
+const UNSEEN = 0.004
 
 /** Hjulet i samme størrelse og på samme sted som i WheelScene, så skiftet til spillet ikke kan ses. */
 const WHEEL = 960
@@ -87,7 +90,7 @@ function Surprise({ map, startedAt, teams }: Props) {
       {/* Tekst i mørket */}
       <AnimatePresence>
         {dark && !out && (
-          <motion.div key="mørke" className="absolute inset-x-0 top-[200px] text-center font-retro font-black text-white" exit={{ opacity: 0, scale: 1.6, transition: { duration: 0.12 } }}>
+          <motion.div key="mørke" className="absolute inset-x-0 top-[200px] text-center font-retro font-black text-white will-change-transform" exit={{ opacity: 0, scale: 1.6, transition: { duration: 0.12 } }}>
             <motion.div className="text-[170px] leading-none" style={{ textShadow: '0 0 40px #ef4444' }} initial={{ scale: 3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 16 }}>
               VENT!
             </motion.div>
@@ -148,6 +151,8 @@ type ShowProps = { t: number; begin: number; blocked: boolean; origin: { x: numb
 
 /** Fra trommerne og frem: hjulet hamres op fra `origin`, teksten følger sangen, og hjulet ender på sin plads. `children` er det, der ses før. */
 function WheelShow({ t, begin, blocked, origin, mode, children }: ShowProps) {
+  // Hjulet og strålerne er tunge at tegne første gang. De lægges usynligt klar i den stille optakt, så billedet ikke hakker, når de popper frem.
+  const ready = t >= CUE.boom + 0.4
   const out = t >= CUE.kicks[0]
   const zoom = t >= CUE.line1[0]
   const prizes = t >= CUE.prizes[0] - 0.25 && t < CUE.letters - 0.35
@@ -167,20 +172,20 @@ function WheelShow({ t, begin, blocked, origin, mode, children }: ShowProps) {
         {children}
 
         {/* Gyldne stråler bag hjulet */}
-        {zoom && (
+        {ready && (
           <motion.div
             className="pointer-events-none absolute top-[-660px] left-[-240px] size-[2400px] will-change-transform"
             style={{
               background: `repeating-conic-gradient(${GOLD}55 0deg 9deg, transparent 9deg 24deg)`,
               maskImage: 'radial-gradient(circle, #000 10%, transparent 62%)',
             }}
-            initial={{ opacity: 0, rotate: 0 }}
-            animate={{ opacity: settle ? 0 : prizes ? 0.45 : 1, rotate: 200 }}
+            initial={{ opacity: UNSEEN, rotate: 0 }}
+            animate={zoom ? { opacity: settle ? 0 : prizes ? 0.45 : 1, rotate: 200 } : undefined}
             transition={{ opacity: { duration: 0.6 }, rotate: { duration: 14, ease: 'linear' } }}
           />
         )}
 
-        {out && <BigWheel begin={begin} origin={origin} kicks={kicks} zoom={zoom} prizes={prizes} settle={settle} mode={mode} />}
+        {ready && <BigWheel begin={begin} x={origin.x} y={origin.y} out={out} kicks={kicks} zoom={zoom} prizes={prizes} settle={settle} mode={mode} />}
 
         {/* "Et hjul af lykke, alt kan ske" */}
         <AnimatePresence>
@@ -285,7 +290,7 @@ function WheelShow({ t, begin, blocked, origin, mode, children }: ShowProps) {
         {finale && <Burst />}
       </div>
       {/* Uden for rystelsen, så kanten af glimtet ikke ses */}
-      {HITS.slice(1).map((h) => t >= h && t < h + 1 && <Flash key={h} strong={h === CUE.finale} />)}
+      {[...CUE.kicks, ...HITS.slice(2)].map((h) => t >= h && t < h + 1 && <Flash key={h} strong={h === CUE.finale} />)}
       {blocked && <div className="absolute top-6 right-6 rounded-xl bg-red-700/90 px-6 py-3 font-retro text-[28px] text-white">Lyd blokeret: klik på skærmen</div>}
     </motion.div>
   )
@@ -313,6 +318,7 @@ function Board({ map, teams, t }: { map: LiveMap; teams: Team[]; t: number }) {
 
   const sorted = [...teams].sort((a, b) => a.sort - b.sort)
   const token = tokenSize(teams.length)
+  const glide = out ? ({ duration: 0.75, ease: 'easeOut' } as const) : ({ duration: moving ? CUE.hush + WHEEL_LEAD_SECONDS - 0.5 : 0.5, ease: 'easeInOut' } as const)
   if (t >= CUE.line1[2]) return null
   return (
     <motion.div
@@ -348,7 +354,7 @@ function Board({ map, teams, t }: { map: LiveMap; teams: Team[]; t: number }) {
       {/* Noget lyser op gennem vejen */}
       {t >= CUE.boom + 0.6 && (
         <motion.div
-          className="absolute"
+          className="absolute will-change-transform"
           style={{ left: origin.x - 300, top: origin.y - 700, width: 600, height: 720, background: `linear-gradient(0deg, ${GOLD}dd, transparent)`, clipPath: 'polygon(38% 100%, 62% 100%, 100% 0, 0 0)' }}
           initial={{ opacity: 0, scaleX: 0.05 }}
           animate={{ opacity: [0.2, 0.9], scaleX: out ? 1.6 : 0.8 }}
@@ -360,21 +366,28 @@ function Board({ map, teams, t }: { map: LiveMap; teams: Team[]; t: number }) {
       {sorted.map((team, i) => {
         const side = i - (sorted.length - 1) / 2
         return (
+          // Flyttes med transform i egne lag, så pladen nedenunder ikke skal tegnes om imens.
           <motion.div
             key={team.id}
-            className="absolute z-20 rounded-2xl"
-            style={{ boxShadow: `0 0 26px ${team.color}` }}
-            initial={{ left: start.x - token / 2 + side * (token + 8), top: start.y - token * 0.15 }}
+            className="absolute top-0 left-0 z-20 will-change-transform"
+            initial={{ x: start.x - token / 2 + side * (token + 8), y: start.y - token * 0.15 }}
             animate={
               out
-                ? { left: origin.x - token / 2 + (side < 0 ? -1 : 1) * (330 + Math.abs(side) * token), top: origin.y - 30, rotate: side < 0 ? -380 : 380, y: [0, -260, 0] }
+                ? { x: origin.x - token / 2 + (side < 0 ? -1 : 1) * (330 + Math.abs(side) * token), y: origin.y - 30 }
                 : moving
-                  ? { left: origin.x - token / 2 + side * (token + 8), top: origin.y - token * 0.15, y: dark ? 0 : [0, -40, 0, -40, 0, -40, 0] }
-                  : { y: [0, -14, 0] }
+                  ? { x: origin.x - token / 2 + side * (token + 8), y: origin.y - token * 0.15 }
+                  : undefined
             }
-            transition={out ? { duration: 0.75, ease: 'easeOut' } : { duration: moving ? CUE.hush + WHEEL_LEAD_SECONDS - 0.5 : 0.5, ease: 'easeInOut' }}
+            transition={glide}
           >
-            <TeamBadge team={team} size={token} />
+            <motion.div
+              className="rounded-2xl will-change-transform"
+              style={{ boxShadow: `0 0 26px ${team.color}` }}
+              animate={out ? { rotate: side < 0 ? -380 : 380, y: [0, -260, 0] } : { y: !moving ? [0, -14, 0] : dark ? 0 : [0, -40, 0, -40, 0, -40, 0] }}
+              transition={glide}
+            >
+              <TeamBadge team={team} size={token} />
+            </motion.div>
           </motion.div>
         )
       })}
@@ -382,12 +395,15 @@ function Board({ map, teams, t }: { map: LiveMap; teams: Team[]; t: number }) {
   )
 }
 
-type WheelProps = { begin: number; origin: { x: number; y: number }; kicks: number; zoom: boolean; prizes: boolean; settle: boolean; mode: WheelMode }
+type WheelProps = { begin: number; x: number; y: number; out: boolean; kicks: number; zoom: boolean; prizes: boolean; settle: boolean; mode: WheelMode }
 
 /** Det rigtige hjul med de rigtige felter. Det hamres op af vejen, fylder skærmen og ender på sin plads i spillet. */
-function BigWheel({ begin, origin, kicks, zoom, prizes, settle, mode }: WheelProps) {
-  const fields = wheelFields(mode, [], true) // på spillepladen er power-ups altid med, se openWheel
+const BigWheel = memo(function BigWheel({ begin, x, y, out, kicks, zoom, prizes, settle, mode }: WheelProps) {
+  const fields = useMemo(() => wheelFields(mode, [], true), [mode]) // på spillepladen er power-ups altid med, se openWheel
   const disc = useRef<HTMLDivElement>(null)
+  /** Slaget, hjulet kom frem på. Derfra vokser det op fra ingenting. */
+  const [first, setFirst] = useState<number | null>(null)
+  if (out && first === null) setFirst(kicks)
   const n = fields.length
   useEffect(() => {
     let raf = 0
@@ -406,14 +422,18 @@ function BigWheel({ begin, origin, kicks, zoom, prizes, settle, mode }: WheelPro
       ? { x: 960, y: 1290, scale: 1.55 } // kun den øverste bue ses under gevinsterne
       : zoom
         ? { x: 960, y: 430, scale: 0.8 }
-        : { x: origin.x, y: origin.y - 60 - kicks * 50, scale: 0.12 + kicks * 0.1 }
+        : out
+          ? kicks === first
+            ? { x, y: [y + 40, y - 60 - kicks * 50], scale: [0, 0.12 + kicks * 0.1] }
+            : { x, y: y - 60 - kicks * 50, scale: 0.12 + kicks * 0.1 }
+          : { x, y, scale: 0.8 } // usynligt, i den størrelse det skal tegnes i
   return (
     <motion.div
       className="absolute top-0 left-0 size-[960px] will-change-transform"
-      style={{ marginLeft: -WHEEL / 2, marginTop: -WHEEL / 2 }}
-      initial={{ x: origin.x, y: origin.y + 40, scale: 0 }}
+      style={{ marginLeft: -WHEEL / 2, marginTop: -WHEEL / 2, opacity: out ? 1 : UNSEEN }}
+      initial={{ x, y, scale: 0.8 }}
       animate={place}
-      transition={settle ? { duration: 0.75, ease: 'easeInOut' } : { type: 'spring', stiffness: zoom ? 90 : 500, damping: zoom ? 14 : 16 }}
+      transition={settle ? { duration: 0.75, ease: 'easeInOut' } : { type: 'spring', stiffness: zoom ? 90 : 240, damping: zoom ? 14 : 20 }}
     >
       <Rim glow={false} />
       <div ref={disc} className="absolute inset-0 will-change-transform">
@@ -424,7 +444,7 @@ function BigWheel({ begin, origin, kicks, zoom, prizes, settle, mode }: WheelPro
       </div>
     </motion.div>
   )
-}
+})
 
 function Flash({ strong }: { strong: boolean }) {
   return (
@@ -441,37 +461,4 @@ function Flash({ strong }: { strong: boolean }) {
 /** Guldmønter, der sprøjter op og falder ned igen. */
 function Coins({ from }: { from: { x: number; y: number } }) {
   return <Particles seconds={2.7} paint={(g, t) => paintCoins(g, t, from)} className="inset-0" />
-}
-
-function paintCoins(g: G, t: number, from: { x: number; y: number }) {
-  for (let i = 0; i < 34; i++) {
-    const k = t / 1.9
-    if (k >= 1) return
-    const x = (((i * 61) % 34) / 33 - 0.5) * 2100
-    const up = 280 + ((i * 137) % 420)
-    const size = 54 + (i % 4) * 14
-    const y = k < 0.35 ? -up * easeOut(k / 0.35) : -up + (1100 + up) * easeIn((k - 0.35) / 0.65)
-    const own = clamp((t - (i % 6) * 0.03) / (1.9 + (i % 5) * 0.12))
-    const grow = 0.3 + 0.7 * easeOut(own)
-    at(g, from.x + x * k + size / 2, from.y + y + size / 2, [grow * Math.cos(own * 4 * Math.PI), grow], 0, () =>
-      sprite(g, `mønt|${size}`, size + 4, 2, (q) => {
-        const gold = q.createRadialGradient(-size * 0.15, -size * 0.2, 0, -size * 0.15, -size * 0.2, size * 0.95)
-        gold.addColorStop(0, '#fff7c2')
-        gold.addColorStop(0.55, '#ffd700')
-        gold.addColorStop(1, '#f59e0b')
-        q.fillStyle = gold
-        q.strokeStyle = '#b45309'
-        q.lineWidth = 6
-        q.beginPath()
-        q.arc(0, 0, size / 2 - 3, 0, 7)
-        q.fill()
-        q.stroke()
-        q.fillStyle = '#b45309'
-        q.font = `900 ${size * 0.5}px Inter, system-ui, sans-serif`
-        q.textAlign = 'center'
-        q.textBaseline = 'middle'
-        q.fillText('★', 0, 2)
-      }),
-    )
-  }
 }
