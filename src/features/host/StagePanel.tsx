@@ -2,7 +2,7 @@ import { Check, Pause, Play, QrCode, RotateCcw, Swords, Trophy, Wine, X } from '
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import {
-  BOARD_SIZE, boardQuestions, boardTurn, passOn, configUsed, guessHint, hasNews, hasPhoneAnswer, isClosest, isReadAloud, isTiebreak, nextTeam, introPenalty, qrOn, needsBoth, snippetLabel, snippetsOf, snippetWorth, turnsPerTeam, usedTiles, type LiveQuestion as LiveQ, type LiveTimer, type Question, type Round, type StartReason,
+  BOARD_SIZE, isSoundOnly, boardQuestions, boardTurn, passOn, configUsed, guessHint, hasNews, hasPhoneAnswer, isClosest, isReadAloud, isTiebreak, nextTeam, introPenalty, qrOn, needsBoth, snippetLabel, snippetsOf, snippetWorth, turnsPerTeam, usedTiles, type LiveQuestion as LiveQ, type LiveTimer, type Question, type Round, type StartReason,
 } from '../../core/content'
 import { NEWS } from '../../core/music'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
@@ -299,7 +299,7 @@ const WrongButton = () => (
 /** Lyd og video: i musikrunden ét stykke af sangen ad gangen, ellers bare afspil og pause. */
 function MediaButtons({ q, playing, played, snippet, answered, noWrong }: { q: Question; playing: boolean; played: boolean; snippet?: number; answered: boolean; /** Forkert svar gives ved holdet, når det koster point, og findes ikke, når det nærmeste bud vinder. */ noWrong: boolean }) {
   const snippets = answered ? [] : snippetsOf(q)
-  const what = q.media?.kind === 'audio' || q.media?.audioOnly ? 'lyden' : 'videoen'
+  const what = q.media && isSoundOnly(q.media) ? 'lyden' : 'videoen'
   return (
     <div className="flex flex-col gap-2">
       {snippets.length > 0 && (

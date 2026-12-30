@@ -46,6 +46,9 @@ export const mediaSchema = z.object({
 })
 export type Media = z.infer<typeof mediaSchema>
 
+/** Høres mediet kun, mens der gættes? En uploadet lydfil har aldrig et billede. */
+export const isSoundOnly = (m: Media) => m.kind === 'audio' || (m.kind !== 'image' && !!m.audioOnly)
+
 export const zoomSchema = z.object({
   /** Startforstørrelse, f.eks. 6 = 6x zoomet ind. */
   start: z.number().min(1.2).max(20),
@@ -445,7 +448,7 @@ export function givesFor(q: LiveQuestion | null, points: number): number[] {
 export type PhoneAnswer = 'yesno' | 'text'
 
 /** Har spørgsmålet et svarskilt på telefonen, når QR-koden er slået til? Et billede eller en video ville tage pladsen fra QR-koden. */
-export const hasPhoneAnswer = (q: Question) => q.phoneAnswer && (!q.media || !!q.media.audioOnly)
+export const hasPhoneAnswer = (q: Question) => q.phoneAnswer && (!q.media || isSoundOnly(q.media))
 
 /** Skriver holdene et bud på et tal, f.eks. "5 dage"? Så vinder det nærmeste hold, også når ingen rammer. */
 export const isClosest = (q: Question) => hasPhoneAnswer(q) && /^\d+([.,]\d+)*( [a-zæøå]+)?$/i.test(q.answer.trim())
