@@ -1,6 +1,7 @@
 import { JINGLE_INTROS, VIDEO_SECONDS, type JingleIntro } from '../../../core/music'
-import { H, RETRO, W } from './draw'
+import { H, RETRO, W, type G } from './draw'
 import { DRAW } from './index'
+import { paintBurst, paintCoins } from '../particlePaint'
 
 /** Rundernes navne, som de er nu. Er et navn ændret, gøres det nye klar, lige før introen begynder. */
 const TITLES: Record<JingleIntro, string> = { 'var-det': 'Var det 2026?', 'fri-kategori': 'Fri kategori', 'kort-sagt': 'Kort sagt', aftraekker: 'Hvad tænker jeg på?' }
@@ -45,5 +46,10 @@ function prepare(name: JingleIntro, title: string) {
 
 /** Gør alle rundernes introer klar i ro og mag, når skærmen åbnes. */
 export async function prepareIntros() {
+  const g = document.createElement('canvas').getContext('2d')
+  if (g) for (const paint of [paintBurst, (q: G, t: number) => paintCoins(q, t, { x: 0, y: 0 })]) {
+    await pause()
+    paint(g, 0.5)
+  }
   for (const name of JINGLE_INTROS) await prepare(name, TITLES[name])
 }
