@@ -1,9 +1,9 @@
 import { easeIn, easeOut } from 'motion/react'
-import { at, clamp, H, sprite, W, type G } from './roundIntros/draw'
+import { at, clamp, H, rnd, sprite, W, type G } from './roundIntros/draw'
 
 const COLORS = ['#ff2bd6', '#00f0ff', '#ffe14d', '#a855f7', '#39ff88']
-const PARTS = Array.from({ length: 110 }, (_, i) => {
-  const angle = (i / 110) * Math.PI * 2 + (i % 5) * 0.13
+const PARTS = Array.from({ length: 80 }, (_, i) => {
+  const angle = (i / 80) * Math.PI * 2 + (i % 5) * 0.13
   const dist = 450 + ((i * 97) % 600)
   return { x: Math.cos(angle) * dist, y: Math.sin(angle) * dist * 0.7, c: COLORS[i % 5], r: (i * 47) % 360, w: 10 + (i % 4) * 6, delay: (i % 10) * 0.03 }
 })
@@ -27,13 +27,15 @@ export function paintBurst(g: G, t: number) {
   g.globalAlpha = 1
 }
 
+const COINS = 22
+
 /** Guldmønter, der sprøjter op fra `from` og falder ned igen. */
 export function paintCoins(g: G, t: number, from: { x: number; y: number }) {
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < COINS; i++) {
     const k = t / 1.9
     if (k >= 1) return
-    const x = (((i * 61) % 34) / 33 - 0.5) * 2100
-    const up = 280 + ((i * 137) % 420)
+    const x = (rnd(i) - 0.5) * 2100
+    const up = 280 + rnd(i + 50) * 420
     const size = 54 + (i % 4) * 14
     const y = k < 0.35 ? -up * easeOut(k / 0.35) : -up + (1100 + up) * easeIn((k - 0.35) / 0.65)
     const own = clamp((t - (i % 6) * 0.03) / (1.9 + (i % 5) * 0.12))

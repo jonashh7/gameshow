@@ -180,10 +180,11 @@ function playResult(result: WheelField) {
 
 /** Kant med pærer, der blinker på skift. Uden `glow`, når hjulet flyttes og skaleres, for filteret er tungt. */
 export function Rim({ glow = true }: { glow?: boolean }) {
-  // Hver anden pære ligger i sit eget lag og toner i css, så kanten med filteret kun tegnes én gang.
+  // Hver anden pære ligger i sit eget lag og toner i css, så kanten kun tegnes én gang.
   return (
     <>
-      <svg viewBox="-480 -480 960 960" className="absolute inset-0" style={glow ? { filter: 'drop-shadow(0 0 40px #ff2bd6aa)' } : undefined}>
+      {glow && <div className="absolute inset-[17px] rounded-full" style={{ boxShadow: '0 0 40px #ff2bd6aa' }} />}
+      <svg viewBox="-480 -480 960 960" className="absolute inset-0">
         <circle r={R + 20} fill="#160a26" stroke="#ff2bd6" strokeWidth="6" />
       </svg>
       {['#00f0ff', '#ffe14d'].map((color, odd) => (

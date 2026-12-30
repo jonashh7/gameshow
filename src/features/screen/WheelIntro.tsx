@@ -172,17 +172,15 @@ function WheelShow({ t, begin, blocked, origin, mode, children }: ShowProps) {
         {children}
 
         {/* Gyldne stråler bag hjulet */}
-        {ready && (
+        {ready && t < CUE.settle + 0.7 && (
           <motion.div
             className="pointer-events-none absolute top-[-660px] left-[-240px] size-[2400px] will-change-transform"
-            style={{
-              background: `repeating-conic-gradient(${GOLD}55 0deg 9deg, transparent 9deg 24deg)`,
-              maskImage: 'radial-gradient(circle, #000 10%, transparent 62%)',
-            }}
             initial={{ opacity: UNSEEN, rotate: 0 }}
             animate={zoom ? { opacity: settle ? 0 : prizes ? 0.45 : 1, rotate: 200 } : undefined}
             transition={{ opacity: { duration: 0.6 }, rotate: { duration: 14, ease: 'linear' } }}
-          />
+          >
+            <Rays />
+          </motion.div>
         )}
 
         {ready && <BigWheel begin={begin} x={origin.x} y={origin.y} out={out} kicks={kicks} zoom={zoom} prizes={prizes} settle={settle} mode={mode} />}
@@ -199,7 +197,7 @@ function WheelShow({ t, begin, blocked, origin, mode, children }: ShowProps) {
                     return (
                       <motion.span
                         key={w}
-                        className={big ? 'text-[150px]' : 'text-[110px]'}
+                        className={`will-change-transform ${big ? 'text-[150px]' : 'text-[110px]'}`}
                         style={{ color: big ? GOLD : '#fff', textShadow: `0 0 26px ${big ? '#ff8a3d' : '#ff2bd6'}, 0 8px 0 #0b0614, 0 0 14px #000, 0 0 30px #000` }}
                         initial={{ scale: 2.6, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
@@ -225,6 +223,7 @@ function WheelShow({ t, begin, blocked, origin, mode, children }: ShowProps) {
                 return (
                   <motion.div
                     key={p.text}
+                    className="will-change-transform"
                     initial={{ y: -560, rotate: (i - 1) * 14 }}
                     animate={{ y: 0, rotate: open ? 0 : teased ? [-4, 4, -4] : (i - 1) * 3, scale: open ? [1.25, 1] : teased ? 1.08 : 0.94 }}
                     transition={{ type: 'spring', stiffness: 170, damping: 15, delay: open || teased ? 0 : i * 0.06, rotate: teased && !open ? { type: 'tween', duration: PULSE * 2, repeat: Infinity } : undefined, scale: { type: 'tween', duration: 0.25 } }}
@@ -254,7 +253,7 @@ function WheelShow({ t, begin, blocked, origin, mode, children }: ShowProps) {
                   return (
                     <motion.div
                       key={i}
-                      className="flex h-[176px] w-[140px] items-center justify-center rounded-3xl border-[7px] font-retro text-[112px] leading-none font-black"
+                      className="will-change-transform flex h-[176px] w-[140px] items-center justify-center rounded-3xl border-[7px] font-retro text-[112px] leading-none font-black"
                       style={{
                         borderColor: finale ? GOLD : lit ? color : '#3b1667',
                         background: finale ? GOLD : lit ? color : '#12061f',
@@ -286,21 +285,37 @@ function WheelShow({ t, begin, blocked, origin, mode, children }: ShowProps) {
 
         {t >= CUE.kicks[0] && t < CUE.kicks[0] + 3 && <Coins key="op" from={origin} />}
         {t >= CUE.line1[3] && t < CUE.line1[3] + 3 && <Coins key="ske" from={{ x: 960, y: 480 }} />}
-        {finale && <Coins key="finale" from={{ x: 960, y: 420 }} />}
         {finale && <Burst />}
       </div>
       {/* Uden for rystelsen, så kanten af glimtet ikke ses */}
-      {[...CUE.kicks, ...HITS.slice(2)].map((h) => t >= h && t < h + 1 && <Flash key={h} strong={h === CUE.finale} />)}
+      {HITS.slice(1).map((h) => t >= h && t < h + 1 && <Flash key={h} strong={h === CUE.finale} />)}
       {blocked && <div className="absolute top-6 right-6 rounded-xl bg-red-700/90 px-6 py-3 font-retro text-[28px] text-white">Lyd blokeret: klik på skærmen</div>}
     </motion.div>
   )
 }
 
-/** Pladen. Kameraet kører langsomt ind mod stedet, hvor hjulet gemmer sig, og til sidst lige igennem det. */
+/** Vejen og felterne. De tegnes kun om, når noget på dem skifter, og ikke hver gang sangen rykker. */
+const Stops = memo(function Stops({ stops: all, at, next, still }: { stops: LiveMap['stops']; at: number; next: number; still: boolean }) {
+  const stops = withBuzzer(all)
+  const { pos, road } = boardLayout(stops.length)
+  return (
+    <>
+      <Road d={road} still={still} />
+      {stops
+        .map((stop, i) => ({ stop, i, p: pos[i] }))
+        .sort((a, b) => a.p.y - b.p.y)
+        .map(({ stop, i, p }) => (
+          <Stop key={i} stop={stop} number={i + 1} p={p} active={i === next} still={still} picked={false} done={i < at} dimmed={false} />
+        ))}
+    </>
+  )
+})
+
+/** Pladen. Kameraet kører langsomt ind mod stedet, hvor hjulet gemmer sig. Pladen toner hurtigt væk, når hjulet fylder skærmen, for de to ting på én gang er for tungt for en bærbar. */
 function Board({ map, teams, t }: { map: LiveMap; teams: Team[]; t: number }) {
   const { at = 0, from = 0 } = map
   const stops = withBuzzer(map.stops)
-  const { pos, road, spot } = boardLayout(stops.length)
+  const { pos, spot } = boardLayout(stops.length)
   const origin = spot(at) ?? pos[0]
   const start = spot(from) ?? { x: pos[0].x - 200, y: pos[0].y, s: 1 }
   const next = Math.min(stops.length - 1, Math.ceil(at)) // runden, alle tror, de er på vej til
@@ -319,13 +334,13 @@ function Board({ map, teams, t }: { map: LiveMap; teams: Team[]; t: number }) {
   const sorted = [...teams].sort((a, b) => a.sort - b.sort)
   const token = tokenSize(teams.length)
   const glide = out ? ({ duration: 0.75, ease: 'easeOut' } as const) : ({ duration: moving ? CUE.hush + WHEEL_LEAD_SECONDS - 0.5 : 0.5, ease: 'easeInOut' } as const)
-  if (t >= CUE.line1[2]) return null
+  if (t >= CUE.line1[0] + 0.35) return null
   return (
     <motion.div
       className="absolute inset-0 will-change-transform"
       style={{ transformOrigin: `${origin.x}px ${origin.y}px` }}
-      animate={{ scale: zoom ? 4.5 : dark ? 1.35 : 1, opacity: zoom ? 0 : 1 }}
-      transition={zoom ? { duration: 1.1, ease: 'easeIn' } : { duration: 2.5, ease: 'easeInOut' }}
+      animate={{ scale: dark ? 1.35 : 1, opacity: zoom ? 0 : 1 }}
+      transition={{ duration: 2.5, ease: 'easeInOut', opacity: { duration: 0.3 } }}
     >
       {!dark && (
         <div className="absolute inset-x-0 top-[50px] text-center" style={{ opacity: stab || t >= CUE.hush ? 0.25 : 1 }}>
@@ -333,17 +348,11 @@ function Board({ map, teams, t }: { map: LiveMap; teams: Team[]; t: number }) {
           <div className="mt-3 font-display text-[110px] leading-none whitespace-nowrap neon-pink">{stops[next].title}</div>
         </div>
       )}
-      <Road d={road} still={dark} />
-      {stops
-        .map((stop, i) => ({ stop, i, p: pos[i] }))
-        .sort((a, b) => a.p.y - b.p.y)
-        .map(({ stop, i, p }) => (
-          <Stop key={i} stop={stop} number={i + 1} p={p} active={i === next && t < CUE.stabs} still={dark} picked={false} done={i < at} dimmed={false} />
-        ))}
+      <Stops stops={map.stops} at={at} next={t < CUE.stabs ? next : -1} still={dark} />
 
       {/* Lyset: blinker i takt med stødene, dæmpes og går helt ud. Kun stedet på vejen lyser. */}
       <div
-        className="absolute inset-[-600px]"
+        className="absolute inset-[-600px] will-change-[opacity]"
         style={{
           opacity: dark ? 1 : t >= CUE.hush ? 0.75 : stab ? 0.6 : 0,
           transition: t >= CUE.hush && !dark ? 'opacity 0.5s' : undefined,
@@ -355,11 +364,19 @@ function Board({ map, teams, t }: { map: LiveMap; teams: Team[]; t: number }) {
       {t >= CUE.boom + 0.6 && (
         <motion.div
           className="absolute will-change-transform"
-          style={{ left: origin.x - 300, top: origin.y - 700, width: 600, height: 720, background: `linear-gradient(0deg, ${GOLD}dd, transparent)`, clipPath: 'polygon(38% 100%, 62% 100%, 100% 0, 0 0)' }}
+          style={{ left: origin.x - 300, top: origin.y - 700 }}
           initial={{ opacity: 0, scaleX: 0.05 }}
           animate={{ opacity: [0.2, 0.9], scaleX: out ? 1.6 : 0.8 }}
           transition={{ duration: out ? 0.2 : 1.9 }}
-        />
+        >
+          <svg width={600} height={720} className="block">
+            <linearGradient id="hjul-lys" x1="0" y1="1" x2="0" y2="0">
+              <stop stopColor={GOLD} stopOpacity={0.87} />
+              <stop offset={1} stopColor={GOLD} stopOpacity={0} />
+            </linearGradient>
+            <path d="M228 720 H372 L600 0 H0 Z" fill="url(#hjul-lys)" />
+          </svg>
+        </motion.div>
       )}
 
       {/* Holdene er på vej, stopper brat og bliver væltet til side, da hjulet kommer op */}
@@ -446,6 +463,32 @@ const BigWheel = memo(function BigWheel({ begin, x, y, out, kicks, zoom, prizes,
   )
 })
 
+/** Gyldne stråler, tegnet én gang på et lille lærred. En maske i css skulle regnes om i hvert billede, mens de drejer. */
+function Rays() {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const g = canvas.current!.getContext('2d')!
+    g.setTransform(0.5, 0, 0, 0.5, 600, 600)
+    g.clearRect(-1200, -1200, 2400, 2400)
+    g.fillStyle = `${GOLD}55`
+    for (let i = 0; i < 15; i++) {
+      const a = ((i * 24 - 90) * Math.PI) / 180
+      g.beginPath()
+      g.moveTo(0, 0)
+      g.arc(0, 0, 1190, a, a + (9 * Math.PI) / 180)
+      g.fill()
+    }
+    const fade = g.createRadialGradient(0, 0, 170, 0, 0, 1052)
+    fade.addColorStop(0, '#000')
+    fade.addColorStop(1, '#0000')
+    g.globalCompositeOperation = 'destination-in'
+    g.fillStyle = fade
+    g.fillRect(-1200, -1200, 2400, 2400)
+    g.globalCompositeOperation = 'source-over'
+  }, [])
+  return <canvas ref={canvas} width={1200} height={1200} className="h-full w-full" />
+}
+
 function Flash({ strong }: { strong: boolean }) {
   return (
     <motion.div
@@ -460,5 +503,5 @@ function Flash({ strong }: { strong: boolean }) {
 
 /** Guldmønter, der sprøjter op og falder ned igen. */
 function Coins({ from }: { from: { x: number; y: number } }) {
-  return <Particles seconds={2.7} paint={(g, t) => paintCoins(g, t, from)} className="inset-0" />
+  return <Particles seconds={2.7} paint={(g, t) => paintCoins(g, t, from)} className="inset-0 h-[1080px] w-[1920px]" />
 }

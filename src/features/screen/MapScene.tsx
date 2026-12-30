@@ -318,7 +318,7 @@ function Art({ art, still }: { art: MapStop['art']; still: boolean }) {
   if (art === 'chance')
     return (
       <div className="relative">
-        <motion.svg className="will-change-transform" width={230} height={230} viewBox="-100 -100 200 200" animate={still ? undefined : { rotate: 360 }} transition={{ duration: 6, repeat: Infinity, ease: 'linear' }}>
+        <svg width={230} height={230} viewBox="-100 -100 200 200" style={{ animation: still ? undefined : 'spin 6s linear infinite' }}>
           {Array.from({ length: 8 }, (_, i) => {
             const a = (i * Math.PI) / 4
             const b = a + Math.PI / 4
@@ -332,7 +332,7 @@ function Art({ art, still }: { art: MapStop['art']; still: boolean }) {
           })}
           <circle r={95} fill="none" stroke="#fff" strokeWidth={7} />
           <circle r={24} fill="#1b0b33" stroke="#fff" strokeWidth={6} />
-        </motion.svg>
+        </svg>
         <svg className="absolute top-[-16px] left-1/2 -translate-x-1/2" width={44} height={48} viewBox="0 0 44 48">
           <path d="M2 2 H42 L22 46 Z" fill="#fff" stroke="#ef4444" strokeWidth={4} />
         </svg>
@@ -361,7 +361,10 @@ function Art({ art, still }: { art: MapStop['art']; still: boolean }) {
         <g>
           <rect x={86} y={10} width={28} height={20} rx={4} fill="#fff" />
           <circle cx={100} cy={100} r={72} fill="#1b0b33" stroke="#ff8a3d" strokeWidth={12} />
-          <motion.path d="M100 100 V48" stroke="#fff" strokeWidth={9} strokeLinecap="round" style={{ willChange: 'transform', transformBox: 'view-box', transformOrigin: '100px 100px' }} animate={still ? undefined : { rotate: 360 }} transition={{ duration: 3, repeat: Infinity, ease: 'linear' }} />
+          {/* Kører i css, så de ikke sætter siden op på ny i hvert billede. */}
+          <g style={{ transformBox: 'view-box', transformOrigin: '100px 100px', animation: still ? undefined : 'spin 3s linear infinite' }}>
+            <path d="M100 100 V48" stroke="#fff" strokeWidth={9} strokeLinecap="round" />
+          </g>
           <circle cx={100} cy={100} r={10} fill="#ff8a3d" />
         </g>
       )}
@@ -377,9 +380,9 @@ function Art({ art, still }: { art: MapStop['art']; still: boolean }) {
         <g>
           <rect x={40} y={74} width={120} height={98} rx={18} fill="#2d0f4f" stroke="#a855f7" strokeWidth={8} />
           <path d="M64 74 V50 a36 36 0 0 1 72 0 V74" fill="none" stroke="#a855f7" strokeWidth={14} />
-          <motion.text x={100} y={148} textAnchor="middle" fontFamily="Orbitron, sans-serif" fontWeight={900} fontSize={76} fill="#fff" animate={still ? undefined : { opacity: [1, 0.3, 1] }} transition={{ duration: 1.6, repeat: Infinity }}>
+          <text x={100} y={148} textAnchor="middle" fontFamily="Orbitron, sans-serif" fontWeight={900} fontSize={76} fill="#fff" style={{ animation: still ? undefined : 'bulbs 0.8s ease-in-out infinite alternate' }}>
             ?
-          </motion.text>
+          </text>
         </g>
       )}
       {art === 'winner' && (
