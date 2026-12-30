@@ -40,6 +40,7 @@ export function MediaView({ q, width, height }: Props) {
           className="h-full w-full object-contain transition-transform duration-[1200ms] ease-out"
           style={q.zoom ? { transform: `scale(${q.zoom.scale})`, transformOrigin: `${q.zoom.x}% ${q.zoom.y}%` } : undefined}
         />
+        {m.credit && <div className="absolute right-0 bottom-0 rounded-tl-xl bg-black/70 px-3 py-1 font-sans text-[18px] leading-tight font-normal text-white/90">{m.credit}</div>}
       </div>
     )
   }

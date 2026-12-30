@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { LiveMap, LiveQuestion } from './content'
-import { questionSound, scoreSound, showsScoreBar } from './feedback'
+import { publishQuestion, type LiveMap, type LiveQuestion, type Round } from './content'
+import { questionSound, scoresHidden, scoreSound, showsScoreBar } from './feedback'
 import { initialLive, type LiveState, type ScoreEvent } from './types'
 
 const now = Date.parse('2026-12-31T20:00:00Z')
@@ -38,5 +38,29 @@ describe('pointbjælken', () => {
     expect(showsScoreBar(live({ scene: 'content', content: { kind: 'round-intro', roundId: 'r', number: 1, title: '', subtitle: '' } }), teams)).toBe(false)
     for (const scene of ['intro', 'scoreboard', 'winner', 'black', 'waiting'] as const) expect(showsScoreBar(live({ scene }), teams)).toBe(false)
     expect(showsScoreBar({ ...live({ scene: 'wheel' }), isLive: false }, teams)).toBe(false)
+  })
+})
+
+describe('hemmelige point i finalen', () => {
+  const hidden = (content: LiveState['content']) => scoresHidden({ content })
+  const stop = (art: LiveMap['stops'][number]['art']) => ({ art, title: '' })
+  const map = (at?: number): LiveMap => ({ kind: 'map', roundId: '', stops: [stop('board'), stop('mixtape'), stop('secret'), stop('winner')], ...(at !== undefined && { at }) })
+  it('skjuler fra rejsen til finalen og helt frem til kåringen, men ikke før', () => {
+    expect([undefined, 0, 1, 2, 3].map((at) => hidden(map(at)))).toEqual([false, false, false, true, true])
+    expect(hidden({ kind: 'guess', roundId: 'f', hint: '' })).toBe(true)
+    const intro = { kind: 'round-intro', roundId: 'f', number: 7, title: '', subtitle: '' } as const
+    expect(hidden({ ...intro, video: 'finale' })).toBe(true)
+    expect(hidden({ ...intro, video: 'mixtape' })).toBe(false)
+    expect(hidden(null)).toBe(false)
+  })
+  it('gælder finalens og omkampens spørgsmål, men ikke andre runder, hvor hosten læser op', () => {
+    const question = { id: 'q', roundId: 'r', sort: 0, category: 'K', prompt: 'P', media: null, clues: [], zoom: null, answer: 'S', notes: '', points: null, phoneAnswer: false }
+    const ask = (config: Round['config'], kind: Round['kind'] = 'sequence') =>
+      publishQuestion(question, { id: 'r', sort: 0, kind, title: 'R', subtitle: '', enabled: true, defaultPoints: 1, powerupsAllowed: true, config }, { number: 1, total: 1, step: 0, answered: true })
+    expect(hidden(ask({ introVideo: 'finale', readAloud: true }))).toBe(true)
+    expect(hidden(ask({ guessHint: 'Hint' }))).toBe(true)
+    expect(hidden(ask({ tiebreak: true, readAloud: true }))).toBe(true)
+    expect(hidden(ask({ readAloud: true }))).toBe(false)
+    expect(hidden(ask({}, 'board'))).toBe(false)
   })
 })

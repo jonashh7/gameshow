@@ -34,3 +34,17 @@ export function showsScoreBar(live: LiveState, teams: Team[]): boolean {
   if (live.scene === 'content') return live.content !== null && live.content.kind !== 'round-intro' && live.content.kind !== 'wheel-intro' && !(live.content.kind === 'map' && live.content.surprise)
   return live.scene === 'wheel' || live.scene === 'pause'
 }
+
+/**
+ * Fra finalen begynder, til vinderen kåres, må skærmen ikke vise, hvem der fører, så kåringen bliver spændende.
+ * Gælder også, når pause, VAR eller et hjul ligger oven på, for indholdet bliver stående nedenunder.
+ */
+export function scoresHidden({ content: c }: Pick<LiveState, 'content'>): boolean {
+  if (c?.kind === 'question') return c.secretScores === true
+  if (c?.kind === 'round-intro') return c.video === 'finale'
+  if (c?.kind === 'map') {
+    const finale = c.stops.findIndex((s) => s.art === 'secret')
+    return finale >= 0 && c.at !== undefined && c.at >= finale
+  }
+  return c?.kind === 'guess'
+}

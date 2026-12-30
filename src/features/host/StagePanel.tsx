@@ -2,7 +2,7 @@ import { Check, Pause, Play, QrCode, RotateCcw, Swords, Trophy, Wine, X } from '
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import {
-  BOARD_SIZE, boardQuestions, boardTurn, passOn, configUsed, guessHint, hasNews, hasPhoneAnswer, isClosest, isReadAloud, isTiebreak, nextTeam, introPenalty, qrOn, needsBoth, snippetLabel, snippetsOf, snippetWorth, turnsPerTeam, usedTiles, type LiveQuestion as LiveQ, type LiveTimer, type Question, type Round, type StartReason,
+  BOARD_SIZE, isAnswerImage, boardQuestions, boardTurn, passOn, configUsed, guessHint, hasNews, hasPhoneAnswer, isClosest, isReadAloud, isTiebreak, nextTeam, introPenalty, qrOn, needsBoth, snippetLabel, snippetsOf, snippetWorth, turnsPerTeam, usedTiles, type LiveQuestion as LiveQ, type LiveTimer, type Question, type Round, type StartReason,
 } from '../../core/content'
 import { NEWS } from '../../core/music'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
@@ -192,7 +192,7 @@ function LiveQuestion({ title }: { title: string }) {
   const playable = q.media !== null && q.media.kind !== 'image'
   return (
     <Stage title={title} note={isBoard ? lq.category || 'Felt' : lq.task ? 'Opgave' : lq.tiebreak ? 'Ekstra spørgsmål ved uafgjort' : `Spørgsmål ${lq.number} af ${lq.total}`}>
-      {isReadAloud(r) && !answered && <p className="-mb-1 text-sm font-bold text-cyan-200">📣 Læs op. Teksten står ikke på skærmen.</p>}
+      {isReadAloud(r) && !answered && <p className="-mb-1 text-sm font-bold text-cyan-200">📣 Læs op. Teksten står ikke på skærmen{isAnswerImage(q, r) && ', og billedet kommer med svaret'}.</p>}
       <QuestionDetails round={r} q={q} step={lq.step} points={lq.points} note={false} />
       {playable && <MediaButtons q={q} playing={lq.mediaPlaying} played={lq.mediaPlaying || lq.mediaNonce > 0} snippet={lq.snippet} answered={answered} noWrong={!!lq.penalty || isClosest(q)} />}
       {isClosest(q) && (

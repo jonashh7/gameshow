@@ -47,6 +47,8 @@ Kontrolpanel → **Redigér indhold** → **Importér JSON** erstatter alt indho
 - `media.kind`: `image`, `video`, `audio` eller `youtube`. Lyd, video og YouTube kan have `start`/`end` i sekunder.
 - `media.snippets` (musikquiz): op til 4 bidder, der spilles i loop fra `start`, f.eks. `[{ "seconds": 1, "points": 3 }, { "seconds": null, "points": 2 }]`. `null` = hele sangen. Bidens point gælder i stedet for spørgsmålets.
   `"audioOnly": true` skjuler billedet af en video, indtil svaret afsløres (musikquiz).
+- `media.credit`: tekst med småt på et billede, f.eks. fotograf og licens.
+- På kategoripladen står spørgsmålet aldrig på skærmen, kun `category` og bagefter svaret. Et billede uden `zoom` vises først sammen med svaret.
 - `category`: feltets navn på kategoripladen. Bruges kun i `board`-runder, hvor hvert spørgsmål er ét felt. Hold det kort.
 - `clues`: ledetråde, der afsløres én ad gangen, før svaret.
 - `zoom`: `{ "start": 6, "x": 50, "y": 40 }` gør et billede til "zoom ud" (x/y er fokuspunkt i %).

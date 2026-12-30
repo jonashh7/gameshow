@@ -43,6 +43,8 @@ export const mediaSchema = z.object({
   snippets: z.array(snippetSchema).optional(),
   /** Video/YouTube: skjul billedet indtil svaret afsløres (musikquiz). */
   audioOnly: z.boolean().optional(),
+  /** Billeder: fotografens navn og licens. Står med småt på billedet. */
+  credit: z.string().optional(),
 })
 export type Media = z.infer<typeof mediaSchema>
 
@@ -222,7 +224,7 @@ export type LiveQuestion = {
   maxPoints?: number
   /** Så mange point koster et forkert svar. Mangler = det koster ikke noget. */
   penalty?: number
-  /** Hosten læser selv spørgsmålet op. `prompt` er tom, indtil svaret afsløres, så hurtige læsere ikke får en fordel. */
+  /** Hosten læser selv spørgsmålet op. `prompt` er tom, indtil svaret afsløres, så hurtige læsere ikke får en fordel. På kategoripladen er den altid tom. */
   readAloud?: true
   /** Antal afslørede trin (til hostens visning). */
   step: number
@@ -246,6 +248,8 @@ export type LiveQuestion = {
   closest?: true
   /** Omkampen, når holdene står lige efter sidste runde. */
   tiebreak?: true
+  /** Finalen og omkampen: holdenes point er hemmelige på skærmen, indtil vinderen kåres. */
+  secretScores?: true
   /** Tæller op, hver gang hosten trykker "Forkert", så skærmen viser det røde kryds. */
   wrong?: number
 }
@@ -422,8 +426,14 @@ export const introPenalty = (r: Round, qs: Question[], rules = false) => (hasNew
 /** Omkampen er ikke en del af ruten. Hosten trykker den selv frem, f.eks. hvis holdene står lige til sidst. */
 export const isTiebreak = (r: Round) => r.config.tiebreak === true
 
-/** Læser hosten selv rundens spørgsmål op, så teksten ikke må stå på skærmen? */
-export const isReadAloud = (r: Round) => r.config.readAloud === true
+/** Den hemmelige runde til sidst ("???" på spillepladen). */
+export const isFinale = (r: Round) => guessHint(r) !== '' || introVideo(r) === 'finale'
+
+/** Læser hosten selv rundens spørgsmål op, så teksten ikke må stå på skærmen? Det gør han altid på kategoripladen. */
+export const isReadAloud = (r: Round) => r.config.readAloud === true || r.kind === 'board'
+
+/** Et billede på kategoripladen hører til svaret og vises først sammen med det. Zoom ud-billeder er en del af spørgsmålet. */
+export const isAnswerImage = (q: Question, r: Round) => r.kind === 'board' && q.media?.kind === 'image' && !q.zoom
 
 /** Stykket af sangen, der gælder lige nu. */
 export const liveSnippet = (q: LiveQuestion): Snippet | undefined => (q.snippet === undefined ? undefined : q.media?.snippets?.[q.snippet])
@@ -489,8 +499,9 @@ export function publishQuestion(
     roundTitle: r.title,
     number: opts.number,
     total: opts.total,
-    prompt: isReadAloud(r) && !opts.answered ? '' : q.prompt,
-    media: q.media,
+    // På kategoripladen står spørgsmålet aldrig på skærmen, heller ikke sammen med svaret.
+    prompt: r.kind === 'board' || (isReadAloud(r) && !opts.answered) ? '' : q.prompt,
+    media: isAnswerImage(q, r) && !opts.answered ? null : q.media,
     mediaPlaying: opts.mediaPlaying ?? false,
     mediaNonce: opts.mediaNonce ?? 0,
     clues: q.clues.slice(0, step),
@@ -499,6 +510,7 @@ export function publishQuestion(
     points,
     ...(penalty > 0 && { penalty }),
     ...(isTiebreak(r) && { tiebreak: true as const }),
+    ...((isFinale(r) || isTiebreak(r)) && { secretScores: true as const }),
     ...(isReadAloud(r) && { readAloud: true as const }),
     ...(maxPointsFor(q, r) && { maxPoints: maxPointsFor(q, r) }),
     step,

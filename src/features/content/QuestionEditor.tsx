@@ -195,6 +195,7 @@ export function QuestionEditor({ q, index, prev, next, isBoard }: { q: Question;
                   </>
                 )}
 
+                {q.media.kind === 'image' && !q.zoom && q.category && <p className="text-sm text-white/60">I Fri kategori vises billedet først sammen med svaret.</p>}
                 {q.media.url && q.media.kind === 'image' && !q.zoom && (
                   <img src={q.media.url} alt="" className="max-h-48 self-start rounded-lg" />
                 )}

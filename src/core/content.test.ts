@@ -149,6 +149,15 @@ describe('kategoriplade', () => {
     expect(publishQuestion(q, round, { number: 1, total: 1, step: 0, answered: false }).category).toBeUndefined()
   })
 
+  it('sender aldrig spørgsmålet til skærmen, og billedet først sammen med svaret', () => {
+    const image = { kind: 'image' as const, url: 'https://x/svar.jpg', credit: 'Foto: X' }
+    const ask = (answered: boolean, p = {}) => publishQuestion({ ...q, zoom: null, media: image, ...p }, board, { number: 1, total: 1, step: 0, answered })
+    expect(ask(false)).toMatchObject({ prompt: '', media: null, answer: null, readAloud: true })
+    expect(ask(true)).toMatchObject({ prompt: '', media: image, answer: q.answer })
+    expect(ask(false, { zoom: { start: 6, x: 50, y: 50 } }).media).toEqual(image) // et zoombillede er selve spørgsmålet
+    expect(ask(false, { media: { kind: 'audio', url: 'https://x/a.mp3' } }).media).not.toBeNull()
+  })
+
   it('passes the turn on after a revealed answer, counted from the team that picked', () => {
     const ids = ['a', 'b', 'c']
     const ask = (answered: boolean, turn: string) => publishQuestion(q, board, { number: 1, total: 1, step: 0, answered, turn, opener: 'a' })

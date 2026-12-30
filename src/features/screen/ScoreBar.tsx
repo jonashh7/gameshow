@@ -45,10 +45,11 @@ function Perks({ team, labels, tight }: { team: Team; labels: boolean; tight: bo
   )
 }
 
-export function ScoreBar({ teams, events }: { teams: Team[]; events: ScoreEvent[] }) {
+/** Med `secret` står der et spørgsmålstegn ved alle hold, og intet andet på bjælken afslører, hvem der fører. */
+export function ScoreBar({ teams, events, secret = false }: { teams: Team[]; events: ScoreEvent[]; secret?: boolean }) {
   const rows = standings(teams, events)
   const leaders = rows.filter((r) => r.rank === 1)
-  const leaderId = leaders.length === 1 && rows.length > 1 ? leaders[0].team.id : null
+  const leaderId = !secret && leaders.length === 1 && rows.length > 1 ? leaders[0].team.id : null
   const many = teams.length > 4
   return (
     <motion.div
@@ -64,7 +65,7 @@ export function ScoreBar({ teams, events }: { teams: Team[]; events: ScoreEvent[
       {[...teams]
         .sort((a, b) => a.sort - b.sort)
         .map((team) => {
-          const score = rows.find((r) => r.team.id === team.id)?.score ?? 0
+          const score = secret ? '?' : (rows.find((r) => r.team.id === team.id)?.score ?? 0)
           const leads = team.id === leaderId
           return (
             <div
@@ -83,7 +84,7 @@ export function ScoreBar({ teams, events }: { teams: Team[]; events: ScoreEvent[
               </div>
               <motion.span
                 key={score}
-                className={`shrink-0 font-sans leading-none font-black tabular-nums ${many ? 'text-[60px]' : 'text-[88px]'} ${score < 0 ? 'text-red-400' : 'text-neon-yellow'}`}
+                className={`shrink-0 font-sans leading-none font-black tabular-nums ${many ? 'text-[60px]' : 'text-[88px]'} ${score !== '?' && score < 0 ? 'text-red-400' : 'text-neon-yellow'}`}
                 initial={{ scale: 1.6 }}
                 animate={{ scale: 1 }}
                 transition={{ type: 'spring', stiffness: 200, damping: 12 }}
