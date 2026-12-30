@@ -11,7 +11,7 @@ import { isInterruption, isVar, type Verdict } from '../../core/varCheck'
 import { EXTRA_TIME_MS, POWERUP_KINDS, powerupsOf } from '../../core/wheel'
 import { usePrepared } from './prepared'
 import { useStepHistory } from './stepHistory'
-import { bindPowerups, isTurning, openWheel } from './wheelActions'
+import { adjustPowerup, bindPowerups, isTurning, openWheel } from './wheelActions'
 
 /** Handlinger der sender rundeindhold til skærmen. Al publicering går gennem publishQuestion. */
 
@@ -455,10 +455,22 @@ export function showTimer(round: Round, turn?: number, teamId?: string) {
       defaultPoints: round.defaultPoints,
       content: {
         kind: 'timer', roundId: round.id, roundTitle: round.title, subtitle: round.subtitle, totalMs: ms, remainingMs: ms, endsAt: null,
-        turn: turn ?? t?.turn ?? 1, teamId: who, extra, ...(why && { why }),
+        turn: turn ?? t?.turn ?? 1, teamId: who, extra, ...(same && t.hard && { hard: t.hard }), ...(why && { why }),
       },
     },
   })
+}
+
+/** Holdet trak det svære kort og får et Gratis gæt, også selvom de ikke gætter ordet. Et tryk mere tager det tilbage. */
+export function toggleHardCard() {
+  const t = liveTimer()
+  const teams = useShow.getState().snapshot.teams
+  const team = teams.find((x) => x.id === t?.teamId)
+  if (!t || !team) return
+  const had = teams.find((x) => x.id === t.hard)
+  if (had) adjustPowerup(had, 'free', -1)
+  if (had !== team) adjustPowerup(team, 'free', 1) // var kortet givet til det forkerte hold, flytter det med
+  dispatch({ type: 'live.set', patch: { content: { ...t, hard: had === team ? undefined : team.id } } })
 }
 
 /** Start eller pause. Er tiden gået, er det næste holds tur. */

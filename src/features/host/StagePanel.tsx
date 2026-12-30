@@ -11,11 +11,12 @@ import { useShow } from '../../core/store'
 import { isVar, verdictOf, type Verdict } from '../../core/varCheck'
 import { useIntroOver } from '../../core/useIntroOver'
 import { formatTimer, useTimerLeft } from '../../core/useTimerLeft'
-import { accuse, crownTask, currentLiveQuestion, findTiebreak, decideVar, goToStep, markWrong, mediaControl, popCorks, roundNumber, routeNow, setQr, setTurn, showTiebreak, showTimer, teamOrder, toggleTimer } from './liveContent'
+import { accuse, crownTask, currentLiveQuestion, findTiebreak, decideVar, goToStep, markWrong, mediaControl, popCorks, roundNumber, routeNow, setQr, setTurn, showTiebreak, showTimer, teamOrder, toggleHardCard, toggleTimer } from './liveContent'
 import { usePrepared } from './prepared'
 import { PerksPicker } from './PerksPicker'
 import { Note, QuestionDetails } from './QuestionDetails'
 import { TILES_ID } from './runNext'
+import { WHEEL_FIELDS } from '../../core/wheel'
 import { TurnPicker } from './TurnPicker'
 import { WheelPanel } from './WheelPanel'
 
@@ -419,6 +420,11 @@ function Clock({ title, round, t }: { title: string; round: Round; t: LiveTimer 
       {left > 0 && (
         <button className={`btn tone solid min-h-16 text-xl ${running ? 'c-orange' : 'c-green'}`} onClick={toggleTimer} title="Genvej: T">
           {running ? <Pause size={24} /> : <Play size={24} />} {running ? 'Pause' : fresh ? 'Start uret' : 'Fortsæt'}
+        </button>
+      )}
+      {team && !running && (
+        <button className={`btn tone c-cyan min-h-11 min-w-0 px-2 ${t.hard === team.id ? 'is-on' : ''}`} aria-pressed={t.hard === team.id} onClick={toggleHardCard}>
+          {WHEEL_FIELDS.free.icon} <span className="min-w-0 truncate">{t.hard === team.id ? 'Gratis gæt givet. Tryk for at fortryde' : 'Svært kort: giv Gratis gæt'}</span>
         </button>
       )}
     </Stage>
