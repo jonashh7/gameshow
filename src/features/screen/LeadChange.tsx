@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
-import { showsScoreBar } from '../../core/feedback'
+import { scoresHidden, showsScoreBar } from '../../core/feedback'
 import { leadChange, type LeadChange as Change } from '../../core/lead'
 import type { LiveState, ScoreEvent, Team } from '../../core/types'
 import { TeamBadge } from './Scenes'
@@ -23,7 +23,8 @@ export function LeadChange({ teams, events, live }: { teams: Team[]; events: Sco
   const change = leadChange(teams, events)
   const id = change?.id ?? null
   const at = change?.at ?? 0
-  const allowed = live.isLive && (live.scene === 'scoreboard' || showsScoreBar(live, teams))
+  // Føringen er hemmelig i finalen. Et skift dér bliver heller ikke vist senere.
+  const allowed = live.isLive && !scoresHidden(live) && (live.scene === 'scoreboard' || showsScoreBar(live, teams))
   const clockEnds = live.scene === 'content' && live.content?.kind === 'timer' ? live.content.endsAt : null
   const wait = live.scene === 'wheel' ? WAIT_WHEEL_MS : WAIT_MS
 

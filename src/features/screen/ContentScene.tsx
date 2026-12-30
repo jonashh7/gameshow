@@ -50,7 +50,7 @@ export function ContentScene({ content, teams }: { content: LiveContent | null; 
         {content?.kind === 'guess' && <AboveScoreBar key={`guess-${content.roundId}`}><GuessView g={content} /></AboveScoreBar>}
         {content?.kind === 'board' && <AboveScoreBar key={`board-${content.roundId}`}><BoardView b={content} turn={turn} /></AboveScoreBar>}
         {content?.kind === 'timer' && <AboveScoreBar key={`timer-${content.roundId}`}><TimerView t={content} team={teams.find((t) => t.id === content.teamId) ?? null} teams={teams} /></AboveScoreBar>}
-        {content?.kind === 'question' && <AboveScoreBar key={`q-${content.questionId}`}>{content.task ? <TaskView q={content} teams={teams} /> : content.readAloud && (!content.media || isSoundOnly(content.media)) ? <FinaleQuestion q={content} /> : <QuestionView q={content} turn={turn} />}</AboveScoreBar>}
+        {content?.kind === 'question' && <AboveScoreBar key={`q-${content.questionId}`}>{content.task ? <TaskView q={content} teams={teams} /> : isCategoryScreen(content) ? <CategoryQuestion q={content} turn={turn} /> : content.readAloud && content.category === undefined && (!content.media || isSoundOnly(content.media)) ? <FinaleQuestion q={content} /> : <QuestionView q={content} turn={turn} />}</AboveScoreBar>}
       </AnimatePresence>
       {content?.kind === 'round-intro' && content.penalty && <PenaltyBanner key={content.startedAt} intro={content} cost={content.penalty} />}
     </div>
@@ -389,6 +389,70 @@ function TaskView({ q, teams }: { q: LiveQuestion; teams: Team[] }) {
   )
 }
 
+/** Kan feltet vises med kategoriens navn alene? Lyd, video, ledetråde, zoom og QR-kode har brug for det almindelige spørgsmål. */
+const isCategoryScreen = (q: LiveQuestion) => q.category !== undefined && (!q.media || (q.media.kind === 'image' && !q.zoom)) && (q.answer !== null || (q.clues.length === 0 && !q.phoneAnswer))
+
+const turnLabel = (q: LiveQuestion) => (q.answer !== null ? 'VÆLGER NÆSTE:' : q.missed?.length ? 'NU MÅ:' : 'SVARER FØRST:')
+
+/**
+ * Et felt fra kategoripladen. Hosten læser selv op, så spørgsmålet står aldrig på skærmen: først kun kategoriens navn, bagefter svaret.
+ * Har feltet et billede, kommer det frem sammen med svaret.
+ */
+function CategoryQuestion({ q, turn }: { q: LiveQuestion; turn: Team | null }) {
+  const name = q.category || q.roundTitle
+  const longest = Math.max(...name.split(/\s+/).map((w) => w.length), 5)
+  const picture = q.answer !== null && q.media !== null
+  const answer = q.answer || '—'
+  return (
+    <motion.div className="absolute inset-0 font-retro font-black" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, scale: 1.05 }} transition={{ duration: 0.35 }} data-category-question>
+      {q.answer === null ? (
+        <div className="absolute inset-0 flex flex-col items-center justify-between px-[90px] pt-[60px] pb-[70px] text-center">
+          <div className="flex h-[90px] items-center text-[46px] text-neon-yellow">{q.penalty ? <Stakes q={q} /> : <span className="rounded-full border-4 border-neon-yellow bg-black/70 px-10 py-2">{gain(q)} POINT</span>}</div>
+          <motion.h1
+            className="max-w-[1740px] leading-[1.12] text-balance uppercase neon-pink"
+            style={{ fontSize: Math.min(210, Math.floor(1700 / (longest * 0.9))) }}
+            initial={{ scale: 0.4 }}
+            animate={{ scale: 1 }}
+            transition={{ type: 'spring', stiffness: 150, damping: 14 }}
+          >
+            {name}
+          </motion.h1>
+          <div className="flex h-[150px] max-w-full items-center">{turn && <TurnBanner team={turn} label={turnLabel(q)} size={76} />}</div>
+        </div>
+      ) : (
+        <div className="absolute inset-0 flex flex-col px-[80px] pt-[40px] pb-[50px]">
+          <div className="flex h-[90px] items-center justify-between gap-10">
+            <span className="shrink-0 text-[42px] uppercase neon-pink">{name}</span>
+            {turn && (
+              <div className="min-w-0">
+                <TurnBanner team={turn} label={turnLabel(q)} size={44} />
+              </div>
+            )}
+          </div>
+          <div className="flex flex-1 flex-col items-center justify-center gap-7">
+            {picture && (
+              <motion.div initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 170, damping: 17 }}>
+                <MediaView key={q.media!.url} q={q} width={1500} height={answer.length > 40 ? 560 : 620} />
+              </motion.div>
+            )}
+            <motion.div
+              className={`max-w-[1740px] rounded-[36px] border-[6px] border-neon-yellow bg-black/90 text-center shadow-[0_0_80px_#ffe14d88] ${picture ? 'px-14 py-3' : 'px-20 py-12'}`}
+              initial={{ opacity: 0, y: 60, scale: 0.7 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ type: 'spring', stiffness: 200, damping: 15 }}
+            >
+              <div className={`tracking-[0.4em] text-neon-yellow ${picture ? 'text-[24px]' : 'text-[40px]'}`}>SVAR</div>
+              <div className="leading-tight text-balance text-white" style={{ fontSize: picture ? (answer.length > 40 ? 46 : 70) : answer.length > 40 ? 88 : answer.length > 20 ? 110 : 150 }}>
+                {answer}
+              </div>
+            </motion.div>
+          </div>
+        </div>
+      )}
+    </motion.div>
+  )
+}
+
 function QuestionView({ q, turn }: { q: LiveQuestion; turn: Team | null }) {
   const hasMedia = !!q.media
   // Et billede uden ledetråde fylder så meget, som der er plads til.
@@ -408,7 +472,7 @@ function QuestionView({ q, turn }: { q: LiveQuestion; turn: Team | null }) {
         <span className="shrink-0 neon-cyan">{q.category || q.roundTitle}</span>
         {turn && (
           <div className="min-w-0">
-            <TurnBanner team={turn} label={q.answer !== null ? 'VÆLGER NÆSTE:' : q.missed?.length ? 'NU MÅ:' : 'SVARER:'} size={46} />
+            <TurnBanner team={turn} label={turnLabel(q)} size={46} />
           </div>
         )}
         <span className="flex shrink-0 items-center gap-6">
@@ -428,7 +492,7 @@ function QuestionView({ q, turn }: { q: LiveQuestion; turn: Team | null }) {
       </div>
 
       <div className={`flex flex-1 flex-col items-center gap-8 ${hasMedia ? 'justify-start pt-6' : 'justify-center'}`}>
-        {q.prompt && (
+        {q.prompt && q.category === undefined && (
           <h2 className="max-w-[1650px] text-center font-sans leading-tight font-extrabold text-white" style={{ fontSize: promptSize }}>
             {q.prompt}
           </h2>

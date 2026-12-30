@@ -1,12 +1,13 @@
 import { AnimatePresence, motion, useIsPresent } from 'motion/react'
 import { useEffect, useState, type ReactNode } from 'react'
-import { showsScoreBar } from '../../core/feedback'
+import { scoresHidden, showsScoreBar } from '../../core/feedback'
 import type { LiveState, ScoreEvent, Team } from '../../core/types'
 import { verdictOf, type Verdict } from '../../core/varCheck'
 import { ContentScene } from './ContentScene'
 import { TeamBadge } from './Scenes'
 import { ScoreBar } from './ScoreBar'
 import { ScoreboardScene } from './ScoreboardScene'
+import { SecretScores } from './SecretScores'
 import { Mugshot } from './Mugshot'
 import { startVarSound } from './sound'
 import { STAGE_H, STAGE_W } from './Stage'
@@ -124,12 +125,13 @@ function Situation({ live, teams, events }: Props) {
   const c = live.content
   // Introer og rejser på pladen har deres egen sang og må ikke starte igen herinde.
   const still = c && c.kind !== 'round-intro' && c.kind !== 'wheel-intro' && !(c.kind === 'map' && c.startedAt !== undefined)
+  const secret = scoresHidden(live)
   const picture =
-    scene === 'wheel' ? <WheelScene wheel={live.wheel} teams={teams} /> : scene === 'scoreboard' ? <ScoreboardScene teams={teams} events={events} /> : scene === 'content' && still ? <ContentScene content={c} teams={teams} /> : null
+    scene === 'wheel' ? <WheelScene wheel={live.wheel} teams={teams} /> : scene === 'scoreboard' ? secret ? <SecretScores teams={teams} /> : <ScoreboardScene teams={teams} events={events} /> : scene === 'content' && still ? <ContentScene content={c} teams={teams} /> : null
   return (
     <div className="absolute top-0 left-0 origin-top-left [&_*]:![animation-play-state:paused]" style={{ width: STAGE_W, height: STAGE_H, transform: `scale(${1152 / STAGE_W})` }}>
       {picture ?? <TitleCard title={c?.kind === 'round-intro' ? c.title : 'SITUATIONEN'} />}
-      {picture && showsScoreBar({ ...live, scene: scene! }, teams) && <ScoreBar teams={teams} events={events} />}
+      {picture && showsScoreBar({ ...live, scene: scene! }, teams) && <ScoreBar teams={teams} events={events} secret={secret} />}
     </div>
   )
 }

@@ -6,13 +6,14 @@ import { loadPhotos } from './champagneArt'
 import { ContentScene } from './ContentScene'
 import { Feedback } from './Feedback'
 import { IntroScene } from './IntroScene'
-import { showsScoreBar } from '../../core/feedback'
+import { scoresHidden, showsScoreBar } from '../../core/feedback'
 import { isVar } from '../../core/varCheck'
 import { canSignUp } from '../../core/types'
 import { CHAMPAGNE_SECONDS } from '../../core/champagne'
 import { LeadChange } from './LeadChange'
 import { PauseScene } from './Scenes'
 import { ScoreboardScene } from './ScoreboardScene'
+import { SecretScores } from './SecretScores'
 import { PowerupPop } from './PowerupPop'
 import { WaitingScene } from './WaitingScene'
 import { ScoreBar } from './ScoreBar'
@@ -32,7 +33,8 @@ export function ScreenView({ showId }: { showId: string }) {
   // Efter introen kommer spillepladen af sig selv, så hosten kan forklare reglerne.
   const scene = chosen === 'intro' && introOver && live.content?.kind === 'map' ? 'content' : chosen
   const corksOver = useSongOver(live.corksAt, CHAMPAGNE_SECONDS)
-  const popping = scene === 'scoreboard' && live.corksAt !== null && !corksOver && teams.length > 1
+  const secret = scoresHidden(live)
+  const popping = !secret && scene === 'scoreboard' && live.corksAt !== null && !corksOver && teams.length > 1
   const bar = showsScoreBar({ ...live, scene }, teams)
 
   return (
@@ -52,19 +54,20 @@ export function ScreenView({ showId }: { showId: string }) {
           {scene === 'waiting' && <WaitingScene showId={showId} teams={teams} signup={canSignUp(live)} />}
           {scene === 'pause' && <PauseScene />}
           {isVar(scene) && <VarScene live={{ ...live, scene }} teams={teams} events={events} />}
-          {scene === 'scoreboard' && <ScoreboardScene startedAt={teams.length > 1 ? live.corksAt : null} teams={teams} events={events} />}
+          {scene === 'scoreboard' && secret && <SecretScores teams={teams} />}
+          {scene === 'scoreboard' && !secret && <ScoreboardScene startedAt={teams.length > 1 ? live.corksAt : null} teams={teams} events={events} />}
           {scene === 'wheel' && <WheelScene wheel={live.wheel} teams={teams} />}
           {scene === 'winner' && <WinnerScene key={live.winnerAt} startedAt={live.winnerAt ?? 0} teams={teams} events={events} />}
           {scene === 'content' && <ContentScene content={live.content} teams={teams} />}
         </motion.div>
       </AnimatePresence>
 
-      <AnimatePresence>{bar && <ScoreBar key="bar" teams={teams} events={events} />}</AnimatePresence>
+      <AnimatePresence>{bar && <ScoreBar key="bar" teams={teams} events={events} secret={secret} />}</AnimatePresence>
 
       {/* Panikknap: sort skærm lægges øverst med det samme, uden at vente på overgange. */}
       {scene === 'black' && <div className="absolute inset-0 z-10 bg-black" />}
 
-      {live.isLive && scene !== 'black' && scene !== 'intro' && <ScorePops teams={teams} events={events} hidden={scene === 'scoreboard'} raised={bar} />}
+      {live.isLive && scene !== 'black' && scene !== 'intro' && <ScorePops teams={teams} events={events} hidden={scene === 'scoreboard' && !secret} raised={bar} />}
       {/* Et nyt førerhold vises først, når champagnen er åbnet. */}
       {!popping && <LeadChange teams={teams} events={events} live={{ ...live, scene }} />}
       <Feedback events={events} live={live} />
