@@ -1,11 +1,10 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
-import { BELT_POINTS, beltHolder } from '../../core/belt'
 import { gain, isSoundOnly, type LiveQuestion } from '../../core/content'
+import { champion } from '../../core/lead'
 import { useShow } from '../../core/store'
 import type { Team } from '../../core/types'
 import { Belt } from './Belt'
-import { Burst } from './Burst'
 import { LAST_MS, levelOf, Transition, TRANSITION_MS } from './FinaleQuestion'
 import { MediaView } from './MediaView'
 import { TeamBadge } from './Scenes'
@@ -15,13 +14,12 @@ import { playFx } from './sound'
 let introduced = ''
 
 /**
- * Runden om mesterbæltet: hvert spørgsmål er en kamp, og holdet, der vinder den, tager bæltet.
+ * Body Slam-udgavens runde: hvert spørgsmål er en kamp, og førerholdet har bæltet.
  * Ledetråde læser hosten op, så skærmen kun viser, hvad kampen er værd, og hvem der har bæltet. Andre spørgsmål har et billede eller en sang.
  */
 export function BeltQuestion({ q, teams }: { q: LiveQuestion; teams: Team[] }) {
   const events = useShow((s) => s.snapshot.events)
-  const holder = teams.find((t) => t.id === beltHolder(events, q.beltFrom ?? 0)) ?? null
-  const winner = teams.find((t) => t.id === q.beltWon)
+  const holder = champion(teams, events)
   const last = q.number >= q.total
   const answered = q.answer !== null
   const [calm, setCalm] = useState(() => answered || introduced === q.questionId)
@@ -40,17 +38,10 @@ export function BeltQuestion({ q, teams }: { q: LiveQuestion; teams: Team[] }) {
   return (
     <motion.div className="absolute inset-0 font-retro font-black" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} data-belt>
       <div className="absolute -inset-[200px]" style={{ background: 'radial-gradient(ellipse at 50% 42%, #5a1236, #0b0614 72%)' }} />
-      {winner ? (
-        <BeltWon team={winner} />
-      ) : (
-        <>
-          <div className="absolute inset-x-[90px] top-[40px] flex h-[84px] items-center justify-between">
-            <span className={`text-[64px] leading-none ${last ? 'neon-pink' : 'neon-cyan'}`}>{last ? 'HOVEDKAMPEN' : `KAMP ${q.number} AF ${q.total}`}</span>
-            {(answered || q.media) && <Holder team={holder} small />}
-          </div>
-          {answered ? <Answer q={q} /> : q.media ? <Picture q={q} /> : <Calm q={q} holder={holder} />}
-        </>
-      )}
+      <div className="absolute inset-x-[90px] top-[40px] flex h-[84px] items-center justify-between">
+        <span className={`text-[64px] leading-none ${last ? 'neon-pink' : 'neon-cyan'}`}>{last ? 'HOVEDKAMPEN' : `KAMP ${q.number} AF ${q.total}`}</span>
+      </div>
+      {answered ? <Answer q={q} /> : q.media ? <Picture q={q} /> : <Calm q={q} holder={holder} />}
       <AnimatePresence>{!calm && !answered && <Transition number={q.number} level={levelOf(q.number, q.total)} end={last ? { words: ['HOVED', 'KAMPEN'], size: 250 } : undefined} />}</AnimatePresence>
     </motion.div>
   )
@@ -104,16 +95,7 @@ function Clues({ at, total }: { at: number; total: number }) {
 }
 
 /** Bæltet og holdet, der har det. Skifter det hånd, smækkes det på plads. */
-function Holder({ team, small }: { team: Team | null; small?: boolean }) {
-  if (small)
-    return (
-      <div className="flex min-w-0 items-center gap-5 rounded-full border-4 bg-black/70 py-1 pr-10 pl-5" style={{ borderColor: team?.color ?? '#ffffff55' }}>
-        <Belt width={150} />
-        <span className="max-w-[560px] truncate text-[38px]" style={{ color: team?.color ?? '#ffffffaa' }}>
-          {team?.name ?? 'Ledigt bælte'}
-        </span>
-      </div>
-    )
+function Holder({ team }: { team: Team | null }) {
   return (
     <AnimatePresence mode="wait">
       <motion.div
@@ -167,29 +149,6 @@ function Answer({ q }: { q: LiveQuestion }) {
           {answer}
         </div>
       </motion.div>
-    </div>
-  )
-}
-
-/** Efter hovedkampen: holdet løfter bæltet og får det ekstra point. */
-function BeltWon({ team }: { team: Team }) {
-  useEffect(() => playFx('ringklokke'), [])
-  return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-      <motion.div className="text-[72px] leading-none neon-pink" initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 15 }}>
-        BÆLTET ER VUNDET!
-      </motion.div>
-      <motion.div className="mt-10 rounded-3xl" style={{ boxShadow: `0 0 130px 20px ${team.color}` }} initial={{ y: 400, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 130, damping: 13, delay: 0.2 }}>
-        <TeamBadge team={team} size={360} />
-      </motion.div>
-      <motion.div className="z-10 -mt-[150px]" initial={{ y: -700, rotate: -18 }} animate={{ y: 0, rotate: 0 }} transition={{ type: 'spring', stiffness: 190, damping: 15, delay: 0.7 }}>
-        <Belt width={880} />
-      </motion.div>
-      <div className="mt-4 max-w-[1700px] truncate text-[90px] leading-tight" style={{ color: team.color }}>
-        {team.name}
-      </div>
-      <div className="text-[60px] text-neon-yellow">+{BELT_POINTS} EKSTRA POINT</div>
-      <Burst />
     </div>
   )
 }

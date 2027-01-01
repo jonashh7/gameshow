@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { BELT_REASON, beltAwarded, beltHolder, isWrestling } from './belt'
+import { isWon, isWrestling } from './belt'
 import { publishQuestion, questionSchema, roundSchema } from './content'
+import { champion } from './lead'
 import { nextAction } from './nextAction'
-import { emptySnapshot, type ScoreEvent, type Snapshot } from './types'
+import { emptySnapshot, type ScoreEvent } from './types'
 
-const round = roundSchema.parse({ id: 'r', sort: 0, kind: 'sequence', title: 'Hvad tænker jeg på?', config: { introVideo: 'baelte', readAloud: true, penalty: 1, maxPoints: 3, breakingNews: true } })
+const round = roundSchema.parse({ id: 'r', sort: 0, kind: 'sequence', title: 'Hvad tænker jeg på?', config: { introVideo: 'aftraekker', matches: true, readAloud: true, penalty: 1, maxPoints: 3, breakingNews: true } })
 const clued = questionSchema.parse({ id: 'a', roundId: 'r', sort: 0, prompt: 'Hvem er jeg?', answer: 'HEMMELIGT SVAR', clues: ['HEMMELIG1', 'HEMMELIG2', 'HEMMELIG3'] })
 const picture = questionSchema.parse({ id: 'b', roundId: 'r', sort: 1, prompt: 'Hvad sker der?', answer: 'Svaret', points: 3, media: { kind: 'image', url: 'x.jpg' } })
 const event = (id: string, teamId: string, delta: number, at: number, extra: Partial<ScoreEvent> = {}): ScoreEvent => ({ id, teamId, delta, reason: '', undoOf: null, createdAt: new Date(at).toISOString(), ...extra })
-const show = (q: typeof clued, step: number, answered = false) => publishQuestion(q, round, { number: q.sort + 1, total: 2, step, answered, beltFrom: 1000, matchFrom: 1500 })
+const show = (q: typeof clued, step: number, answered = false) => publishQuestion(q, round, { number: q.sort + 1, total: 2, step, answered, matchFrom: 1500 })
 
 describe('Mesterbæltet', () => {
   it('giver 3, 2 og 1 point og sender aldrig ledetrådene til skærmen', () => {
@@ -17,24 +18,20 @@ describe('Mesterbæltet', () => {
     expect(show(clued, 2)).toMatchObject({ clue: { at: 2, total: 3 }, penalty: 1 })
     expect(show(picture, 0)).toMatchObject({ points: 3, media: { url: 'x.jpg' } })
   })
-  it('giver bæltet til det hold, der sidst fik point i runden, også efter en fortrydelse', () => {
-    const e = [event('0', 'blå', 5, 500), event('1', 'rød', 3, 2000), event('2', 'blå', 2, 3000), event('3', 'rød', -1, 4000), event('4', 'rød', 2, 4500, { reason: 'Taberhjul' })]
-    expect(beltHolder(e, 1000)).toBe('blå')
-    expect(beltHolder([...e, event('5', 'blå', -2, 5000, { undoOf: '2' })], 1000)).toBe('rød')
-    expect(beltHolder(e, 9000)).toBeNull()
+  it('lader førerholdet have bæltet og mesteren beholde det, når det står lige', () => {
+    const teams = ['rød', 'blå'].map((id, sort) => ({ id, name: id, color: '#f00', photoUrl: null, sort }))
+    const e = [event('1', 'rød', 2, 1000), event('2', 'blå', 2, 2000), event('3', 'blå', 1, 3000), event('4', 'blå', -1, 4000, { undoOf: '3' })]
+    expect([0, 1, 2, 3, 4].map((n) => champion(teams, e.slice(0, n))?.id ?? null)).toEqual([null, 'rød', 'rød', 'blå', 'rød'])
   })
-  it('deler bæltets point ud én gang efter hovedkampen', () => {
+  it('ved, om kampen er vundet, uden at tælle hjul og fortrudte point med', () => {
+    expect(isWon([event('1', 'rød', 3, 900), event('2', 'rød', -1, 2000), event('3', 'rød', 2, 2000, { reason: 'Taberhjul' })], 1000)).toBe(false)
+    expect(isWon([event('1', 'rød', 3, 2000)], 1000)).toBe(true)
+    expect(isWon([event('1', 'rød', 3, 2000), event('2', 'rød', -3, 3000, { undoOf: '1' })], 1000)).toBe(false)
+  })
+  it('går videre til pausen og kåringen uden ekstra point', () => {
     const base = emptySnapshot('t')
-    const at = (events: ScoreEvent[], q = picture) => {
-      const snapshot: Snapshot = { ...base, events, teams: [{ id: 'rød', name: 'Rød', color: '#f00', photoUrl: null, sort: 0 }], live: { ...base.live, isLive: true, scene: 'content', content: show(q, 3, true) } }
-      return nextAction({ snapshot, content: { rounds: [round], questions: [clued, picture] }, now: 9000 })
-    }
-    const won = event('1', 'rød', 3, 2000)
-    expect(at([won], clued).run?.do).toBe('break')
-    expect(at([won]).run).toEqual({ do: 'belt', teamId: 'rød' })
-    expect(beltAwarded([event('2', 'rød', 1, 3000, { reason: BELT_REASON })], 1000)).toBe(true)
-    expect(at([won, event('2', 'rød', 1, 3000, { reason: BELT_REASON })]).run?.do).toBe('winner')
-    expect(at([]).run?.do).toBe('winner')
+    const at = (q: typeof clued) => nextAction({ snapshot: { ...base, live: { ...base.live, isLive: true, scene: 'content', content: show(q, 3, true) } }, content: { rounds: [round], questions: [clued, picture] }, now: 9000 }).run?.do
+    expect([at(clued), at(picture)]).toEqual(['break', 'winner'])
   })
   it('springer resten af ledetrådene over, når kampen er vundet', () => {
     const base = emptySnapshot('t')
@@ -47,7 +44,7 @@ describe('Mesterbæltet', () => {
     expect(publishQuestion({ ...picture, points: null }, round, { number: 1, total: 2, step: 0, answered: false }).maxPoints).toBe(3)
     expect(show(clued, 1).maxPoints).toBeUndefined()
   })
-  it('kender Body Slam-udgaven på titlen', () => {
-    expect(['Body Slam Edition', 'BODYSLAM 2027', "Jonas's store nytårs quiz 2026"].map(isWrestling)).toEqual([true, true, false])
+  it('kender Body Slam-udgaven på adressen, så titlen kan være nytårsquizzens', () => {
+    expect(['body-slam-2027', 'bodyslam', 'nytaar-2026'].map(isWrestling)).toEqual([true, true, false])
   })
 })

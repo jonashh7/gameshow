@@ -15,18 +15,16 @@ export const WHEEL_INTRO_SECONDS = WHEEL_LEAD_SECONDS + WHEEL_SONG_SECONDS
 export const PRIZE_LEAD_SECONDS = 0.6
 export const PRIZE_INTRO_SECONDS = PRIZE_LEAD_SECONDS + WHEEL_SONG_SECONDS
 /** Runder med jingle og tegnet intro. Navnet er både nøglen i config.introVideo og lydfilen i public/audio/runder/. */
-export const JINGLE_INTROS = ['var-det', 'fri-kategori', 'kort-sagt', 'aftraekker', 'baelte'] as const
+export const JINGLE_INTROS = ['var-det', 'fri-kategori', 'kort-sagt', 'aftraekker'] as const
 export type JingleIntro = (typeof JINGLE_INTROS)[number]
 export const isJingleIntro = (video?: string): video is JingleIntro => JINGLE_INTROS.some((j) => j === video)
-export const VIDEO_SECONDS: Record<string, number> & Record<JingleIntro, number> = { finale: 42.5, mixtape: 15, 'var-det': 8.3, 'fri-kategori': 13, 'kort-sagt': 9.4, aftraekker: 13.7, baelte: 9.8 }
+export const VIDEO_SECONDS: Record<string, number> & Record<JingleIntro, number> = { finale: 42.5, mixtape: 15, 'var-det': 8.3, 'fri-kategori': 13, 'kort-sagt': 9.4, aftraekker: 13.7 }
 /** Breaking news: sætningerne og deres tider i lyden. Skrives af scripts/make-news.py, så længden følger oplæserens stemme. */
 export const NEWS = news
 /** Så længe får rundens intro lov at spille, før breaking news bryder ind. */
 export const NEWS_AT = 13.8
-/** Body Slam-udgavens intro er kortere, så dér kommer nyheden før. */
-export const newsAt = (video?: string) => (video === 'baelte' ? 10 : NEWS_AT)
 /** Hele rundeintroens længde, med breaking news, hvis den er med. */
-export const introSeconds = (c: LiveRoundIntro) => (c.news ? newsAt(c.video) + NEWS.seconds : c.video ? (VIDEO_SECONDS[c.video] ?? 0) : 0)
+export const introSeconds = (c: LiveRoundIntro) => (c.news ? NEWS_AT + NEWS.seconds : c.video ? (VIDEO_SECONDS[c.video] ?? 0) : 0)
 
 /**
  * Hvor højt baggrundsmusikken skal spille lige nu (0 = stille, 1 = normal; hostens skyder ganges på bagefter), og hvornår det skal vurderes igen (ms),

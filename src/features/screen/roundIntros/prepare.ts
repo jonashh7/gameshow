@@ -5,7 +5,7 @@ import { DRAW } from './index'
 import { paintBurst, paintCoins } from '../particlePaint'
 
 /** Rundernes navne, som de er nu. Er et navn ændret, gøres det nye klar, lige før introen begynder. */
-const TITLES: Record<JingleIntro, string> = { 'var-det': 'Var det 2026?', 'fri-kategori': 'Fri kategori', 'kort-sagt': 'Kort sagt', aftraekker: 'Hvad tænker jeg på?', baelte: 'Hvad tænker jeg på?' }
+const TITLES: Record<JingleIntro, string> = { 'var-det': 'Var det 2026?', 'fri-kategori': 'Fri kategori', 'kort-sagt': 'Kort sagt', aftraekker: 'Hvad tænker jeg på?' }
 const STEP = 0.2
 
 const made = new Map<string, Promise<void>>()

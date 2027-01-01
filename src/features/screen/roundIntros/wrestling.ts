@@ -10,8 +10,6 @@ export interface Fighter {
   skin: string
   trunks: string
 }
-export const ROSA: Fighter = { id: 'rosa', mask: '#ff3fa8', trim: YELLOW, skin: '#f2a679', trunks: '#7a1fd1' }
-export const TURKIS: Fighter = { id: 'turkis', mask: '#16c7d8', trim: '#ffffff', skin: '#c98560', trunks: '#ff7a1a' }
 
 export type Pose = 'klar' | 'loeft' | 'stiv' | 'jubel'
 

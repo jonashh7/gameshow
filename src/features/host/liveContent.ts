@@ -1,8 +1,8 @@
-import { BELT_POINTS, BELT_REASON, hasBelt } from '../../core/belt'
+import { hasMatches } from '../../core/belt'
 import { boardTurn, firstChooser, passOn, qrSetting, isTask, roundTimerMs, timerLeft, configUsed, introVideo, guessHint, hasNews, isTiebreak, publishGuess, nextTeam, introPenalty, publishBoard, publishQuestion, snippetsOf, usedTiles, type Content, type LiveContent, type LiveQuestion, type LiveTimer, type Question, type Round, type StartReason } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { publishMap, route } from '../../core/map'
-import { newsAt, PRIZE_INTRO_SECONDS, WINNER_SECONDS } from '../../core/music'
+import { NEWS_AT, PRIZE_INTRO_SECONDS, WINNER_SECONDS } from '../../core/music'
 import { travelMs } from '../../core/nextAction'
 import { atRest, restore, stepBefore } from '../../core/stepBack'
 import { scoresByTeam } from '../../core/scores'
@@ -11,7 +11,6 @@ import type { Team } from '../../core/types'
 import { isInterruption, isVar, type Verdict } from '../../core/varCheck'
 import { EXTRA_TIME_MS, POWERUP_KINDS, powerupsOf } from '../../core/wheel'
 import { usePrepared } from './prepared'
-import { scoreMutation } from './score'
 import { useStepHistory } from './stepHistory'
 import { adjustPowerup, bindPowerups, isTurning, openWheel } from './wheelActions'
 
@@ -58,7 +57,7 @@ export function showRoundIntro(round: Round, skipMs = 0) {
 }
 
 /** Springer rundens intro over og går direkte til breaking news. */
-export const showNews = (round: Round) => showRoundIntro(round, newsAt(introVideo(round) ?? undefined) * 1000)
+export const showNews = (round: Round) => showRoundIntro(round, NEWS_AT * 1000)
 
 /** Rundens skærm igen efter opgaven, så hosten kan forklare reglerne. Introen er for længst slut, så hverken jingle eller nyhed spiller. */
 export function showRules(round: Round) {
@@ -208,21 +207,6 @@ export function clearUsedTiles() {
   if (dirty.length) saveRounds(dirty.map((r) => ({ ...r, config: { ...r.config, used: [], turn: null } })))
 }
 
-/** Hvornår begyndte runden om bæltet? Springer hosten ind midt i den, begynder den nu. */
-function beltStart(round: Round): number {
-  const live = liveNow()
-  const from = live?.roundId !== round.id ? undefined : live.kind === 'round-intro' ? live.startedAt : live.kind === 'question' ? live.beltFrom : live.kind === 'break' ? live.after?.beltFrom : undefined
-  return from ?? Date.now()
-}
-
-/** Holdet har bæltet efter hovedkampen: det får det ekstra point, og bæltet fylder skærmen. */
-export function awardBelt(teamId: string) {
-  const live = liveNow()
-  if (live?.kind !== 'question') return
-  dispatch(scoreMutation(teamId, BELT_POINTS, BELT_REASON))
-  dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null, content: { ...live, beltWon: teamId } } })
-}
-
 export function showQuestion(round: Round, q: Question) {
   const qs = questionsOf(useContent.getState().content, round.id)
   const numbered = qs.filter((x) => !isTask(x)) // opgaver tæller ikke med som spørgsmål
@@ -237,7 +221,7 @@ export function showQuestion(round: Round, q: Question) {
     used,
     turn: opener,
     opener,
-    ...(hasBelt(round) && { beltFrom: beltStart(round), matchFrom: Date.now() }),
+    ...(hasMatches(round) && { matchFrom: Date.now() }),
   })
   dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null, defaultPoints: live.points, content: live } })
   if (!live.task) bindPowerups(q.id) // Double Up og Gratis gæt gemmes til et rigtigt spørgsmål
@@ -260,7 +244,7 @@ export function showBreak(round: Round, next: Question) {
     patch: {
       scene: 'content',
       resumeScene: null,
-      content: { kind: 'break', roundId: round.id, roundTitle: round.title, nextId: next.id, number: numbered.findIndex((x) => x.id === next.id) + 1, total: numbered.length, after: live?.kind === 'question' ? { ...live, mediaPlaying: false } : null, ...(hasBelt(round) && { belt: true as const }) },
+      content: { kind: 'break', roundId: round.id, roundTitle: round.title, nextId: next.id, number: numbered.findIndex((x) => x.id === next.id) + 1, total: numbered.length, after: live?.kind === 'question' ? { ...live, mediaPlaying: false } : null, ...(hasMatches(round) && { matches: true as const }) },
     },
   })
 }
@@ -324,7 +308,6 @@ function republish(next: { step?: number; answered?: boolean; mediaPlaying?: boo
     turn: live.turn,
     opener: live.opener,
     missed: live.missed,
-    beltFrom: live.beltFrom,
     matchFrom: live.matchFrom,
   })
   // I musikquizzen falder pointene, når der spilles mere af sangen.

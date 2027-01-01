@@ -70,12 +70,12 @@ export const bang = () => noise(500, 0.9, 0.35)
 
 // Lydene til svar og point er indspillet i introsangens toneart og tempo. De ligger i public/audio/fx/.
 
-export type Fx = 'ringklokke' | 'rigtigt' | 'forkert' | 'minus' | 'afsloer' | 'foering' | 'champagne-ryst' | 'champagne-pfft' | 'champagne-prop' | 'champagne-bang' | 'foto' | 'tremmer' | 'var-tjek' | 'var-medhold' | 'var-afvist' | VarVoice
+export type Fx = 'ringklokke' | 'ring-kamp' | 'ring-fald' | 'ring-slam' | 'rigtigt' | 'forkert' | 'minus' | 'afsloer' | 'foering' | 'champagne-ryst' | 'champagne-pfft' | 'champagne-prop' | 'champagne-bang' | 'foto' | 'tremmer' | 'var-tjek' | 'var-medhold' | 'var-afvist' | VarVoice
 /** Speakerens stemme til VAR-tjekket. Skærmen virker også uden. */
 export type VarVoice = 'var-tjek-stemme' | 'var-medhold-stemme' | 'var-afvist-stemme'
 /** Stemmefilerne, der ligger i public/audio/fx/. */
 const VAR_VOICES: VarVoice[] = ['var-tjek-stemme', 'var-medhold-stemme', 'var-afvist-stemme']
-const FX: Fx[] = ['ringklokke', 'rigtigt', 'forkert', 'minus', 'afsloer', 'foering', 'champagne-ryst', 'champagne-pfft', 'champagne-prop', 'champagne-bang', 'foto', 'tremmer', 'var-tjek', 'var-medhold', 'var-afvist', ...VAR_VOICES]
+const FX: Fx[] = ['ringklokke', 'ring-kamp', 'ring-fald', 'ring-slam', 'rigtigt', 'forkert', 'minus', 'afsloer', 'foering', 'champagne-ryst', 'champagne-pfft', 'champagne-prop', 'champagne-bang', 'foto', 'tremmer', 'var-tjek', 'var-medhold', 'var-afvist', ...VAR_VOICES]
 const buffers = new Map<Fx, AudioBuffer>()
 
 /** Hentes, når skærmen åbnes, så lydene er klar og virker, selv hvis nettet ryger. */

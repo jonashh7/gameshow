@@ -1,8 +1,8 @@
-import { BELT_POINTS, beltAwarded, beltHolder, cluePoints, hasBelt } from './belt'
+import { cluePoints, hasMatches, isWon, isWrestling } from './belt'
 import { boardQuestions, hasBreaks, introVideo, isReadAloud, isTask, nextTeam, revealSteps, snippetsOf, timerLeft, turnsPerTeam, usedTiles, type Content, type LiveContent, type LiveQuestion, type LiveTimer, type MapStop, type Question, type Round } from './content'
 import { CHAMPAGNE_SECONDS } from './champagne'
 import { route } from './map'
-import { INTRO_SECONDS, introSeconds, newsAt, PRIZE_INTRO_SECONDS, WHEEL_INTRO_SECONDS } from './music'
+import { INTRO_SECONDS, introSeconds, NEWS_AT, PRIZE_INTRO_SECONDS, WHEEL_INTRO_SECONDS } from './music'
 import type { LiveState, Snapshot, Team } from './types'
 import { nextSpinner, WHEEL_NAME } from './wheel'
 
@@ -28,8 +28,6 @@ export type NextRun =
   | { do: 'question' | 'break'; round: Round; question: Question }
   | { do: 'step'; step: number }
   | { do: 'wheel-team'; teamId: string }
-  /** Bæltets ekstra point til holdet, der har det efter hovedkampen. */
-  | { do: 'belt'; teamId: string }
   /** Opgave uden svar: næste hold er på. */
   | { do: 'task-team'; round: Round; teamId: string }
 
@@ -116,7 +114,7 @@ function afterRound(input: NextInput, roundId: string): NextAction {
 /** Pointtavlen vises tit mellem to spørgsmål. Er der noget i gang, skal det først frem igen. */
 function onScoreboard(input: NextInput): NextAction {
   const { scene, corksAt } = input.snapshot.live
-  if (scene === 'scoreboard' && corksAt !== null && input.now < corksAt + CHAMPAGNE_SECONDS * 1000) return { label: 'Spring champagnen over', hint: 'Stillingen kommer af sig selv', color: 'slate', run: { do: 'scoreboard' } }
+  if (scene === 'scoreboard' && corksAt !== null && input.now < corksAt + CHAMPAGNE_SECONDS * 1000) return { label: isWrestling(input.snapshot.showId) ? 'Spring slåskampen over' : 'Spring champagnen over', hint: 'Stillingen kommer af sig selv', color: 'slate', run: { do: 'scoreboard' } }
   const c = input.snapshot.live.content
   const busy = c?.kind === 'board' || c?.kind === 'timer' || c?.kind === 'guess' || (c?.kind === 'question' && c.answer === null)
   if (!busy) return onContent(input)
@@ -148,7 +146,7 @@ function onContent(input: NextInput): NextAction {
       const played = input.now - (c.startedAt ?? 0)
       const playing = !!c.video && played < introSeconds(c) * 1000
       const start = startRound(input, round)
-      if (c.news && played < newsAt(c.video) * 1000) return { label: 'Spring til breaking news', hint: 'Kommer af sig selv om lidt', color: 'slate', run: { do: 'news', round } }
+      if (c.news && played < NEWS_AT * 1000) return { label: 'Spring til breaking news', hint: 'Kommer af sig selv om lidt', color: 'slate', run: { do: 'news', round } }
       if (playing) return { ...start, label: c.news ? 'Spring nyheden over' : 'Spring introen over', hint: start.label, color: 'slate' }
       return introVideo(round) === 'finale' ? { ...start, hint: 'Giv først point for rigtige gæt' } : start
     }
@@ -199,11 +197,11 @@ function startRound(input: NextInput, round: Round): NextAction {
   if (round.kind === 'timer') return { label: 'Vis uret', color: 'cyan', run: { do: 'timer-ready', round, turn: 1 } }
   const first = questionsIn(input, round)[0]
   if (first && isTask(first)) return { label: 'Vis opgaven', hint: first.prompt, color: 'pink', run: { do: 'question', round, question: first } }
-  return first ? { label: hasBelt(round) ? 'Første kamp' : 'Første spørgsmål', color: 'pink', run: { do: 'question', round, question: first } } : afterRound(input, round.id)
+  return first ? { label: hasMatches(round) ? 'Første kamp' : 'Første spørgsmål', color: 'pink', run: { do: 'question', round, question: first } } : afterRound(input, round.id)
 }
 
-/** I runden om mesterbæltet hedder spørgsmålene kampe. */
-const namesOf = (r: Round) => (hasBelt(r) ? ['Hovedkampen', 'Næste kamp', 'Kamp'] : ['Sidste spørgsmål', 'Næste spørgsmål', 'Spørgsmål'])
+/** I Body Slam-udgavens runde hedder spørgsmålene kampe. */
+const namesOf = (r: Round) => (hasMatches(r) ? ['Hovedkampen', 'Næste kamp', 'Kamp'] : ['Sidste spørgsmål', 'Næste spørgsmål', 'Spørgsmål'])
 
 function onQuestion(input: NextInput, lq: LiveQuestion): NextAction {
   const round = roundOf(input, lq)
@@ -234,11 +232,6 @@ function onQuestion(input: NextInput, lq: LiveQuestion): NextAction {
     const next = qs[i + 1]
     if (next && hasBreaks(round)) return { label: 'Rolig pause', ...done, color: 'purple', run: { do: 'break', round, question: next } }
     const last = isReadAloud(round) && i + 2 === qs.length
-    if (!next && hasBelt(round)) {
-      const { events, teams } = input.snapshot
-      const holder = teams.find((t) => t.id === beltHolder(events, lq.beltFrom ?? 0))
-      if (holder && !beltAwarded(events, lq.beltFrom ?? 0)) return { label: `Giv bæltet: +${BELT_POINTS} til ${holder.name}`, hint: scored(input, lq) ? undefined : 'Giv først point for hovedkampen', color: 'yellow', run: { do: 'belt', teamId: holder.id } }
-    }
     const names = namesOf(round)
     return next ? { label: last ? names[0] : names[1], ...done, color: 'pink', run: { do: 'question', round, question: next } } : { ...afterRound(input, round.id), ...done }
   }
@@ -253,14 +246,14 @@ function onQuestion(input: NextInput, lq: LiveQuestion): NextAction {
   if (lq.step < revealSteps(q) && !scored(input, lq)) {
     const step = lq.step + 1
     const run: NextRun = { do: 'step', step }
-    if (q.clues.length > 0) return { label: `${hasBelt(round) ? 'Læs' : 'Vis'} ledetråd ${step}`, hint: `${step} af ${q.clues.length}${hasBelt(round) ? `, til ${cluePoints(q, round, step)} point` : ''}`, color: 'yellow', run }
+    if (q.clues.length > 0) return { label: `${hasMatches(round) ? 'Læs' : 'Vis'} ledetråd ${step}`, hint: `${step} af ${q.clues.length}${hasMatches(round) ? `, til ${cluePoints(q, round, step)} point` : ''}`, color: 'yellow', run }
     return { label: 'Zoom ud', hint: `Trin ${step} af ${revealSteps(q)}`, color: 'yellow', run }
   }
   return showAnswer(q)
 }
 
-/** Er kampen om bæltet vundet? I andre runder ved vi det ikke. */
-const scored = ({ snapshot }: NextInput, lq: LiveQuestion) => lq.matchFrom !== undefined && beltHolder(snapshot.events, lq.matchFrom) !== null
+/** Er kampen vundet? I andre runder ved vi det ikke. */
+const scored = ({ snapshot }: NextInput, lq: LiveQuestion) => lq.matchFrom !== undefined && isWon(snapshot.events, lq.matchFrom)
 
 const showAnswer = (q: Question): NextAction => ({ label: 'Vis svar', hint: q.answer ? `Svar: ${q.answer}` : undefined, color: 'green', run: { do: 'answer' } })
 
@@ -293,7 +286,7 @@ function onTimer(input: NextInput, t: LiveTimer): NextAction {
   }
   const after = { ...afterRound(input, t.roundId), hint: 'Husk at give point' }
   // Midtvejs i showet: efter uret vises stillingen én gang, før næste runde.
-  if (input.snapshot.live.scene !== 'scoreboard' && after.run?.do === 'goto') return { ...after, label: 'Vis stillingen', hint: 'Giv point først, så rystes flaskerne', color: 'yellow', run: { do: 'corks' } }
+  if (input.snapshot.live.scene !== 'scoreboard' && after.run?.do === 'goto') return { ...after, label: 'Vis stillingen', hint: isWrestling(input.snapshot.showId) ? 'Giv point først, så ryger holdene i ringen' : 'Giv point først, så rystes flaskerne', color: 'yellow', run: { do: 'corks' } }
   return after
 }
 

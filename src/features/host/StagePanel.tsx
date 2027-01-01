@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import {
   BOARD_SIZE, boardCols, isAnswerImage, isSoundOnly, boardQuestions, boardTurn, passOn, configUsed, guessHint, hasNews, hasPhoneAnswer, isClosest, isReadAloud, isTiebreak, nextTeam, introPenalty, qrOn, needsBoth, snippetLabel, snippetsOf, snippetWorth, turnsPerTeam, usedTiles, type LiveQuestion as LiveQ, type LiveTimer, type Question, type Round, type StartReason,
 } from '../../core/content'
-import { beltHolder } from '../../core/belt'
+import { isWrestling } from '../../core/belt'
 import { NEWS } from '../../core/music'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { standings } from '../../core/scores'
@@ -67,9 +67,10 @@ const Text = ({ children }: { children: ReactNode }) => <p className="text-sm te
 
 function CorksButton() {
   const enough = useShow((s) => s.snapshot.teams.length > 1)
+  const ring = useShow((s) => isWrestling(s.snapshot.showId))
   return enough ? (
     <button className="btn tone c-pink" onClick={popCorks}>
-      <Wine size={18} className="shrink-0" /> Ryst flaskerne igen
+      {ring ? <Swords size={18} className="shrink-0" /> : <Wine size={18} className="shrink-0" />} {ring ? 'I ringen igen' : 'Ryst flaskerne igen'}
     </button>
   ) : null
 }
@@ -193,7 +194,7 @@ function LiveQuestion({ title }: { title: string }) {
   const answered = lq.answer !== null
   const playable = q.media !== null && q.media.kind !== 'image'
   return (
-    <Stage title={title} note={isBoard ? lq.category || 'Felt' : lq.task ? 'Opgave' : lq.tiebreak ? 'Ekstra spørgsmål ved uafgjort' : lq.beltFrom !== undefined ? `Kamp ${lq.number} af ${lq.total}` : `Spørgsmål ${lq.number} af ${lq.total}`}>
+    <Stage title={title} note={isBoard ? lq.category || 'Felt' : lq.task ? 'Opgave' : lq.tiebreak ? 'Ekstra spørgsmål ved uafgjort' : lq.match ? `Kamp ${lq.number} af ${lq.total}` : `Spørgsmål ${lq.number} af ${lq.total}`}>
       {isReadAloud(r) && !answered && <p className="-mb-1 text-sm font-bold text-cyan-200">📣 Læs op. Teksten står ikke på skærmen{isAnswerImage(q, r) && ', og billedet kommer med svaret'}.</p>}
       <QuestionDetails round={r} q={q} step={lq.step} points={lq.points} note={false} />
       {playable && <MediaButtons q={q} playing={lq.mediaPlaying} played={lq.mediaPlaying || lq.mediaNonce > 0} snippet={lq.snippet} answered={answered} noWrong={!!lq.penalty || isClosest(q)} />}
@@ -202,7 +203,6 @@ function LiveQuestion({ title }: { title: string }) {
           ✍️ Begge hold skriver et bud. Det nærmeste får {lq.points} point, og er de lige tæt på, får begge. Ingen får minus.
         </p>
       )}
-      {lq.beltFrom !== undefined && <BeltNote lq={lq} />}
       {lq.penalty && !answered && <Penalty cost={`${lq.penalty}`} tap />}
       {lq.task && <TurnPicker label="Hvem er på?" active={lq.turn ?? null} onPick={(id) => setTurn(r, id)} />}
       {isBoard && <Chance r={r} lq={lq} />}
@@ -217,13 +217,6 @@ function LiveQuestion({ title }: { title: string }) {
       <TiebreakButton />
     </Stage>
   )
-}
-
-/** Hvem har bæltet, og hvad er næste ledetråd? */
-function BeltNote({ lq }: { lq: LiveQ }) {
-  const { teams, events } = useShow((s) => s.snapshot)
-  const holder = teams.find((t) => t.id === beltHolder(events, lq.beltFrom ?? 0))?.name
-  return <Text>{lq.beltWon ? 'Bæltet er vundet. Det ekstra point er givet.' : holder ? <>Bæltet: <b className="text-white">{holder}</b></> : 'Ingen har bæltet endnu. Den første, der får point, tager det.'}</Text>
 }
 
 /** Lige før kåringen kan hosten selv trykke omkampen frem. Står holdene lige, lyser knappen op. */

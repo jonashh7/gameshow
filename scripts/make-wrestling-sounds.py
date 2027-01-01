@@ -1,6 +1,6 @@
-"""Body Slam-udgavens lyde: ringklokken og musikken til "Kampen om bæltet".
+"""Body Slam-udgavens lyde: ringklokken og stillingen i ringen.
 Kør: python3 scripts/make-wrestling-sounds.py. Kræver numpy og ffmpeg.
-Tiderne er de samme som i src/features/screen/roundIntros/baelte.ts."""
+Tiderne er de samme som i src/core/champagne.ts og src/features/screen/ringArt.ts."""
 import re
 import subprocess
 
@@ -90,31 +90,47 @@ for i in range(3):
     put(bell, ding(), 0.02 + i * 0.24, 0.4)
 save(bell, 'public/audio/fx/ringklokke.mp3')
 
-# Musikken: klokke, riff, trommer der bygger op, stilhed, body slam og navnet
 BEAT = 60 / 142
-START, SLAM, NAME, BELT, END = 1.3, 5.1, 5.95, 6.79, 8.0
-song = np.zeros((2, int(9.9 * SR)))
-t = tt(9.9)
-roar = np.interp(t, [0, 0.5, 1.3, 4.2, 4.7, 5.0, 5.1, 5.4, 7.5, 9.9], [0, 0.5, 0.3, 0.45, 0.9, 0.5, 0.5, 1.3, 1, 0.5])
-put(song, crowd(9.9) * roar, 0, 0.3)
+
+# Stillingen i ringen (ringArt.ts): klokken, slåskampen i støvskyen, fald og det store slam
+CLASH, OUT = 1.25, 4.9
+
+
+def smack(s=0.35):
+    t = tt(s)
+    return noise(s, 400, 9000) * np.exp(-t / 0.035) + 0.8 * np.sin(2 * np.pi * np.cumsum(70 + 160 * np.exp(-t / 0.02)) / SR) * np.exp(-t / 0.09)
+
+
+brawl = np.zeros((2, int(6.2 * SR)))
+t = tt(6.2)
+put(brawl, crowd(6.2) * np.interp(t, [0, 1, 1.3, 4.9, 6.2], [0.1, 0.4, 0.7, 1.3, 0.3]), 0, 0.35)
 for i in range(3):
-    put(song, ding(), 0.1 + i * 0.24, 0.22)
-RIFF = [38, 38, 41, 38, 43, 41, 38, 36]
-for i in range(8):
-    at = START + i * BEAT
-    put(song, guitar(RIFF[i], BEAT * 0.9), at, 0.1)
-    put(song, kick(), at, 0.5)
-    if i % 2:
-        put(song, snare(), at, 0.3)
-    put(song, kick(), at + BEAT / 2, 0.3)
-for k in range(8):  # hvirvlen, mens den ene bliver løftet
-    put(song, snare(), START + 7 * BEAT + k * BEAT / 8 + 0.1, 0.1 + 0.03 * k)
-put(song, boom(), SLAM, 0.95)
-for at, note in ((NAME, 38), (BELT, 41), (BELT + BEAT, 43), (END, 38)):
-    last = at == END
-    put(song, guitar(note, 1.8 if last else BEAT * 1.6, 0.9 if last else 0.5), at, 0.13)
-    put(song, kick(), at, 0.6)
-    put(song, snare(), at, 0.3)
+    put(brawl, ding(), 0.1 + i * 0.24, 0.3)
+put(brawl, boom(0.8), CLASH, 0.5)
+at = CLASH + 0.2
+while at < OUT - 0.1:  # slagene falder tættere og tættere
+    pan = rng.uniform(0.35, 1, 2)[:, None]
+    put(brawl, smack() * pan, at, rng.uniform(0.4, 0.8))
+    at += np.interp(at, [CLASH, OUT], [0.24, 0.09]) * rng.uniform(0.8, 1.25)
+for i in range(int((OUT - CLASH) / BEAT)):
+    put(brawl, kick(), CLASH + i * BEAT, 0.5)
+    put(brawl, guitar(38 if i % 4 < 3 else 41, BEAT * 0.5, 0.2), CLASH + i * BEAT, 0.08)
+save(brawl, 'public/audio/fx/ring-kamp.mp3', fade=1.2)
+
+fall = np.zeros((2, int(1.5 * SR)))
+t = tt(0.48)
+put(fall, 0.25 * np.sin(2 * np.pi * np.cumsum(np.linspace(1100, 260, len(t))) / SR) * np.minimum(1, t / 0.03), 0, 0.8)  # fløjtet på vej ned
+put(fall, boom(0.9), 0.48, 0.8)
+save(fall, 'public/audio/fx/ring-fald.mp3', fade=0.3)
+
+win = np.zeros((2, int(4.6 * SR)))
+t = tt(4.6)
+put(win, boom(), 0, 1)
+put(win, crowd(4.6) * np.interp(t, [0, 0.2, 2, 4.6], [0.4, 1.4, 1, 0.1]), 0, 0.35)
+for at, note in ((0.5, 38), (0.5 + BEAT, 43), (1.15, 50)):  # den sidste, når bæltet gribes
+    put(win, guitar(note, 2.4 if at == 1.15 else BEAT, 1.1), at, 0.13)
+    put(win, kick(), at, 0.5)
+    put(win, snare(), at, 0.3)
 for i in range(3):
-    put(song, ding(), END + i * 0.24, 0.16)
-save(song, 'public/audio/runder/baelte.mp3', fade=1.0)
+    put(win, ding(), 1.15 + i * 0.24, 0.2)
+save(win, 'public/audio/fx/ring-slam.mp3', fade=1.5)

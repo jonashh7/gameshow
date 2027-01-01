@@ -3,7 +3,7 @@ import { HORIZON, paintSky, paintSun, palm } from './miami'
 import { paintPosters, type Poster } from './posters'
 import { ring, sign, sparks, widthOf } from './stage'
 import { INK, limb, shape, star } from './toon'
-import { paintMask } from './wrestling'
+import { arena, fighter, type Fighter } from './wrestling'
 
 /** Tiderne i Jonas' sang (sekunder), målt i lydfilen. Skiftes sangen ud, skal de måles igen. */
 const BEAT = 0.4265
@@ -42,8 +42,13 @@ interface Look {
 const LEFT: Look = { jacket: '#ff6ec7', shade: '#c93a9a', shirt: '#3de8e0', trousers: '#f6eaff', hat: '#fff4fb', band: CYAN, skin: '#f2a679', hair: '#6b2b14' }
 const RIGHT: Look = { jacket: '#22c9d6', shade: '#12869f', shirt: '#ff4fa3', trousers: '#4b2a86', hat: '#4a1c78', band: PINK, skin: '#c97f55', hair: '#1f0d2b' }
 
+const WRESTLERS: Record<'left' | 'right', Fighter> = {
+  left: { id: 'duel1', mask: CYAN, trim: '#ffffff', skin: LEFT.skin, trunks: '#ff3fa8' },
+  right: { id: 'duel2', mask: PINK, trim: YELLOW, skin: RIGHT.skin, trunks: '#4b2a86' },
+}
+
 let masked = false
-/** I Body Slam-udgaven har cowboyerne wrestlingmasker på under hattene. */
+/** I Body Slam-udgaven foregår duellen i ringen med to maskerede wrestlere. Sang, klip og knap er de samme. */
 export const setMasks = (on: boolean) => void (masked = on)
 export const maskKey = () => (masked ? 'maske' : '')
 
@@ -51,7 +56,7 @@ export const maskKey = () => (masked ? 'maske' : '')
 export function drawAftraekker(g: G, t: number, title: string, posters: Poster[] = []) {
   const beat = pulse(t - (FIRST % BEAT), BEAT)
   const shot = hit(t, SHOT, 0.45)
-  const slam = hit(t, SLAM, 0.45)
+  const slam = Math.max(hit(t, SLAM, 0.45), masked ? 0.8 * hit(t, WORDS[0], 0.45) : 0)
   const kick = Math.max(...KICKS.map((at) => hit(t, at, 0.25)))
   g.save()
   const quake = Math.max(shot, slam, 0.15 * kick)
@@ -63,6 +68,7 @@ export function drawAftraekker(g: G, t: number, title: string, posters: Poster[]
   // Klip som på film: et kort lysglimt mellem billederne
   const cut = Math.max(...[EYES[0], HANDS, ANSWER].map((at) => hit(t, at, 0.15)))
   words(g, t, title, beat, shot)
+  if (masked) edition(g, t, beat)
   sparks(g, t - SHOT)
   const light = Math.max(0.75 * shot, 0.85 * slam, 0.35 * cut)
   if (light > 0.01) {
@@ -93,6 +99,11 @@ function duel(g: G, t: number, beat: number, shot: number, posters: Poster[]) {
   g.translate(W / 2, mix(640, H / 2, near))
   g.scale(scale, scale)
   g.translate(-mix(W / 2, mix(505, W - 505, pan), near), -mix(640, 590, near))
+  if (masked) {
+    ringDuel(g, t, beat, after, posters)
+    g.restore()
+    return
+  }
   at(g, W / 2, H / 2, 1, 0, () => sprite(g, 'duelhimmel', [W + 80, H + 80], 1, paintSky))
   at(g, W / 2, 610, 1 + 0.015 * beat, 0, () => sprite(g, 'sol', 940, 1, paintSun))
   at(g, W / 2, H / 2, 1, 0, () => sprite(g, 'ørken', [W + 80, H + 80], 1, paintDesert))
@@ -119,6 +130,69 @@ function duel(g: G, t: number, beat: number, shot: number, posters: Poster[]) {
   g.restore()
 }
 
+/** Body Slam-udgaven af totalbilledet. Efter braget fra knappen løfter den ene den anden og smækker ham i måtten på "hvad". */
+function ringDuel(g: G, t: number, beat: number, after: boolean, posters: Poster[]) {
+  arena(g)
+  spots(g, t, 0.16 + 0.12 * beat)
+  const gust = 0.12 * hit(t, WHISTLE, 1.6) + 0.4 * hit(t, ANSWER, 1.4) + 0.3 * hit(t, WORDS[0], 1.2)
+  paintPosters(g, t, posters, gust, easeOut(ramp(t, ANSWER, 0.5)))
+  ring(g, t - WORDS[0], YELLOW)
+  at(g, W / 2, GROUND - 20, 1, 0, () => stand(g, after ? 0.5 * hit(t, SHOT, 0.5) : 0, 0.55 + 0.45 * beat))
+  if (!after) {
+    wrestler(g, 318, 1, t)
+    wrestler(g, W - 318, -1, t + 1.3)
+    return
+  }
+  const slam = WORDS[0]
+  const up = back(ramp(t, ANSWER, 0.35))
+  const down = easeIn(ramp(t, slam - 0.16, 0.16))
+  const landed = t >= slam
+  const bounce = 60 * Math.abs(Math.sin(Math.PI * ramp(t, slam, 0.4))) * (1 - ramp(t, slam, 0.4))
+  const tremble = landed ? 0 : 5 * Math.sin(t * 46)
+  const jump = 40 * Math.sin(Math.PI * ramp(t, SHOT, 0.4)) + (landed ? 14 * beat : 0)
+  const victim = () => {
+    at(g, mix(270, 1000, down), mix(GROUND - 690, GROUND - 60 - bounce, down) + tremble, 1, mix(0.9, Math.PI / 2, up), () => fighter(g, WRESTLERS.right, 'stiv'))
+    if (landed)
+      for (let i = 0; i < 5; i++) {
+        const k = t * 3 + (i / 5) * TAU
+        star(g, 1530 + Math.cos(k) * 120, GROUND - 190 + Math.sin(k) * 34, 34, i % 2 ? YELLOW : '#ffffff')
+      }
+  }
+  // Mens han bliver holdt oppe, er hænderne foran ham. Bagefter ligger han forrest på måtten.
+  if (!landed) victim()
+  at(g, 560 - 190 * easeOut(ramp(t, slam, 0.3)), GROUND - jump + tremble * 0.5, 1, 0, () => fighter(g, WRESTLERS.left, landed ? 'jubel' : 'loeft'))
+  if (landed) victim()
+}
+
+const wrestler = (g: G, x: number, side: 1 | -1, t: number) =>
+  at(g, x, GROUND, [side, 1 + 0.008 * Math.sin(t * 2.6)], 0, () => {
+    g.fillStyle = '#1a063055'
+    g.beginPath()
+    g.ellipse(0, 6, 180, 20, 0, 0, TAU)
+    g.fill()
+    fighter(g, side > 0 ? WRESTLERS.left : WRESTLERS.right, 'klar')
+  })
+
+/** Lyskeglerne over ringen. */
+function spots(g: G, t: number, strength: number) {
+  for (const [i, color] of [PINK, YELLOW, CYAN].entries()) {
+    g.globalAlpha = strength
+    at(g, [360, W / 2, W - 360][i], -40, 1, 0.07 * Math.sin(t * 1.2 + i * 2), () => sprite(g, `duellys${color}`, [800, 2200], 0.3, (own) => {
+      const k = own.createLinearGradient(0, 0, 0, 1060)
+      k.addColorStop(0, color)
+      k.addColorStop(1, `${color}00`)
+      own.fillStyle = k
+      own.beginPath()
+      own.moveTo(-30, 0)
+      own.lineTo(30, 0)
+      own.lineTo(320, 1080)
+      own.lineTo(-320, 1080)
+      own.fill()
+    }))
+  }
+  g.globalAlpha = 1
+}
+
 /**
  * Pausen mellem to spørgsmål: de samme to cowboys venter i skumringen med en tænkeboble hver, og knappen gløder.
  * Over den står en lille knap for hvert spørgsmål. Alt tunge er tegnet på forhånd, så billedet er let at vise.
@@ -126,16 +200,23 @@ function duel(g: G, t: number, beat: number, shot: number, posters: Poster[]) {
 export function drawPause(g: G, t: number, posters: Poster[], done: number, total: number) {
   g.save()
   g.translate(0, -48) // støvlerne skal stå fri af pointbjælken
-  at(g, W / 2, H / 2, 1, 0, () => sprite(g, 'duelhimmel', [W + 80, H + 80], 1, paintSky))
-  at(g, W / 2, 640, 1, 0, () => sprite(g, 'sol', 940, 1, paintSun))
-  at(g, W / 2, H / 2, 1, 0, () => sprite(g, 'ørken', [W + 80, H + 80], 1, paintDesert))
-  g.fillStyle = '#12032f80'
-  g.fillRect(0, 0, W, H + 60)
-  const sway = Math.sin(t * 0.8) * 0.01
-  at(g, 20, H + 10, 1.12, 0.02 + sway, () => palm(g))
-  at(g, W - 30, H + 10, [-1.08, 1.08], -0.02 - sway, () => palm(g))
+  if (masked) {
+    arena(g)
+    g.fillStyle = '#12032f66'
+    g.fillRect(0, 0, W, H + 60)
+    spots(g, t * 0.5, 0.16)
+  } else {
+    at(g, W / 2, H / 2, 1, 0, () => sprite(g, 'duelhimmel', [W + 80, H + 80], 1, paintSky))
+    at(g, W / 2, 640, 1, 0, () => sprite(g, 'sol', 940, 1, paintSun))
+    at(g, W / 2, H / 2, 1, 0, () => sprite(g, 'ørken', [W + 80, H + 80], 1, paintDesert))
+    g.fillStyle = '#12032f80'
+    g.fillRect(0, 0, W, H + 60)
+    const sway = Math.sin(t * 0.8) * 0.01
+    at(g, 20, H + 10, 1.12, 0.02 + sway, () => palm(g))
+    at(g, W - 30, H + 10, [-1.08, 1.08], -0.02 - sway, () => palm(g))
+  }
   paintPosters(g, t * 0.6, posters, 0, 1)
-  tumbleweed(g, t % 24, 7, 7)
+  if (!masked) tumbleweed(g, t % 24, 7, 7)
   // Studielys fra oven på knappen
   at(g, W / 2, 640, 1, 0, () => sprite(g, 'pauselys', [760, 760], 0.5, (own) => {
     const beam = own.createLinearGradient(0, -380, 0, 330)
@@ -150,8 +231,13 @@ export function drawPause(g: G, t: number, posters: Poster[], done: number, tota
     own.fill()
   }))
   at(g, W / 2, GROUND, 1, 0, () => stand(g, 0, 0.6 + 0.25 * Math.sin(t * 1.6)))
-  cowboy(g, 318, 1, LEFT, t * 0.7 + 60, 0, 0, 0, 0)
-  cowboy(g, W - 318, -1, RIGHT, t * 0.7 + 61.3, 0, 0, 0, 0)
+  if (masked) {
+    wrestler(g, 318, 1, t * 0.7)
+    wrestler(g, W - 318, -1, t * 0.7 + 1.3)
+  } else {
+    cowboy(g, 318, 1, LEFT, t * 0.7 + 60, 0, 0, 0, 0)
+    cowboy(g, W - 318, -1, RIGHT, t * 0.7 + 61.3, 0, 0, 0, 0)
+  }
   bubble(g, 468, 284 + 7 * Math.sin(t * 1.1), 1)
   bubble(g, W - 468, 284 + 7 * Math.sin(t * 1.1 + 2), -1)
   g.restore()
@@ -209,10 +295,10 @@ function cowboy(g: G, x: number, side: 1 | -1, look: Look, t: number, up: number
     g.beginPath()
     g.ellipse(0, 6, 190, 20, 0, 0, TAU)
     g.fill()
-    sprite(g, `cowboy${maskKey()}${look.jacket}`, [560, 1240], 1.5, (own) => paintCowboy(own, look))
+    sprite(g, `cowboy${look.jacket}`, [560, 1240], 1.5, (own) => paintCowboy(own, look))
     at(g, 10 - 30 * up, -580 - 300 * up - jump, 1, 0.5 * up, () => sprite(g, `hat${look.hat}`, [330, 260], 1.5, (own) => paintHat(own, look)))
     // Et glimt i solbrillerne under fløjtet
-    const glint = masked ? 0 : hit(t, side > 0 ? CLOSE[0] + 0.16 : CLOSE[1] + 0.16 + 1.3, 0.45)
+    const glint = hit(t, side > 0 ? CLOSE[0] + 0.16 : CLOSE[1] + 0.16 + 1.3, 0.45)
     if (glint > 0.03) star(g, 58, -484, 80 * glint, '#ffffff')
   })
 }
@@ -269,7 +355,7 @@ function paintCowboy(g: G, l: Look) {
     g.lineTo(-30, -376)
   }, 7)
   // Halstørklæde, nakkehår og hoved
-  if (!masked) shape(g, l.hair, () => {
+  shape(g, l.hair, () => {
     g.moveTo(-6, -540)
     g.quadraticCurveTo(-72, -520, -62, -450)
     g.quadraticCurveTo(-80, -420, -96, -414)
@@ -288,10 +374,6 @@ function paintCowboy(g: G, l: Look) {
     g.quadraticCurveTo(16, -396, 68, -424)
     g.lineTo(46, -358)
   })
-  if (masked) {
-    at(g, 16, -474, 0.8, 0, () => paintMask(g, { mask: l.band, trim: l === LEFT ? '#ffffff' : YELLOW, skin: l.skin }))
-    return nearArm(g, l)
-  }
   // Solbriller, skægstubbe og en sur mund
   shape(g, '#0c0218', () => {
     g.moveTo(2, -498)
@@ -321,11 +403,7 @@ function paintCowboy(g: G, l: Look) {
     g.stroke()
     limb(g, '#ffe9a8', 7, [64, -438, 104, -430], 4) // tandstik
   }
-  nearArm(g, l)
-}
-
-/** Den nærmeste arm hænger foran blazeren, og hånden er klar ved hoften. */
-function nearArm(g: G, l: Look) {
+  // Den nærmeste arm hænger foran blazeren, og hånden er klar ved hoften
   at(g, -120, -186, 1, 0.06, () => openHand(g, l.skin))
   limb(g, l.jacket, 58, [-86, -386, -164, -306, -122, -222])
 }
@@ -386,9 +464,21 @@ function paintHat(g: G, l: Look) {
   })
 }
 
+/** Polstret hjørnestolpe fra ringen. */
+function paintPost(g: G) {
+  g.fillStyle = '#1a063066'
+  g.beginPath()
+  g.ellipse(0, 4, 160, 20, 0, 0, TAU)
+  g.fill()
+  shape(g, '#3a1a66', () => g.rect(-34, -200, 68, 200))
+  for (const [i, color] of [PINK, '#ffffff', CYAN].entries()) shape(g, color, () => g.roundRect(-112, -194 + i * 64, 224, 54, 20))
+  at(g, 0, -103, 1, 0, () => star(g, 0, 0, 34, PINK))
+}
+
 /** Knappen på en gammel tønde. */
 function stand(g: G, press: number, light: number) {
-  sprite(g, 'tønde', [420, 560], 1.1, (own) => {
+  if (masked) sprite(g, 'hjørnestolpe', [420, 560], 1.1, paintPost)
+  else sprite(g, 'tønde', [420, 560], 1.1, (own) => {
     own.fillStyle = '#1a063066'
     own.beginPath()
     own.ellipse(0, 4, 170, 20, 0, 0, TAU)
@@ -675,6 +765,7 @@ function gaze(g: G, l: Look, squint: number, beat: number, t: number) {
   g.quadraticCurveTo(-778, y + 6, -745, y - 44)
   g.fill()
   g.stroke()
+  if (masked) return
   // Hatteskyggen
   g.fillStyle = l.hat
   g.strokeStyle = INK
@@ -693,7 +784,8 @@ function gaze(g: G, l: Look, squint: number, beat: number, t: number) {
 function hands(g: G, t: number, beat: number, kick: number) {
   const hot = ramp(t, HANDS, SLAM - HANDS)
   const pressed = t >= SLAM
-  at(g, W / 2, H / 2, 1, 0, () => sprite(g, 'duelhimmel', [W + 80, H + 80], 1, paintSky))
+  if (masked) arena(g)
+  else at(g, W / 2, H / 2, 1, 0, () => sprite(g, 'duelhimmel', [W + 80, H + 80], 1, paintSky))
   // Fartstriber ind mod knappen
   g.fillStyle = pressed ? '#fff3b0' : '#ffffff'
   g.globalAlpha = pressed ? 0.55 : 0.08 + 0.16 * hot + 0.08 * beat
@@ -727,8 +819,9 @@ function hands(g: G, t: number, beat: number, kick: number) {
 
 /** Hånd fra siden med håndryggen opad. Fingrene peger mod højre og krummer nedad. */
 function hand(g: G, l: Look, t: number, nerves: number) {
-  limb(g, l.jacket, 190, [-1100, -230, -330, -62], 12)
-  limb(g, l.shirt, 168, [-262, -48, -238, -42], 12)
+  // Bar overarm med håndledsbånd i maskens farve, ellers blazer og manchet
+  limb(g, masked ? l.skin : l.jacket, 190, [-1100, -230, -330, -62], 12)
+  limb(g, masked ? l.band : l.shirt, 168, [-262, -48, -238, -42], 12)
   const finger = (x: number, y: number, len: number, i: number) => {
     const twitch = nerves * 16 * Math.sin(t * (17 + i * 5) + i * 2)
     limb(g, l.skin, 46, [x, y, x + len, y - 22 + twitch * 0.4, x + len * 1.12, y + 92 + twitch], 10)
@@ -793,4 +886,12 @@ function words(g: G, t: number, title: string, beat: number, shot: number) {
       at(g, W / 2 + x * (1 + bounce), row ? 372 : 156, mix(2.3, 1, easeOut(k)) + bounce, 0.05 * Math.sin((t - from) * 22) * hit(t, from, 0.6), () => g.drawImage(image, -W / 2, -size))
     }
   })
+}
+
+/** Det sidste skud: BODY SLAM EDITION under navnet. */
+function edition(g: G, t: number, beat: number) {
+  if (!document.fonts.check(RETRO(100))) return
+  const image = sign('BODY SLAM EDITION', 96, YELLOW)
+  if (t < SHOT) return
+  at(g, W / 2, 540, mix(2.4, 1, easeOut(ramp(t, SHOT, 0.16))) + 0.012 * beat, 0, () => g.drawImage(image, -W / 2, -96))
 }

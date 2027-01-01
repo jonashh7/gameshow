@@ -1,8 +1,10 @@
 import { AnimatePresence, motion } from 'motion/react'
 import type { ReactNode } from 'react'
+import { champion } from '../../core/lead'
 import { standings } from '../../core/scores'
 import type { ScoreEvent, Team } from '../../core/types'
 import { POWERUP_KINDS, powerupsOf, WHEEL_FIELDS } from '../../core/wheel'
+import { Belt } from './Belt'
 import { TeamBadge } from './Scenes'
 import { STAGE_H } from './Stage'
 
@@ -46,10 +48,11 @@ function Perks({ team, labels, tight }: { team: Team; labels: boolean; tight: bo
 }
 
 /** Med `secret` står der et spørgsmålstegn ved alle hold, og intet andet på bjælken afslører, hvem der fører. */
-export function ScoreBar({ teams, events, secret = false }: { teams: Team[]; events: ScoreEvent[]; secret?: boolean }) {
+export function ScoreBar({ teams, events, secret = false, belt = false }: { teams: Team[]; events: ScoreEvent[]; secret?: boolean; /** Body Slam-udgaven: mesteren har bæltet på. */ belt?: boolean }) {
   const rows = standings(teams, events)
   const leaders = rows.filter((r) => r.rank === 1)
   const leaderId = !secret && leaders.length === 1 && rows.length > 1 ? leaders[0].team.id : null
+  const holder = belt && !secret ? champion(teams, events)?.id : undefined
   const many = teams.length > 4
   return (
     <motion.div
@@ -82,6 +85,11 @@ export function ScoreBar({ teams, events, secret = false }: { teams: Team[]; eve
                 <span className={`truncate font-retro leading-tight font-bold text-white ${many ? 'text-[24px]' : 'text-[36px]'}`}>{team.name}</span>
                 <Perks team={team} labels={teams.length <= 2} tight={many} />
               </div>
+              {team.id === holder && (
+                <motion.div className="shrink-0" initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 15 }} data-holder>
+                  <Belt width={many ? 84 : teams.length > 2 ? 130 : 190} />
+                </motion.div>
+              )}
               <motion.span
                 key={score}
                 className={`shrink-0 font-sans leading-none font-black tabular-nums ${many ? 'text-[60px]' : 'text-[88px]'} ${score !== '?' && score < 0 ? 'text-red-400' : 'text-neon-yellow'}`}

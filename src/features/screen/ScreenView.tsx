@@ -31,7 +31,7 @@ export function ScreenView({ showId }: { showId: string }) {
   const { teams, events, title, endText } = useShow((s) => s.snapshot)
   const live = useScreenLive()
   useEffect(() => loadPhotos(teams), [teams])
-  const wrestling = isWrestling(title)
+  const wrestling = isWrestling(showId)
   useEffect(() => {
     setMasks(wrestling)
     if (wrestling) void prepareIntros() // maskerne skal også være tegnet på forhånd
@@ -63,14 +63,14 @@ export function ScreenView({ showId }: { showId: string }) {
           {scene === 'pause' && <PauseScene />}
           {isVar(scene) && <VarScene live={{ ...live, scene }} teams={teams} events={events} />}
           {scene === 'scoreboard' && secret && <SecretScores teams={teams} />}
-          {scene === 'scoreboard' && !secret && <ScoreboardScene startedAt={teams.length > 1 ? live.corksAt : null} teams={teams} events={events} />}
+          {scene === 'scoreboard' && !secret && <ScoreboardScene startedAt={teams.length > 1 ? live.corksAt : null} teams={teams} events={events} ring={wrestling} />}
           {scene === 'wheel' && <WheelScene wheel={live.wheel} teams={teams} />}
           {scene === 'winner' && <WinnerScene key={live.winnerAt} startedAt={live.winnerAt ?? 0} teams={teams} events={events} endText={endText} belt={wrestling} />}
           {scene === 'content' && <ContentScene content={live.content} teams={teams} />}
         </motion.div>
       </AnimatePresence>
 
-      <AnimatePresence>{bar && <ScoreBar key="bar" teams={teams} events={events} secret={secret} />}</AnimatePresence>
+      <AnimatePresence>{bar && <ScoreBar key="bar" teams={teams} events={events} secret={secret} belt={wrestling} />}</AnimatePresence>
 
       {/* Panikknap: sort skærm lægges øverst med det samme, uden at vente på overgange. */}
       {scene === 'black' && <div className="absolute inset-0 z-10 bg-black" />}

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { scoresHidden, showsScoreBar } from '../../core/feedback'
 import { leadChange, type LeadChange as Change } from '../../core/lead'
 import type { LiveState, ScoreEvent, Team } from '../../core/types'
+import { Belt } from './Belt'
 import { TeamBadge } from './Scenes'
 import { playFx } from './sound'
 
@@ -190,7 +191,7 @@ function Overtaking({ change: { from, to, score }, slam }: { change: Change; sla
           }}
           transition={{ duration: CROWNED + 0.25, times: FLIGHT, ease: ['linear', 'easeOut', 'easeIn', 'easeOut', 'easeIn'] }}
         >
-          👑
+          {slam ? <Belt width={430} style={{ margin: '24px 0 0 -65px' }} className="max-w-none" /> : '👑'}
         </motion.div>
       </div>
 
@@ -203,7 +204,7 @@ function Overtaking({ change: { from, to, score }, slam }: { change: Change; sla
         <div className="truncate px-[60px] leading-tight" style={{ color: to.color, fontSize: nameSize, textShadow: '0 6px 0 #07030d' }}>
           {to.name}
         </div>
-        <div className="mt-2 text-[56px] leading-tight text-white">fører nu med {score} point</div>
+        <div className="mt-2 text-[56px] leading-tight text-white">{slam ? 'tager bæltet og fører' : 'fører nu'} med {score} point</div>
       </motion.div>
     </motion.div>
   )

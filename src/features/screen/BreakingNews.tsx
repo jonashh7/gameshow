@@ -41,7 +41,7 @@ export function BreakingNews({ startedAt, teams }: { startedAt: number; teams: T
     if (sting && !late && scope.current) void animate(scope.current, { x: [0, -24, 18, -8, 0], y: [0, 12, -10, 4, 0] }, { duration: 0.4 })
   }, [sting, late, animate, scope])
 
-  const mask = isWrestling(useShow((s) => s.snapshot.title))
+  const mask = isWrestling(useShow((s) => s.snapshot.showId))
 
   if (t < 0) return null
   const headline = HEADLINES.findLast((h) => t >= h.at) ?? HEADLINES[0]
@@ -54,7 +54,7 @@ export function BreakingNews({ startedAt, teams }: { startedAt: number; teams: T
             <>
               <Studio />
               <Picture t={t} now={now} teams={teams} mask={mask} />
-              <LowerThird headline={mask ? headline.text.replace('Nytårsquiz', 'Bodyslam-quiz') : headline.text} />
+              <LowerThird headline={headline.text} />
             </>
           )}
           {!late && t < STUDIO + 0.8 && <Front leaving={t >= STUDIO} />}
