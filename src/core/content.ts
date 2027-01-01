@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { cluePoints, hasBelt } from './belt'
 import { isJingleIntro, JINGLE_INTROS } from './music'
 
 /**
@@ -113,6 +114,8 @@ export type Content = z.infer<typeof contentSchema>
 
 /** Pladen har 8 felter (4 × 2). Hvert felt er ét spørgsmål med sin egen kategori. */
 export const BOARD_SIZE = 8
+/** Felter pr. række, så seks felter står i to lige rækker. */
+export const boardCols = (tiles: number) => (tiles > 6 ? 4 : tiles > 4 ? 3 : 2)
 
 /** Spørgsmålene, der er plads til på pladen, i rækkefølge. Tomme spørgsmål kommer ikke med. */
 export function boardQuestions(qs: Question[]): Question[] {
@@ -249,6 +252,14 @@ export type LiveQuestion = {
   phoneAnswer?: PhoneAnswer
   /** Svaret er et tal, som holdene skriver et bud på. Det nærmeste hold vinder. */
   closest?: true
+  /** Kampen om bæltet: hvornår runden begyndte (ms). Bæltet tilhører holdet, der sidst har fået point siden. */
+  beltFrom?: number
+  /** Hvornår netop denne kamp begyndte (ms), så Næste-knappen ved, om den er vundet. */
+  matchFrom?: number
+  /** Hvor mange ledetråde der er læst op. Selve teksten bliver i kontrolpanelet. */
+  clue?: { at: number; total: number }
+  /** Holdet, der har vundet bæltet og fået det ekstra point. */
+  beltWon?: string
   /** Omkampen, når holdene står lige efter sidste runde. */
   tiebreak?: true
   /** Finalen og omkampen: holdenes point er hemmelige på skærmen, indtil vinderen kåres. */
@@ -283,7 +294,7 @@ export type LiveRoundIntro = {
   videoKey?: string
   /** Hvad et forkert svar koster i runden, f.eks. "1" eller "1-2". Vises, når introen er slut, og reglerne forklares. */
   penalty?: string
-  /** Breaking news afbryder introen (NEWS_AT sekunder inde). */
+  /** Breaking news afbryder introen (newsAt sekunder inde). */
   news?: true
   /** Tilbage efter opgaven og hjulet: slutbilledet står uden lyd, mens hosten forklarer reglerne. Næste er første rigtige spørgsmål. */
   rules?: true
@@ -351,7 +362,7 @@ export function timerLeft(t: LiveTimer, now: number): number {
 }
 
 /** Et felt på spillepladen. Hemmelige runder har kun art 'secret' og "???". */
-export type MapStop = { art: 'yesno' | 'board' | 'chance' | 'timer' | 'mixtape' | 'buzzer' | 'secret' | 'winner' | 'round'; title: string }
+export type MapStop = { art: 'yesno' | 'board' | 'chance' | 'timer' | 'mixtape' | 'buzzer' | 'belt' | 'secret' | 'winner' | 'round'; title: string }
 
 /** Spillepladen: vejen gennem runderne. */
 export type LiveMap = {
@@ -388,10 +399,12 @@ export type LiveBreak = {
   total: number
   /** Det besvarede spørgsmål, så hosten stadig kan give point for det. */
   after: LiveQuestion | null
+  /** Runden gælder mesterbæltet: spørgsmålene hedder kampe. */
+  belt?: true
 }
 
 /** Buzzerrunden holder en rolig pause mellem spørgsmålene. */
-export const hasBreaks = (r: Round) => introVideo(r) === 'aftraekker'
+export const hasBreaks = (r: Round) => introVideo(r) === 'aftraekker' || hasBelt(r)
 
 export type LiveContent = LiveBreak | LiveWheelIntro | LiveQuestion | LiveRoundIntro | LiveGuess | LiveBoard | LiveTimer | LiveMap
 
@@ -402,7 +415,7 @@ export function pointsFor(q: Question, r: Round): number {
 /** Runder, hvor hosten selv vurderer svaret og giver fra 1 til dette antal point. Spørgsmål med egne point eller udsnit er undtaget. */
 export function maxPointsFor(q: Question, r: Round): number | undefined {
   const max = Math.min(4, Math.round(Number(r.config.maxPoints) || 0))
-  return max > 1 && q.points === null && snippetsOf(q).length === 0 ? max : undefined
+  return max > 1 && cluePoints(q, r, 0) === undefined && q.points === null && snippetsOf(q).length === 0 ? max : undefined
 }
 
 /**
@@ -450,6 +463,7 @@ export function gain(q: LiveQuestion): string {
 
 /** Knapperne til et rigtigt svar: ét tryk giver så mange point. Kræver sangen både kunstner og titel, er der ingen +1 for det halve. */
 export function givesFor(q: LiveQuestion | null, points: number): number[] {
+  if (q?.clue) return [points] // ledetråden afgør, hvor meget svaret er værd
   if (q?.maxPoints) return Array.from({ length: q.maxPoints }, (_, i) => i + 1)
   const s = q && liveSnippet(q)
   return points === 1 || (s && needsBoth(s)) ? [points] : [1, points]
@@ -488,12 +502,12 @@ export function phoneAnswerFor(q: Question, r: Round): PhoneAnswer | undefined {
 export function publishQuestion(
   q: Question,
   r: Round,
-  opts: { number: number; total: number; step: number; answered: boolean; mediaPlaying?: boolean; mediaNonce?: number; used?: string[]; turn?: string | null; opener?: string | null; missed?: string[] },
+  opts: { number: number; total: number; step: number; answered: boolean; mediaPlaying?: boolean; mediaNonce?: number; used?: string[]; turn?: string | null; opener?: string | null; missed?: string[]; beltFrom?: number; matchFrom?: number },
 ): LiveQuestion {
   const step = Math.min(Math.max(0, opts.step), revealSteps(q))
   const snippets = snippetsOf(q)
   const snippet = snippetIndex(q, step)
-  const points = snippets[snippet]?.points ?? pointsFor(q, r)
+  const points = snippets[snippet]?.points ?? cluePoints(q, r, step) ?? pointsFor(q, r)
   const penalty = penaltyFor(q, r, points)
   return {
     kind: 'question',
@@ -507,11 +521,12 @@ export function publishQuestion(
     media: isAnswerImage(q, r) && !opts.answered ? null : q.media,
     mediaPlaying: opts.mediaPlaying ?? false,
     mediaNonce: opts.mediaNonce ?? 0,
-    clues: q.clues.slice(0, step),
+    clues: hasBelt(r) ? [] : q.clues.slice(0, step),
     zoom: q.zoom ? { scale: zoomAt(q, step, opts.answered), x: q.zoom.x, y: q.zoom.y } : null,
     answer: opts.answered ? q.answer : null,
     points,
     ...(penalty > 0 && { penalty }),
+    ...(hasBelt(r) && { beltFrom: opts.beltFrom ?? 0, ...(opts.matchFrom !== undefined && { matchFrom: opts.matchFrom }), ...(q.clues.length > 0 && { clue: { at: step, total: q.clues.length } }) }),
     ...(isTiebreak(r) && { tiebreak: true as const }),
     ...((isFinale(r) || isTiebreak(r)) && { secretScores: true as const }),
     ...(isReadAloud(r) && { readAloud: true as const }),

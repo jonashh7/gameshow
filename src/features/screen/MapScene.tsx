@@ -1,13 +1,16 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import type { LiveMap, MapStop } from '../../core/content'
+import { isWrestling } from '../../core/belt'
 import { withBuzzer } from '../../core/map'
+import { useShow } from '../../core/store'
 import type { Team } from '../../core/types'
+import { Belt } from './Belt'
 import { Burst } from './Burst'
 import { Cassette } from './Cassette'
 import { PerkGiven } from './PerkGiven'
 import { TeamBadge } from './Scenes'
-import { powerUp, tick } from './sound'
+import { playFx, powerUp, tick } from './sound'
 
 const STEP_MS = 2600
 const HOLD_MS = 5000
@@ -21,6 +24,7 @@ const COLORS: Record<MapStop['art'], string> = {
   timer: '#ff8a3d',
   mixtape: '#ff2bd6',
   buzzer: '#ef4444',
+  belt: '#ffd21f',
   secret: '#a855f7',
   winner: '#ffd700',
   round: '#60a5fa',
@@ -153,7 +157,8 @@ export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
     }, trip.origin === undefined ? MOVE_MS : 200)
     const pick = setTimeout(() => {
       setPhase('picked')
-      powerUp()
+      if (isWrestling(useShow.getState().snapshot.title)) playFx('ringklokke')
+      else powerUp()
     }, PICK_MS)
     return () => {
       clearTimeout(move)
@@ -314,6 +319,7 @@ export function Stop({ stop, number, p, active, picked, done, dimmed, still = fa
 
 /** Brikkens grafik. Højden er ca. 180 px; hjulet er større. */
 function Art({ art, still }: { art: MapStop['art']; still: boolean }) {
+  if (art === 'belt') return <Belt width={250} />
   if (art === 'mixtape') return <Cassette spin={!still} className="h-[150px] w-[240px]" />
   if (art === 'chance')
     return (

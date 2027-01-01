@@ -3,6 +3,7 @@ import { HORIZON, paintSky, paintSun, palm } from './miami'
 import { paintPosters, type Poster } from './posters'
 import { ring, sign, sparks, widthOf } from './stage'
 import { INK, limb, shape, star } from './toon'
+import { paintMask } from './wrestling'
 
 /** Tiderne i Jonas' sang (sekunder), målt i lydfilen. Skiftes sangen ud, skal de måles igen. */
 const BEAT = 0.4265
@@ -40,6 +41,11 @@ interface Look {
 }
 const LEFT: Look = { jacket: '#ff6ec7', shade: '#c93a9a', shirt: '#3de8e0', trousers: '#f6eaff', hat: '#fff4fb', band: CYAN, skin: '#f2a679', hair: '#6b2b14' }
 const RIGHT: Look = { jacket: '#22c9d6', shade: '#12869f', shirt: '#ff4fa3', trousers: '#4b2a86', hat: '#4a1c78', band: PINK, skin: '#c97f55', hair: '#1f0d2b' }
+
+let masked = false
+/** I Body Slam-udgaven har cowboyerne wrestlingmasker på under hattene. */
+export const setMasks = (on: boolean) => void (masked = on)
+export const maskKey = () => (masked ? 'maske' : '')
 
 /** Hvad tænker jeg på?: to 80'er-cowboys i buzzerduel ved solnedgang, klippet som en western. */
 export function drawAftraekker(g: G, t: number, title: string, posters: Poster[] = []) {
@@ -203,10 +209,10 @@ function cowboy(g: G, x: number, side: 1 | -1, look: Look, t: number, up: number
     g.beginPath()
     g.ellipse(0, 6, 190, 20, 0, 0, TAU)
     g.fill()
-    sprite(g, `cowboy${look.jacket}`, [560, 1240], 1.5, (own) => paintCowboy(own, look))
+    sprite(g, `cowboy${maskKey()}${look.jacket}`, [560, 1240], 1.5, (own) => paintCowboy(own, look))
     at(g, 10 - 30 * up, -580 - 300 * up - jump, 1, 0.5 * up, () => sprite(g, `hat${look.hat}`, [330, 260], 1.5, (own) => paintHat(own, look)))
     // Et glimt i solbrillerne under fløjtet
-    const glint = hit(t, side > 0 ? CLOSE[0] + 0.16 : CLOSE[1] + 0.16 + 1.3, 0.45)
+    const glint = masked ? 0 : hit(t, side > 0 ? CLOSE[0] + 0.16 : CLOSE[1] + 0.16 + 1.3, 0.45)
     if (glint > 0.03) star(g, 58, -484, 80 * glint, '#ffffff')
   })
 }
@@ -263,7 +269,7 @@ function paintCowboy(g: G, l: Look) {
     g.lineTo(-30, -376)
   }, 7)
   // Halstørklæde, nakkehår og hoved
-  shape(g, l.hair, () => {
+  if (!masked) shape(g, l.hair, () => {
     g.moveTo(-6, -540)
     g.quadraticCurveTo(-72, -520, -62, -450)
     g.quadraticCurveTo(-80, -420, -96, -414)
@@ -282,6 +288,10 @@ function paintCowboy(g: G, l: Look) {
     g.quadraticCurveTo(16, -396, 68, -424)
     g.lineTo(46, -358)
   })
+  if (masked) {
+    at(g, 16, -474, 0.8, 0, () => paintMask(g, { mask: l.band, trim: l === LEFT ? '#ffffff' : YELLOW, skin: l.skin }))
+    return nearArm(g, l)
+  }
   // Solbriller, skægstubbe og en sur mund
   shape(g, '#0c0218', () => {
     g.moveTo(2, -498)
@@ -311,7 +321,11 @@ function paintCowboy(g: G, l: Look) {
     g.stroke()
     limb(g, '#ffe9a8', 7, [64, -438, 104, -430], 4) // tandstik
   }
-  // Den nærmeste arm hænger foran blazeren, og hånden er klar ved hoften
+  nearArm(g, l)
+}
+
+/** Den nærmeste arm hænger foran blazeren, og hånden er klar ved hoften. */
+function nearArm(g: G, l: Look) {
   at(g, -120, -186, 1, 0.06, () => openHand(g, l.skin))
   limb(g, l.jacket, 58, [-86, -386, -164, -306, -122, -222])
 }
@@ -554,7 +568,7 @@ function eyes(g: G, t: number, beat: number) {
 }
 
 function gaze(g: G, l: Look, squint: number, beat: number, t: number) {
-  sprite(g, `blik${l.jacket}`, [W + 200, 640], 1, (own) => {
+  sprite(g, `blik${maskKey()}${l.jacket}`, [W + 200, 640], 1, (own) => {
     const skin = own.createLinearGradient(-900, 0, 900, 0)
     skin.addColorStop(0, l.jacket)
     skin.addColorStop(0.28, l.skin)
@@ -562,6 +576,25 @@ function gaze(g: G, l: Look, squint: number, beat: number, t: number) {
     skin.addColorStop(1, '#ff8a3d')
     own.fillStyle = skin
     own.fillRect(-W, -400, 2 * W, 800)
+    if (masked) {
+      // Stof i maskens farve med huller til øjnene og flammer udad
+      own.fillStyle = l.band
+      own.fillRect(-W, -400, 2 * W, 800)
+      for (const s of [-1, 1]) {
+        shape(own, l === LEFT ? '#ffffff' : YELLOW, () => {
+          own.moveTo(s * 130, 60)
+          own.quadraticCurveTo(s * 220, -130, s * 480, -120)
+          own.lineTo(s * 860, -190)
+          own.lineTo(s * 760, -40)
+          own.lineTo(s * 980, 40)
+          own.lineTo(s * 740, 90)
+          own.lineTo(s * 860, 240)
+          own.quadraticCurveTo(s * 300, 260, s * 130, 60)
+        }, 16)
+        shape(own, l.skin, () => own.ellipse(s * 390, 60, 236, 112, 0, 0, TAU), 14)
+      }
+      return
+    }
     // Rynker og næseryg
     own.strokeStyle = `${INK}99`
     own.lineCap = 'round'
@@ -621,6 +654,7 @@ function gaze(g: G, l: Look, squint: number, beat: number, t: number) {
     g.beginPath()
     eye()
     g.stroke()
+    if (masked) return // brynene er under masken
     // Vredt bryn
     g.lineCap = 'round'
     g.strokeStyle = l.hair

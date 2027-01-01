@@ -2,7 +2,10 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect } from 'react'
 import { useShow } from '../../core/store'
 import { useIntroOver, useSongOver } from '../../core/useIntroOver'
+import { isWrestling } from '../../core/belt'
 import { loadPhotos } from './champagneArt'
+import { setMasks } from './roundIntros/aftraekker'
+import { prepareIntros } from './roundIntros/prepare'
 import { ContentScene } from './ContentScene'
 import { Feedback } from './Feedback'
 import { IntroScene } from './IntroScene'
@@ -28,6 +31,11 @@ export function ScreenView({ showId }: { showId: string }) {
   const { teams, events, title, endText } = useShow((s) => s.snapshot)
   const live = useScreenLive()
   useEffect(() => loadPhotos(teams), [teams])
+  const wrestling = isWrestling(title)
+  useEffect(() => {
+    setMasks(wrestling)
+    if (wrestling) void prepareIntros() // maskerne skal også være tegnet på forhånd
+  }, [wrestling])
   const introOver = useIntroOver(live.scene === 'intro' ? live.introStartedAt : null)
   const chosen = !live.isLive || (live.scene === 'intro' && live.introStartedAt === null) ? 'waiting' : live.scene
   // Efter introen kommer spillepladen af sig selv, så hosten kan forklare reglerne.
@@ -49,7 +57,7 @@ export function ScreenView({ showId }: { showId: string }) {
           transition={{ duration: 0.6 }}
         >
           {scene === 'intro' && (
-            <IntroScene startedAt={live.introStartedAt!} title={title} teams={teams} />
+            <IntroScene startedAt={live.introStartedAt!} title={title} teams={teams} edition={wrestling} />
           )}
           {scene === 'waiting' && <WaitingScene showId={showId} teams={teams} signup={canSignUp(live)} />}
           {scene === 'pause' && <PauseScene />}
@@ -57,7 +65,7 @@ export function ScreenView({ showId }: { showId: string }) {
           {scene === 'scoreboard' && secret && <SecretScores teams={teams} />}
           {scene === 'scoreboard' && !secret && <ScoreboardScene startedAt={teams.length > 1 ? live.corksAt : null} teams={teams} events={events} />}
           {scene === 'wheel' && <WheelScene wheel={live.wheel} teams={teams} />}
-          {scene === 'winner' && <WinnerScene key={live.winnerAt} startedAt={live.winnerAt ?? 0} teams={teams} events={events} endText={endText} />}
+          {scene === 'winner' && <WinnerScene key={live.winnerAt} startedAt={live.winnerAt ?? 0} teams={teams} events={events} endText={endText} belt={wrestling} />}
           {scene === 'content' && <ContentScene content={live.content} teams={teams} />}
         </motion.div>
       </AnimatePresence>
@@ -69,7 +77,7 @@ export function ScreenView({ showId }: { showId: string }) {
 
       {live.isLive && scene !== 'black' && scene !== 'intro' && <ScorePops teams={teams} events={events} hidden={scene === 'scoreboard' && !secret} raised={bar} />}
       {/* Et nyt førerhold vises først, når champagnen er åbnet. */}
-      {!popping && <LeadChange teams={teams} events={events} live={{ ...live, scene }} />}
+      {!popping && <LeadChange teams={teams} events={events} live={{ ...live, scene }} slam={wrestling} />}
       <Feedback events={events} live={live} />
       <PowerupPop teams={teams} hidden={!live.isLive || scene === 'black' || scene === 'intro'} />
     </>

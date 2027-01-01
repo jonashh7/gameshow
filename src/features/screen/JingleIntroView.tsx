@@ -1,6 +1,6 @@
 import { motion } from 'motion/react'
 import { useEffect, useRef } from 'react'
-import { NEWS_AT, VIDEO_SECONDS, type JingleIntro } from '../../core/music'
+import { newsAt, VIDEO_SECONDS, type JingleIntro } from '../../core/music'
 import type { Team } from '../../core/types'
 import { BreakingNews, NEWS_COVERS } from './BreakingNews'
 import { DRAW, jingleSrc } from './roundIntros'
@@ -30,7 +30,7 @@ export function JingleIntroView({ name, startedAt, title, news, teams }: { name:
       g.setTransform(1, 0, 0, 1, 0, 0)
       g.globalAlpha = 1
       DRAW[name](g, t, title, posters.current)
-      if (news && t > NEWS_AT + NEWS_COVERS) return // skjult bag nyheden, så der er ingen grund til at tegne videre
+      if (news && t > newsAt(name) + NEWS_COVERS) return // skjult bag nyheden, så der er ingen grund til at tegne videre
       raf = requestAnimationFrame(frame)
     }
     raf = requestAnimationFrame(frame)
@@ -39,7 +39,7 @@ export function JingleIntroView({ name, startedAt, title, news, teams }: { name:
   return (
     <motion.div className="absolute inset-0 bg-black" exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
       <canvas ref={canvas} width={W} height={H} className="h-full w-full" />
-      {news && <BreakingNews startedAt={begin + NEWS_AT * 1000} teams={teams} />}
+      {news && <BreakingNews startedAt={begin + newsAt(name) * 1000} teams={teams} />}
       {blocked && <div className="absolute top-6 right-6 rounded-xl bg-red-700/90 px-6 py-3 font-retro text-[28px] text-white">Lyd blokeret: klik på skærmen</div>}
     </motion.div>
   )

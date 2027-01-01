@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { BOARD_SIZE, gain, isSoundOnly, nextTeam, type LiveBoard, type LiveContent, type LiveGuess, type LiveQuestion, type LiveRoundIntro } from '../../core/content'
+import { BOARD_SIZE, boardCols, gain, isSoundOnly, nextTeam, type LiveBoard, type LiveContent, type LiveGuess, type LiveQuestion, type LiveRoundIntro } from '../../core/content'
 import { loadSealed, unseal } from '../../core/sealedVideo'
 import { isJingleIntro } from '../../core/music'
 import { useShow } from '../../core/store'
@@ -14,6 +14,7 @@ import { JingleIntroView } from './JingleIntroView'
 import { MapScene } from './MapScene'
 import { MixtapeIntro } from './MixtapeIntro'
 import { PrizeWheelIntro, WheelIntro } from './WheelIntro'
+import { BeltQuestion } from './BeltQuestion'
 import { BreakScene } from './BreakScene'
 import { STARTS } from './starts'
 import { AboveScoreBar } from './ScoreBar'
@@ -50,7 +51,7 @@ export function ContentScene({ content, teams }: { content: LiveContent | null; 
         {content?.kind === 'guess' && <AboveScoreBar key={`guess-${content.roundId}`}><GuessView g={content} /></AboveScoreBar>}
         {content?.kind === 'board' && <AboveScoreBar key={`board-${content.roundId}`}><BoardView b={content} turn={turn} /></AboveScoreBar>}
         {content?.kind === 'timer' && <AboveScoreBar key={`timer-${content.roundId}`}><TimerView t={content} team={teams.find((t) => t.id === content.teamId) ?? null} teams={teams} /></AboveScoreBar>}
-        {content?.kind === 'question' && <AboveScoreBar key={`q-${content.questionId}`}>{content.task ? <TaskView q={content} teams={teams} /> : isCategoryScreen(content) ? <CategoryQuestion q={content} turn={turn} /> : content.readAloud && content.category === undefined && (!content.media || isSoundOnly(content.media)) ? <FinaleQuestion q={content} /> : <QuestionView q={content} turn={turn} />}</AboveScoreBar>}
+        {content?.kind === 'question' && <AboveScoreBar key={`q-${content.questionId}`}>{content.task ? <TaskView q={content} teams={teams} /> : content.beltFrom !== undefined ? <BeltQuestion q={content} teams={teams} /> : isCategoryScreen(content) ? <CategoryQuestion q={content} turn={turn} /> : content.readAloud && content.category === undefined && (!content.media || isSoundOnly(content.media)) ? <FinaleQuestion q={content} /> : <QuestionView q={content} turn={turn} />}</AboveScoreBar>}
       </AnimatePresence>
       {content?.kind === 'round-intro' && content.penalty && <PenaltyBanner key={content.startedAt} intro={content} cost={content.penalty} />}
     </div>
@@ -295,7 +296,7 @@ const TILE_COLORS = ['#ff2bd6', '#00f0ff', '#a855f7', '#ffe14d']
 
 /** Kategoripladen: op til 8 felter (4 × 2). Brugte felter slukkes. */
 function BoardView({ b, turn }: { b: LiveBoard; turn: Team | null }) {
-  const cols = b.tiles.length > 4 ? 4 : 2
+  const cols = boardCols(b.tiles.length)
   return (
     <motion.div
       className="absolute inset-0 flex flex-col gap-10 px-[80px] pt-[50px] pb-[70px]"
@@ -322,7 +323,7 @@ function BoardView({ b, turn }: { b: LiveBoard; turn: Team | null }) {
           const label = t.category || `Felt ${i + 1}`
           // Orbitron er ca. 0,85 em bred pr. tegn, så det længste ord bestemmer størrelsen.
           const longest = Math.max(...label.split(/\s+/).map((w) => w.length), 5)
-          const size = Math.min(cols === 4 ? 56 : 84, Math.floor((cols === 4 ? 360 : 760) / (longest * 0.85)))
+          const size = Math.min(cols === 4 ? 56 : cols === 3 ? 68 : 84, Math.floor((cols === 4 ? 360 : cols === 3 ? 500 : 760) / (longest * 0.85)))
           return (
             <motion.div
               key={t.id}

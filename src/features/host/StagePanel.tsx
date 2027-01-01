@@ -2,8 +2,9 @@ import { Check, Pause, Play, QrCode, RotateCcw, Swords, Trophy, Wine, X } from '
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import {
-  BOARD_SIZE, isAnswerImage, isSoundOnly, boardQuestions, boardTurn, passOn, configUsed, guessHint, hasNews, hasPhoneAnswer, isClosest, isReadAloud, isTiebreak, nextTeam, introPenalty, qrOn, needsBoth, snippetLabel, snippetsOf, snippetWorth, turnsPerTeam, usedTiles, type LiveQuestion as LiveQ, type LiveTimer, type Question, type Round, type StartReason,
+  BOARD_SIZE, boardCols, isAnswerImage, isSoundOnly, boardQuestions, boardTurn, passOn, configUsed, guessHint, hasNews, hasPhoneAnswer, isClosest, isReadAloud, isTiebreak, nextTeam, introPenalty, qrOn, needsBoth, snippetLabel, snippetsOf, snippetWorth, turnsPerTeam, usedTiles, type LiveQuestion as LiveQ, type LiveTimer, type Question, type Round, type StartReason,
 } from '../../core/content'
+import { beltHolder } from '../../core/belt'
 import { NEWS } from '../../core/music'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { standings } from '../../core/scores'
@@ -192,7 +193,7 @@ function LiveQuestion({ title }: { title: string }) {
   const answered = lq.answer !== null
   const playable = q.media !== null && q.media.kind !== 'image'
   return (
-    <Stage title={title} note={isBoard ? lq.category || 'Felt' : lq.task ? 'Opgave' : lq.tiebreak ? 'Ekstra spørgsmål ved uafgjort' : `Spørgsmål ${lq.number} af ${lq.total}`}>
+    <Stage title={title} note={isBoard ? lq.category || 'Felt' : lq.task ? 'Opgave' : lq.tiebreak ? 'Ekstra spørgsmål ved uafgjort' : lq.beltFrom !== undefined ? `Kamp ${lq.number} af ${lq.total}` : `Spørgsmål ${lq.number} af ${lq.total}`}>
       {isReadAloud(r) && !answered && <p className="-mb-1 text-sm font-bold text-cyan-200">📣 Læs op. Teksten står ikke på skærmen{isAnswerImage(q, r) && ', og billedet kommer med svaret'}.</p>}
       <QuestionDetails round={r} q={q} step={lq.step} points={lq.points} note={false} />
       {playable && <MediaButtons q={q} playing={lq.mediaPlaying} played={lq.mediaPlaying || lq.mediaNonce > 0} snippet={lq.snippet} answered={answered} noWrong={!!lq.penalty || isClosest(q)} />}
@@ -201,6 +202,7 @@ function LiveQuestion({ title }: { title: string }) {
           ✍️ Begge hold skriver et bud. Det nærmeste får {lq.points} point, og er de lige tæt på, får begge. Ingen får minus.
         </p>
       )}
+      {lq.beltFrom !== undefined && <BeltNote lq={lq} />}
       {lq.penalty && !answered && <Penalty cost={`${lq.penalty}`} tap />}
       {lq.task && <TurnPicker label="Hvem er på?" active={lq.turn ?? null} onPick={(id) => setTurn(r, id)} />}
       {isBoard && <Chance r={r} lq={lq} />}
@@ -215,6 +217,13 @@ function LiveQuestion({ title }: { title: string }) {
       <TiebreakButton />
     </Stage>
   )
+}
+
+/** Hvem har bæltet, og hvad er næste ledetråd? */
+function BeltNote({ lq }: { lq: LiveQ }) {
+  const { teams, events } = useShow((s) => s.snapshot)
+  const holder = teams.find((t) => t.id === beltHolder(events, lq.beltFrom ?? 0))?.name
+  return <Text>{lq.beltWon ? 'Bæltet er vundet. Det ekstra point er givet.' : holder ? <>Bæltet: <b className="text-white">{holder}</b></> : 'Ingen har bæltet endnu. Den første, der får point, tager det.'}</Text>
 }
 
 /** Lige før kåringen kan hosten selv trykke omkampen frem. Står holdene lige, lyser knappen op. */
@@ -369,7 +378,7 @@ function Tiles({ title, round }: { title: string; round: Round }) {
         <TurnPicker label="Hvem vælger felt?" active={boardTurn(round, live.content, teamOrder(teams))} onPick={(id) => setTurn(round, id)} />
         {used.length === 0 && live.content?.kind === 'board' && live.content.why && <p className="mt-1 text-sm text-white/70">{STARTS[live.content.why]}</p>}
       </div>
-      <div id={TILES_ID} className="grid grid-cols-4 gap-1.5 sm:gap-2">
+      <div id={TILES_ID} className={`grid gap-1.5 sm:gap-2 ${boardCols(tiles.length) === 3 ? 'grid-cols-3' : 'grid-cols-4'}`}>
         {tiles.map((q, i) => {
           const isUsed = used.includes(q.id)
           return (

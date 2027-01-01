@@ -29,7 +29,7 @@ function lips(w: number, open: number, smile: number) {
 const face = (jaw: number) => `M232 235 C232 330 262 ${f(392 + jaw * 0.6)} 312 ${f(420 + jaw)} Q350 ${f(440 + jaw)} 388 ${f(420 + jaw)} C438 ${f(392 + jaw * 0.6)} 468 330 468 235 C468 130 232 130 232 235Z`
 
 /** Tegnet nyhedsvært i studiet. Munden følger stemmen (scripts/make-news.py). Billedet på skærmen ved siden af gives som `children`. */
-export function Newsreader({ now, children }: { now: () => number; children: ReactNode }) {
+export function Newsreader({ now, children, mask = false }: { now: () => number; children: ReactNode; /** Body Slam-udgaven: værten har wrestlingmaske på og lader som ingenting. */ mask?: boolean }) {
   const svg = useRef<SVGSVGElement>(null)
   useEffect(() => {
     const part = (name: string) => svg.current!.querySelector(`[data-part="${name}"]`)!
@@ -92,10 +92,18 @@ export function Newsreader({ now, children }: { now: () => number; children: Rea
           {/* Håret bagved */}
           <path d="M350 82 C205 78 172 190 178 300 C182 380 172 420 156 452 C205 486 262 474 284 440 L416 440 C438 474 495 486 544 452 C528 420 518 380 522 300 C528 190 495 78 350 82Z" fill="url(#news-hair)" />
           <path d="M232 250 C222 340 236 410 284 440 L416 440 C464 410 478 340 468 250Z" fill={HAIR_DARK} />
-          <path data-part="face" fill={SKIN} />
+          <path data-part="face" fill={mask ? '#ffd21f' : SKIN} />
           <ellipse cx="272" cy="318" rx="26" ry="15" fill="#f58f8f" opacity="0.45" />
           <ellipse cx="428" cy="318" rx="26" ry="15" fill="#f58f8f" opacity="0.45" />
           <path d="M352 262 Q366 300 358 312 Q350 318 340 312" fill="none" stroke={SHADE} strokeWidth="6" strokeLinecap="round" />
+
+          {mask && (
+            <g stroke="#1a0630" strokeWidth="6" strokeLinejoin="round">
+              <path d="M350 300 L262 322 L240 372 L292 352 L300 398 L350 352 L400 398 L408 352 L460 372 L438 322Z" fill="#c1121f" />
+              <ellipse cx="350" cy="354" rx="66" ry="40" fill={SKIN} />
+              <path d="M350 270 Q338 214 262 222 Q238 262 268 292 Q320 304 350 270 Q380 304 432 292 Q462 262 438 222 Q362 214 350 270Z" fill="#c1121f" />
+            </g>
+          )}
 
           {/* Øjne */}
           <g clipPath="url(#news-eyes)">

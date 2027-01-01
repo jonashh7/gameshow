@@ -1,10 +1,11 @@
 import { JINGLE_INTROS, VIDEO_SECONDS, type JingleIntro } from '../../../core/music'
 import { H, RETRO, W, type G } from './draw'
+import { maskKey } from './aftraekker'
 import { DRAW } from './index'
 import { paintBurst, paintCoins } from '../particlePaint'
 
 /** Rundernes navne, som de er nu. Er et navn ændret, gøres det nye klar, lige før introen begynder. */
-const TITLES: Record<JingleIntro, string> = { 'var-det': 'Var det 2026?', 'fri-kategori': 'Fri kategori', 'kort-sagt': 'Kort sagt', aftraekker: 'Hvad tænker jeg på?' }
+const TITLES: Record<JingleIntro, string> = { 'var-det': 'Var det 2026?', 'fri-kategori': 'Fri kategori', 'kort-sagt': 'Kort sagt', aftraekker: 'Hvad tænker jeg på?', baelte: 'Hvad tænker jeg på?' }
 const STEP = 0.2
 
 const made = new Map<string, Promise<void>>()
@@ -38,7 +39,7 @@ export function prepareIntro(name: JingleIntro, title: string) {
 }
 
 function prepare(name: JingleIntro, title: string) {
-  const key = `${name}|${title}`
+  const key = `${name}|${title}|${maskKey()}`
   let job = made.get(key)
   if (!job) made.set(key, (job = draw(name, title).catch(() => {}))) // går det galt, tegnes figurerne bare undervejs
   return job
