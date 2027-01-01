@@ -1,5 +1,4 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { isWrestling } from './belt'
 import { scoresByTeam, standings } from './scores'
 import type { Snapshot } from './types'
 import { check } from './sync/errors'
@@ -25,11 +24,6 @@ export type SavedResult = NewResult & { id: string }
 export async function fetchShows(db: SupabaseClient, ownerId: string): Promise<ShowInfo[]> {
   const rows = check(await db.from('shows').select('id, name, subtitle, locked').eq('owner_id', ownerId).order('created_at', { ascending: false }))
   return (rows ?? []).map((r) => ({ id: r.id, title: r.name, subtitle: r.subtitle, locked: r.locked }))
-}
-
-/** En kopi kan hedde det samme som den quiz, den er lavet af, så udgaven og låsen står forrest, hvor de ikke klippes af på en telefon. */
-export function showLabel(s: ShowInfo): string {
-  return [isWrestling(s.id) && 'BODYSLAM EDITION', s.locked && 'Låst', s.title].filter(Boolean).join(' · ')
 }
 
 export async function setLocked(db: SupabaseClient, showId: string, locked: boolean) {

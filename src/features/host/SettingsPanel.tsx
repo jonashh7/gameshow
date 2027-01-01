@@ -113,7 +113,7 @@ export function SettingsPanel() {
           {result && (
             <label className="flex items-center gap-2">
               <input type="checkbox" className="size-5 accent-pink-500" checked={saveFirst} onChange={(e) => setSaveFirst(e.target.checked)} />
-              Gem resultatet først, så det kan ses på forsiden
+              Gem resultatet først, så det kan ses under Skift quiz
             </label>
           )}
           {saveError && <p className="text-sm text-red-400">Resultatet blev ikke gemt, så quizzen er ikke genstartet: {saveError}</p>}
