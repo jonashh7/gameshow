@@ -2,10 +2,10 @@
 
 Webbaseret gameshow: kontrolpanel til hosten og en deltagerskærm til TV'et, synkroniseret i realtid.
 
-- `/host/nytaar-2026` – kontrolpanel (virker på laptop, telefon og iPad)
-- `/screen/nytaar-2026` – deltagerskærm (16:9, skaleres til ethvert TV)
-- `/` – alle quizzer: vælg den aktive, kopiér, lås og se gemte resultater
-- `/tv` og `/vaert` – skærm (uden login) og kontrolpanel for den aktive quiz, som vælges øverst i kontrolpanelet
+- `/` – vælg TV eller kontrolpanel
+- `/tv` – deltagerskærm uden login (16:9, skaleres til ethvert TV). Viser den aktive quiz og skifter selv
+- `/vaert` – kontrolpanel til den aktive quiz (laptop, telefon og iPad). Skift, kopiér og lås quizzer nederst under "Skift quiz"
+- `/screen/<quiz>` – en bestemt quiz på skærmen, også selvom den ikke er den aktive
 - `/svar` – svarskilt på gæsternes telefoner (QR-kode ved spørgsmål med `phoneAnswer`); intet sendes
 
 ## Sådan hænger det sammen

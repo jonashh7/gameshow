@@ -4,7 +4,7 @@ import { resultOf, saveResult } from '../../core/shows'
 import { useShow } from '../../core/store'
 import { supabase } from '../../core/supabase'
 
-/** Gemmer stillingen, så den kan ses på forsiden, også når quizzen er genstartet. */
+/** Gemmer stillingen, så den kan ses under Skift quiz, også når quizzen er genstartet. */
 export function SaveResult() {
   const snapshot = useShow((s) => s.snapshot)
   const [saved, setSaved] = useState<unknown>(null)

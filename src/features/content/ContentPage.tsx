@@ -49,8 +49,8 @@ function ContentEditor({ showId }: { showId: string }) {
     return (
       <div className="mx-auto flex max-w-4xl flex-col gap-4 p-6">
         <h1 className="text-2xl font-black">Quizzen er låst</h1>
-        <p className="text-white/70">Spørgsmålene kan ikke rettes. Kopiér quizzen på forsiden, og ret i kopien, eller lås den op samme sted.</p>
-        <Link to="/" className="btn tone c-slate">Forside</Link>
+        <p className="text-white/70">Spørgsmålene kan ikke rettes. Kopiér quizzen nederst i kontrolpanelet, og ret i kopien, eller lås den op samme sted.</p>
+        <Link to="/vaert" className="btn tone c-slate">Kontrolpanel</Link>
       </div>
     )
 
@@ -58,7 +58,7 @@ function ContentEditor({ showId }: { showId: string }) {
     <div className="mx-auto flex max-w-4xl flex-col gap-4 p-3 pb-24 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <Link to={`/host/${showId}`} className="text-sm text-white/60 underline">
+          <Link to="/vaert" className="text-sm text-white/60 underline">
             ← Kontrolpanel
           </Link>
           <h1 className="text-2xl font-black">Indhold</h1>

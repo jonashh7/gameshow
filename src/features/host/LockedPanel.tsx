@@ -10,7 +10,7 @@ export function LockedPanel() {
   return (
     <section className="card flex flex-col gap-3">
       <h2 className="flex items-center gap-2 text-xl font-black"><Lock size={20} /> {title} er låst</h2>
-      <p className="text-white/70">Den er gemt, som den var, og kan ikke ændres eller nulstilles. Vil du spille den igen, så kopiér den på forsiden.</p>
+      <p className="text-white/70">Den er gemt, som den var, og kan ikke ændres eller nulstilles. Vil du spille den igen, så kopiér den under Skift quiz.</p>
       {standings(teams, events).map((r) => (
         <div key={r.team.id} className="flex justify-between gap-3 font-bold">
           <span>{r.rank}. {r.team.name}</span>

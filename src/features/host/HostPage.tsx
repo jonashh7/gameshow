@@ -1,14 +1,14 @@
-import { ChevronDown, Home, LifeBuoy, LogOut, Settings, Tv, type LucideIcon } from 'lucide-react'
+import { ChevronDown, Home, Layers, LifeBuoy, LogOut, Settings, Tv, type LucideIcon } from 'lucide-react'
 import { introPatch } from './liveContent'
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link } from 'react-router'
 import { useShow, type SyncStatus } from '../../core/store'
 import { supabase } from '../../core/supabase'
 import { createShow } from '../../core/sync/remote'
 import { DEFAULT_SUBTITLE, DEFAULT_TITLE } from '../../core/types'
 import { useHostAuth } from '../../core/useHostAuth'
 import { useActiveShow } from '../../core/useActiveShow'
-import { ActiveShow } from './ActiveShow'
+import { QuizList } from './QuizList'
 import { LockedPanel } from './LockedPanel'
 import { HistoryPanel } from './HistoryPanel'
 import { ScreenPanel } from './ScreenPanel'
@@ -32,19 +32,21 @@ import { LuckyFields } from './WheelPanel'
 import { closeWheel, openWheel, spinWheel, stopWheel } from './wheelActions'
 
 export function HostPage() {
-  const { showId = '' } = useParams()
-  const { needsLogin, loading } = useHostAuth()
+  const [showId, setShowId] = useActiveShow()
+  const { needsLogin, loading, session } = useHostAuth()
 
   useEffect(() => {
     document.title = 'Host · Gameshow'
   }, [])
 
-  if (loading) return null
+  if (loading || !showId) return null
   if (needsLogin) return <LoginForm />
-  return <HostPanel key={showId} showId={showId} />
+  return <HostPanel key={showId} showId={showId} ownerId={session?.user.id} onSwitch={setShowId} />
 }
 
-function HostPanel({ showId }: { showId: string }) {
+type Panel = { showId: string; ownerId: string | undefined; onSwitch: (id: string) => void }
+
+function HostPanel({ showId, ownerId, onSwitch }: Panel) {
   const connect = useShow((s) => s.connect)
   const showExists = useShow((s) => s.showExists)
   const status = useShow((s) => s.status)
@@ -60,8 +62,6 @@ function HostPanel({ showId }: { showId: string }) {
   useEffect(() => {
     void loadContent(showId)
   }, [loadContent, showId])
-  const [active, setActive] = useActiveShow()
-  const activeShow = <ActiveShow showId={showId} active={active} onActive={setActive} />
   useShortcuts()
   useStepTracker(showId)
   useWakeLock(live.isLive && !locked)
@@ -77,7 +77,7 @@ function HostPanel({ showId }: { showId: string }) {
         {/* Skærmen åbnes på computeren. På telefon og tablet ville den bare lægge sig oven på panelet. */}
         <button
           className="btn tone c-cyan hidden min-h-10 text-sm sm:inline-flex pointer-coarse:hidden"
-          onClick={() => window.open(import.meta.env.BASE_URL + (active === showId ? 'tv' : `screen/${showId}`), `screen-${active === showId ? 'tv' : showId}`, 'popup,width=1280,height=720')}
+          onClick={() => window.open(`${import.meta.env.BASE_URL}tv`, 'screen-tv', 'popup,width=1280,height=720')}
         >
           <Tv size={18} /> Åbn skærm
         </button>
@@ -90,9 +90,6 @@ function HostPanel({ showId }: { showId: string }) {
       )}
 
       {contentError && <div className="rounded-xl bg-red-900/60 p-3 text-sm">Indhold: {contentError}</div>}
-
-      {/* Under showet ligger valget i opsætningen, så skærmen ikke skiftes ved et uheld. */}
-      {(!live.isLive || locked || (active !== null && active !== showId)) && activeShow}
 
       {!showExists ? (
         <CreateShow showId={showId} />
@@ -117,7 +114,6 @@ function HostPanel({ showId }: { showId: string }) {
             </div>
           </Fold>
           <Fold title="Opsætning og historik" icon={Settings}>
-            {live.isLive && active === showId && <div className="mb-4">{activeShow}</div>}
             <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
               <SettingsPanel />
               <div className="flex min-w-0 flex-col gap-4">
@@ -145,6 +141,11 @@ function HostPanel({ showId }: { showId: string }) {
             </div>
           </Fold>
         </>
+      )}
+      {ownerId && (
+        <Fold title="Skift quiz" icon={Layers}>
+          <QuizList ownerId={ownerId} showId={showId} onSwitch={onSwitch} />
+        </Fold>
       )}
     </div>
   )
