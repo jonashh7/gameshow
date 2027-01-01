@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { WINNER_SECONDS } from '../../core/music'
 import { standings } from '../../core/scores'
 import type { ScoreEvent, Team } from '../../core/types'
+import { Belt } from './Belt'
 import { Burst } from './Burst'
 import { Fireworks } from './Fireworks'
 import { TeamBadge } from './Scenes'
@@ -24,7 +25,7 @@ const CUE = {
 const HITS = [CUE.reveal, CUE.remembered[0], CUE.newYear, CUE.drop]
 
 /** Showets afslutning i takt med vindersangen. Bliver stående, til hosten skifter. */
-export function WinnerScene({ startedAt, teams, events, endText }: { startedAt: number; teams: Team[]; events: ScoreEvent[]; endText: string }) {
+export function WinnerScene({ startedAt, teams, events, endText, belt = false }: { startedAt: number; teams: Team[]; events: ScoreEvent[]; endText: string; /** Body Slam-udgaven: vinderne får mesterbæltet på. */ belt?: boolean }) {
   // Genindlæses skærmen senere, vises slutbilledet med det samme uden optakt og lyd.
   const [late] = useState(() => Date.now() - startedAt > CUE.end * 1000)
   const { t, blocked } = useSongTime(WINNER_SRC, startedAt, CUE.end)
@@ -64,7 +65,7 @@ export function WinnerScene({ startedAt, teams, events, endText }: { startedAt: 
                   transition={{ duration: 0.47, repeat: Infinity }}
                 />
                 <Fireworks colors={winners.map((w) => w.team.color)} sound={false} />
-                <Winners winners={winners.map((w) => w.team)} score={winners[0]?.score ?? 0} headline={headline} words={CUE.remembered.filter((w) => t >= w).length} />
+                <Winners winners={winners.map((w) => w.team)} score={winners[0]?.score ?? 0} headline={headline} words={CUE.remembered.filter((w) => t >= w).length} belt={belt} />
                 {others.length > 0 && (
                   <motion.div
                     className="absolute inset-x-[80px] bottom-[45px] flex flex-wrap items-center justify-center gap-x-14 gap-y-3 font-retro text-[36px] font-bold"
@@ -148,7 +149,7 @@ function Suspense({ teams, t: time }: { teams: Team[]; t: number }) {
   )
 }
 
-function Winners({ winners, score, headline, words }: { winners: Team[]; score: number; headline: string; words: number }) {
+function Winners({ winners, score, headline, words, belt }: { winners: Team[]; score: number; headline: string; words: number; belt: boolean }) {
   const n = winners.length
   const size = n === 1 ? 420 : n === 2 ? 360 : n <= 4 ? 270 : 170
   const width = n === 1 ? 1600 : Math.floor(1700 / Math.min(n, 4)) - 40
@@ -193,6 +194,11 @@ function Winners({ winners, score, headline, words }: { winners: Team[]; score: 
               <div className="absolute -top-[0.62em] left-1/2 -translate-x-1/2 leading-none" style={{ fontSize: size * 0.28 }}>
                 👑
               </div>
+              {belt && (
+                <motion.div className="absolute bottom-[-0.14em] left-1/2" style={{ fontSize: size, x: '-50%' }} initial={{ y: -900, rotate: -20 }} animate={{ y: 0, rotate: 0 }} transition={{ type: 'spring', stiffness: 170, damping: 14, delay: 0.9 + i * 0.25 }}>
+                  <Belt width={size * 1.25} className="max-w-none" />
+                </motion.div>
+              )}
             </motion.div>
             <div
               className="max-w-full truncate font-retro leading-tight font-black text-white"

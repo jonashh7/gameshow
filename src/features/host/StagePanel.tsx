@@ -2,8 +2,9 @@ import { Check, Pause, Play, QrCode, RotateCcw, Swords, Trophy, Wine, X } from '
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import {
-  BOARD_SIZE, isAnswerImage, isSoundOnly, boardQuestions, boardTurn, passOn, configUsed, guessHint, hasNews, hasPhoneAnswer, isClosest, isReadAloud, isTiebreak, nextTeam, introPenalty, qrOn, needsBoth, snippetLabel, snippetsOf, snippetWorth, turnsPerTeam, usedTiles, type LiveQuestion as LiveQ, type LiveTimer, type Question, type Round, type StartReason,
+  BOARD_SIZE, boardCols, isAnswerImage, isSoundOnly, boardQuestions, boardTurn, passOn, configUsed, guessHint, hasNews, hasPhoneAnswer, isClosest, isReadAloud, isTiebreak, nextTeam, introPenalty, qrOn, needsBoth, snippetLabel, snippetsOf, snippetWorth, turnsPerTeam, usedTiles, type LiveQuestion as LiveQ, type LiveTimer, type Question, type Round, type StartReason,
 } from '../../core/content'
+import { isWrestling } from '../../core/belt'
 import { NEWS } from '../../core/music'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { standings } from '../../core/scores'
@@ -66,9 +67,10 @@ const Text = ({ children }: { children: ReactNode }) => <p className="text-sm te
 
 function CorksButton() {
   const enough = useShow((s) => s.snapshot.teams.length > 1)
+  const ring = useShow((s) => isWrestling(s.snapshot.showId))
   return enough ? (
     <button className="btn tone c-pink" onClick={popCorks}>
-      <Wine size={18} className="shrink-0" /> Ryst flaskerne igen
+      {ring ? <Swords size={18} className="shrink-0" /> : <Wine size={18} className="shrink-0" />} {ring ? 'I ringen igen' : 'Ryst flaskerne igen'}
     </button>
   ) : null
 }
@@ -192,7 +194,7 @@ function LiveQuestion({ title }: { title: string }) {
   const answered = lq.answer !== null
   const playable = q.media !== null && q.media.kind !== 'image'
   return (
-    <Stage title={title} note={isBoard ? lq.category || 'Felt' : lq.task ? 'Opgave' : lq.tiebreak ? 'Ekstra spørgsmål ved uafgjort' : `Spørgsmål ${lq.number} af ${lq.total}`}>
+    <Stage title={title} note={isBoard ? lq.category || 'Felt' : lq.task ? 'Opgave' : lq.tiebreak ? 'Ekstra spørgsmål ved uafgjort' : lq.match ? `Kamp ${lq.number} af ${lq.total}` : `Spørgsmål ${lq.number} af ${lq.total}`}>
       {isReadAloud(r) && !answered && <p className="-mb-1 text-sm font-bold text-cyan-200">📣 Læs op. Teksten står ikke på skærmen{isAnswerImage(q, r) && ', og billedet kommer med svaret'}.</p>}
       <QuestionDetails round={r} q={q} step={lq.step} points={lq.points} note={false} />
       {playable && <MediaButtons q={q} playing={lq.mediaPlaying} played={lq.mediaPlaying || lq.mediaNonce > 0} snippet={lq.snippet} answered={answered} noWrong={!!lq.penalty || isClosest(q)} />}
@@ -369,7 +371,7 @@ function Tiles({ title, round }: { title: string; round: Round }) {
         <TurnPicker label="Hvem vælger felt?" active={boardTurn(round, live.content, teamOrder(teams))} onPick={(id) => setTurn(round, id)} />
         {used.length === 0 && live.content?.kind === 'board' && live.content.why && <p className="mt-1 text-sm text-white/70">{STARTS[live.content.why]}</p>}
       </div>
-      <div id={TILES_ID} className="grid grid-cols-4 gap-1.5 sm:gap-2">
+      <div id={TILES_ID} className={`grid gap-1.5 sm:gap-2 ${boardCols(tiles.length) === 3 ? 'grid-cols-3' : 'grid-cols-4'}`}>
         {tiles.map((q, i) => {
           const isUsed = used.includes(q.id)
           return (

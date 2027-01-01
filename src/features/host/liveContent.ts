@@ -1,3 +1,4 @@
+import { hasMatches } from '../../core/belt'
 import { boardTurn, firstChooser, passOn, qrSetting, isTask, roundTimerMs, timerLeft, configUsed, introVideo, guessHint, hasNews, isTiebreak, publishGuess, nextTeam, introPenalty, publishBoard, publishQuestion, snippetsOf, usedTiles, type Content, type LiveContent, type LiveQuestion, type LiveTimer, type Question, type Round, type StartReason } from '../../core/content'
 import { questionsOf, roundsSorted, useContent } from '../../core/contentStore'
 import { publishMap, route } from '../../core/map'
@@ -220,6 +221,7 @@ export function showQuestion(round: Round, q: Question) {
     used,
     turn: opener,
     opener,
+    ...(hasMatches(round) && { matchFrom: Date.now() }),
   })
   dispatch({ type: 'live.set', patch: { scene: 'content', resumeScene: null, defaultPoints: live.points, content: live } })
   if (!live.task) bindPowerups(q.id) // Double Up og Gratis gæt gemmes til et rigtigt spørgsmål
@@ -242,7 +244,7 @@ export function showBreak(round: Round, next: Question) {
     patch: {
       scene: 'content',
       resumeScene: null,
-      content: { kind: 'break', roundId: round.id, roundTitle: round.title, nextId: next.id, number: numbered.findIndex((x) => x.id === next.id) + 1, total: numbered.length, after: live?.kind === 'question' ? { ...live, mediaPlaying: false } : null },
+      content: { kind: 'break', roundId: round.id, roundTitle: round.title, nextId: next.id, number: numbered.findIndex((x) => x.id === next.id) + 1, total: numbered.length, after: live?.kind === 'question' ? { ...live, mediaPlaying: false } : null, ...(hasMatches(round) && { matches: true as const }) },
     },
   })
 }
@@ -306,6 +308,7 @@ function republish(next: { step?: number; answered?: boolean; mediaPlaying?: boo
     turn: live.turn,
     opener: live.opener,
     missed: live.missed,
+    matchFrom: live.matchFrom,
   })
   // I musikquizzen falder pointene, når der spilles mere af sangen.
   dispatch({ type: 'live.set', patch: { content, ...(content.points !== live.points && { defaultPoints: content.points }) } })

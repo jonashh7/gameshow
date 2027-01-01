@@ -2,11 +2,13 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { INTRO_CUES as cues } from '../../core/introCues'
 import type { Team } from '../../core/types'
+import { Belt } from './Belt'
 import { FaceOff } from './FaceOff'
+import { bang, playFx } from './sound'
 
 export const INTRO_SRC = `${import.meta.env.BASE_URL}audio/intro.mp3`
 
-type Props = { startedAt: number; title: string; teams: Team[] }
+type Props = { startedAt: number; title: string; teams: Team[]; /** Body Slam-udgaven: stemplet hamrer ned over slutbilledet. */ edition?: boolean }
 
 /** 0 = sangen kører, 1 = holdene kommer ind, 2 = titlen lander, 3 = "Lad showet begynde!" */
 type Phase = 0 | 1 | 2 | 3
@@ -15,7 +17,7 @@ type Phase = 0 | 1 | 2 | 3
  * Showets intro. Sang og animation ligger i public/intro/index.html, som selv holder takten og melder,
  * hvornår slutskærmen med de rigtige hold skal ind. Stikordene ligger i core/introCues.ts.
  */
-export function IntroScene({ startedAt, title, teams }: Props) {
+export function IntroScene({ startedAt, title, teams, edition = false }: Props) {
   const frame = useRef<HTMLIFrameElement>(null)
   const [phase, setPhase] = useState<Phase>(0)
   const [blocked, setBlocked] = useState(false)
@@ -54,12 +56,46 @@ export function IntroScene({ startedAt, title, teams }: Props) {
         )}
       </AnimatePresence>
 
+      {edition && <EditionStamp startedAt={startedAt} />}
+
       {blocked && (
         <div className="absolute top-6 right-6 rounded-xl bg-red-700/90 px-6 py-3 font-retro text-[28px] text-white">
           Lyd blokeret: klik på skærmen før du går live
         </div>
       )}
     </div>
+  )
+}
+
+/** Så længe efter introens begyndelse rammer stemplet. Sangens sidste slag er ved 20,5. Her skal Jonas' lydklip ind, når det er lavet. */
+const STAMP_AT = 21.9
+
+/** "Nytår? Nej!": klokken lyder, og BODYSLAM EDITION hamrer ned over holdene. */
+function EditionStamp({ startedAt }: { startedAt: number }) {
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    const wait = startedAt + STAMP_AT * 1000 - Date.now()
+    const timer = setTimeout(() => {
+      setOn(true)
+      if (wait < -1000) return // genindlæst bagefter: uden lyd
+      bang()
+      playFx('ringklokke', 0)
+    }, Math.max(0, wait))
+    return () => clearTimeout(timer)
+  }, [startedAt])
+  if (!on) return null
+  return (
+    <motion.div className="absolute inset-0" animate={{ x: [0, -26, 20, -12, 0], y: [0, 16, -12, 6, 0] }} transition={{ delay: 0.16, duration: 0.45 }} data-edition>
+      <motion.div className="absolute inset-0 bg-[#07030d]" initial={{ opacity: 0 }} animate={{ opacity: 0.72 }} transition={{ duration: 0.16 }} />
+      <motion.div className="absolute inset-0 flex flex-col items-center justify-center" initial={{ scale: 5, rotate: -18, opacity: 0 }} animate={{ scale: 1, rotate: -6, opacity: 1 }} transition={{ duration: 0.18, ease: 'easeIn' }}>
+        <Belt width={760} />
+        <div className="-mt-2 border-y-[14px] border-[#ffd21f] bg-[#c1121f] px-20 py-5 text-center font-retro font-black text-white" style={{ boxShadow: '0 30px 90px #000' }}>
+          <div className="text-[190px] leading-none" style={{ textShadow: '0 10px 0 #5c0610' }}>BODYSLAM</div>
+          <div className="mt-2 text-[92px] leading-none tracking-[0.34em] text-[#ffe14d]">EDITION</div>
+        </div>
+      </motion.div>
+      <motion.div className="absolute inset-0 bg-white" initial={{ opacity: 0 }} animate={{ opacity: [0, 0.9, 0] }} transition={{ delay: 0.14, duration: 0.5, times: [0, 0.1, 1] }} />
+    </motion.div>
   )
 }
 

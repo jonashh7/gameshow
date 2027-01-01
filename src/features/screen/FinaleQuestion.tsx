@@ -9,8 +9,8 @@ import { playFx } from './sound'
 import { STAGE_H } from './Stage'
 
 /** Overgangen til et nyt spørgsmål. Den sidste får lidt længere tid. Slaget i lyden rammer efter 1 sekund (scripts/make-lead-sound.py). */
-const TRANSITION_MS = 2500
-const LAST_MS = 3300
+export const TRANSITION_MS = 2500
+export const LAST_MS = 3300
 const HIT = 1
 /** Lys og ild tegnes lidt grovere end resten. Det kan ikke ses i farten, men halverer arbejdet for grafikkortet. */
 const CHAOS_SCALE = 2 / 3
@@ -18,7 +18,7 @@ const CHAOS_SCALE = 2 / 3
 let introduced = ''
 
 /** Hvor vild er overgangen? Fra det første spørgsmål til det sidste. */
-const levelOf = (n: number, total: number) => (total < 2 ? LEVELS.length - 1 : Math.round(((n - 1) / (total - 1)) * (LEVELS.length - 1)))
+export const levelOf = (n: number, total: number) => (total < 2 ? LEVELS.length - 1 : Math.round(((n - 1) / (total - 1)) * (LEVELS.length - 1)))
 
 /**
  * Spørgsmål, som hosten selv læser op. Teksten er slet ikke sendt til skærmen, så ingen kan læse sig til et forspring.
@@ -82,13 +82,14 @@ export function FinaleQuestion({ q }: { q: LiveQuestion }) {
         </div>
       )}
 
-      <AnimatePresence>{!calm && !answered && <Transition number={q.number} level={levelOf(q.number, q.total)} last={last} tiebreak={q.tiebreak} />}</AnimatePresence>
+      <AnimatePresence>{!calm && !answered && <Transition number={q.number} level={levelOf(q.number, q.total)} end={last ? (q.tiebreak ? { words: ['OMKAMP', 'DET STÅR LIGE'], size: 140 } : { words: ['SIDSTE', 'SPØRGSMÅL'], size: 200 }) : undefined} />}</AnimatePresence>
     </motion.div>
   )
 }
 
 /** Lys, lyn og ild over hele skærmen, og så lander nummeret med et brag. */
-function Transition({ number, level, last, tiebreak }: { number: number; level: number; last: boolean; tiebreak?: boolean }) {
+export function Transition({ number, level, end }: { number: number; level: number; /** Det sidste spørgsmål: to linjer i stedet for nummeret, og størrelsen på den nederste. */ end?: { words: [string, string]; size: number } }) {
+  const last = end !== undefined
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const g = canvas.current?.getContext('2d', { alpha: false })
@@ -113,10 +114,10 @@ function Transition({ number, level, last, tiebreak }: { number: number; level: 
       {last ? (
         <div className="absolute inset-0 flex flex-col items-center justify-center pb-[80px]">
           <motion.div className="will-change-transform" initial={{ x: -2200 }} animate={{ x: 0 }} transition={slam}>
-            <GlowText text={tiebreak ? 'OMKAMP' : 'SIDSTE'} size={270} line={1.1} color={color} />
+            <GlowText text={end.words[0]} size={270} line={1.1} color={color} />
           </motion.div>
           <motion.div className="will-change-transform" initial={{ x: 2200 }} animate={{ x: 0 }} transition={slam}>
-            <GlowText text={tiebreak ? 'DET STÅR LIGE' : 'SPØRGSMÅL'} size={tiebreak ? 140 : 200} line={1.1} color={color} />
+            <GlowText text={end.words[1]} size={end.size} line={1.1} color={color} />
           </motion.div>
         </div>
       ) : (

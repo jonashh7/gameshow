@@ -1,13 +1,15 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import type { LiveMap, MapStop } from '../../core/content'
+import { isWrestling } from '../../core/belt'
 import { withBuzzer } from '../../core/map'
+import { useShow } from '../../core/store'
 import type { Team } from '../../core/types'
 import { Burst } from './Burst'
 import { Cassette } from './Cassette'
 import { PerkGiven } from './PerkGiven'
 import { TeamBadge } from './Scenes'
-import { powerUp, tick } from './sound'
+import { playFx, powerUp, tick } from './sound'
 
 const STEP_MS = 2600
 const HOLD_MS = 5000
@@ -153,7 +155,8 @@ export function MapScene({ map, teams }: { map: LiveMap; teams: Team[] }) {
     }, trip.origin === undefined ? MOVE_MS : 200)
     const pick = setTimeout(() => {
       setPhase('picked')
-      powerUp()
+      if (isWrestling(useShow.getState().snapshot.showId)) playFx('ringklokke')
+      else powerUp()
     }, PICK_MS)
     return () => {
       clearTimeout(move)

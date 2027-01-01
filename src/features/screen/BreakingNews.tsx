@@ -3,6 +3,8 @@ import { memo, useEffect, useState, type ReactNode } from 'react'
 import { NEWS } from '../../core/music'
 import type { Team } from '../../core/types'
 import { TeamBadge } from './Scenes'
+import { isWrestling } from '../../core/belt'
+import { useShow } from '../../core/store'
 import { Newsreader } from './Newsreader'
 import { useSongTime } from './useSongTime'
 
@@ -39,6 +41,8 @@ export function BreakingNews({ startedAt, teams }: { startedAt: number; teams: T
     if (sting && !late && scope.current) void animate(scope.current, { x: [0, -24, 18, -8, 0], y: [0, 12, -10, 4, 0] }, { duration: 0.4 })
   }, [sting, late, animate, scope])
 
+  const mask = isWrestling(useShow((s) => s.snapshot.showId))
+
   if (t < 0) return null
   const headline = HEADLINES.findLast((h) => t >= h.at) ?? HEADLINES[0]
   return (
@@ -49,7 +53,7 @@ export function BreakingNews({ startedAt, teams }: { startedAt: number; teams: T
           {t >= STUDIO - 0.2 && (
             <>
               <Studio />
-              <Picture t={t} now={now} teams={teams} />
+              <Picture t={t} now={now} teams={teams} mask={mask} />
               <LowerThird headline={headline.text} />
             </>
           )}
@@ -168,11 +172,11 @@ const Ticker = memo(() => (
 ))
 
 /** Værten byder velkommen i studiet, så overtager grafikken, og til sidst er vi tilbage hos værten. */
-function Picture({ t, now, teams }: { t: number; now: () => number; teams: Team[] }) {
-  if (t >= PRIZE) return <Newsreader key="slut" now={now}><Medal /></Newsreader>
+function Picture({ t, now, teams, mask }: { t: number; now: () => number; teams: Team[]; mask: boolean }) {
+  if (t >= PRIZE) return <Newsreader key="slut" now={now} mask={mask}><Medal /></Newsreader>
   if (t >= SOUND) return <Shown key="lyd"><Mouth teams={teams} /></Shown>
   if (t >= NEON) return <Shown key="budget"><Budget t={t} /></Shown>
-  return <Newsreader key="start" now={now}><Crash /></Newsreader>
+  return <Newsreader key="start" now={now} mask={mask}><Crash /></Newsreader>
 }
 
 const Shown = ({ children }: { children: ReactNode }) => (

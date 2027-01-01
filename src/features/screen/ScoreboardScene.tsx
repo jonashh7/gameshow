@@ -5,16 +5,17 @@ import { useSongOver } from '../../core/useIntroOver'
 import type { ScoreEvent, Team } from '../../core/types'
 import { columns, createChampagne } from './champagneArt'
 import { IntroBackdrop } from './IntroBackdrop'
+import { createRing } from './ringArt'
 import { useScorePops } from './useScorePops'
 
 /**
  * Stillingen: hvert hold er etiketten på en champagneflaske, og proppen svæver på strålen ud for holdets point.
  * Med `startedAt` bliver flaskerne først rystet og åbnet. Scenen bliver stående bagefter, så der ikke er noget skift.
  */
-export function ScoreboardScene({ startedAt = null, teams, events }: { startedAt?: number | null; teams: Team[]; events: ScoreEvent[] }) {
+export function ScoreboardScene({ startedAt = null, teams, events, ring = false }: { startedAt?: number | null; teams: Team[]; events: ScoreEvent[]; /** Body Slam-udgaven: holdene slås i ringen i stedet. */ ring?: boolean }) {
   const show = startedAt !== null
   const [champagne] = useState(() => {
-    const c = createChampagne(show)
+    const c = ring ? createRing(show) : createChampagne(show)
     c.update(teams, events)
     return c
   })
@@ -42,18 +43,18 @@ export function ScoreboardScene({ startedAt = null, teams, events }: { startedAt
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18, x: { duration: 0.3, repeat: Infinity, ease: 'linear' } }}
           >
-            RYST!
+            {ring ? 'KAMP!' : 'RYST!'}
           </motion.div>
         )}
       </AnimatePresence>
       {teams.length === 0 && <div className="absolute inset-x-0 top-[480px] text-center font-retro text-[44px] text-white/60">Ingen hold endnu</div>}
-      {done && <Pops teams={teams} events={events} order={rows.map((r) => r.team.id)} />}
+      {done && <Pops teams={teams} events={events} order={rows.map((r) => r.team.id)} ring={ring} />}
     </div>
   )
 }
 
 /** Giver hosten point, mens stillingen er fremme, ses det på flasken, og proppen flytter sig. */
-function Pops({ teams, events, order }: { teams: Team[]; events: ScoreEvent[]; order: string[] }) {
+function Pops({ teams, events, order, ring }: { teams: Team[]; events: ScoreEvent[]; order: string[]; ring: boolean }) {
   const pops = useScorePops(teams, events)
   const { size, x } = columns(order.length)
   return (
@@ -62,7 +63,7 @@ function Pops({ teams, events, order }: { teams: Team[]; events: ScoreEvent[]; o
         <motion.div
           key={p.key}
           className={`absolute rounded-full border-4 border-[#0b0614] px-6 py-1 font-retro font-black text-black ${p.delta > 0 ? 'bg-neon-yellow' : 'bg-red-400'}`}
-          style={{ left: x(order.indexOf(p.team.id)) + 90 * size, top: 990 - 450 * size, fontSize: 34 + 34 * size }}
+          style={{ left: x(order.indexOf(p.team.id)) + 90 * size, top: ring ? 850 : 990 - 450 * size, fontSize: 34 + 34 * size }}
           initial={{ scale: 0, rotate: -40 }}
           animate={{ scale: 1, rotate: 10 }}
           exit={{ scale: 0 }}

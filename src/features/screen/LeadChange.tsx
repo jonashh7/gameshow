@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { scoresHidden, showsScoreBar } from '../../core/feedback'
 import { leadChange, type LeadChange as Change } from '../../core/lead'
 import type { LiveState, ScoreEvent, Team } from '../../core/types'
+import { Belt } from './Belt'
 import { TeamBadge } from './Scenes'
 import { playFx } from './sound'
 
@@ -16,7 +17,7 @@ const SHOW_MS = 4600
 const FRESH_MS = 20_000
 
 /** Effekten, når et andet hold overtager føringen. Venter, hvis uret kører, og kommer ikke under introer. */
-export function LeadChange({ teams, events, live }: { teams: Team[]; events: ScoreEvent[]; live: LiveState }) {
+export function LeadChange({ teams, events, live, slam = false }: { teams: Team[]; events: ScoreEvent[]; live: LiveState; /** Body Slam-udgaven: det gamle førerhold bliver løftet og smækket i måtten. */ slam?: boolean }) {
   const seen = useRef<Set<string> | null>(null)
   const [waiting, setWaiting] = useState<string | null>(null)
   const [shown, setShown] = useState<string | null>(null)
@@ -57,7 +58,7 @@ export function LeadChange({ teams, events, live }: { teams: Team[]; events: Sco
   }, [shown])
 
   // Fortrydes pointene, eller bliver der lige, forsvinder effekten med det samme.
-  return <AnimatePresence>{change && shown === change.id && allowed && <Overtaking key={change.id} change={change} />}</AnimatePresence>
+  return <AnimatePresence>{change && shown === change.id && allowed && <Overtaking key={change.id} change={change} slam={slam} />}</AnimatePresence>
 }
 
 // Tiderne passer med lyden: scripts/make-lead-sound.py.
@@ -74,8 +75,35 @@ const SPARKS = Array.from({ length: 28 }, (_, i) => {
   return { x: Math.cos(a) * far * 1.3, y: Math.sin(a) * far * 0.8, turn: (i * 83) % 540, gold: i % 2 === 0 }
 })
 
+/** Det gamle førerhold bliver løftet op på hovedet og hamret ned i gulvet på slaget. Så ligger det fladt med revner under sig. */
+function Slammed({ team }: { team: Team }) {
+  const end = HIT + 0.5
+  const at = (s: number) => s / end
+  return (
+    <>
+      <motion.svg className="absolute" style={{ left: 250, top: 235 }} width={760} height={220} viewBox="-380 -110 760 220" initial={{ opacity: 0, scale: 0.5 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: HIT, duration: 0.12 }}>
+        <g fill="none" stroke={team.color} strokeWidth={9} strokeLinecap="round" strokeLinejoin="round">
+          <path d="M-60 0 L-150 -28 L-210 -8 L-340 -44 M-70 24 L-180 52 L-250 40 L-330 78 M60 0 L150 -34 L230 -12 L350 -50 M70 26 L170 46 L230 82 L340 70 M0 40 L-14 76 L12 104" />
+        </g>
+      </motion.svg>
+      <motion.div
+        className="absolute"
+        style={{ left: -OLD / 2, top: -OLD / 2, width: OLD }}
+        initial={{ scale: 0.6 }}
+        animate={{ x: [0, 0, 60, 630, 630, 630], y: [0, 0, -330, 250, 190, 250], rotate: [0, 0, 160, 180, 176, 180], scaleX: [0.6, 1, 1, 1.25, 1, 1.05], scaleY: [0.6, 1, 1, 0.3, 0.55, 0.45] }}
+        transition={{ duration: end, times: [0, at(0.22), at(0.66), at(HIT), at(HIT + 0.2), 1], ease: ['easeOut', 'easeOut', 'easeIn', 'easeOut', 'easeIn'] }}
+      >
+        <TeamBadge team={team} size={OLD} />
+      </motion.div>
+      <motion.div className="absolute w-[620px] truncate text-center text-[40px]" style={{ left: 320, top: 60, color: team.color }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: HIT + 0.3 }}>
+        💫 {team.name} 💫
+      </motion.div>
+    </>
+  )
+}
+
 /** Udfordreren kommer drønende, skubber førerholdet væk og tager kronen. Kun flytning og gennemsigtighed animeres, så det ikke hakker. */
-function Overtaking({ change: { from, to, score } }: { change: Change }) {
+function Overtaking({ change: { from, to, score }, slam }: { change: Change; slam: boolean }) {
   // Orbitron er ca. 0,85 em bred pr. tegn.
   const nameSize = Math.max(44, Math.min(110, Math.floor(1700 / (to.name.length * 0.85))))
   const pop = { delay: HIT, type: 'spring', stiffness: 260, damping: 15 } as const
@@ -112,12 +140,12 @@ function Overtaking({ change: { from, to, score } }: { change: Change }) {
         animate={{ opacity: 1, scale: 1 }}
         transition={{ ...pop, opacity: { delay: HIT, duration: 0.08 } }}
       >
-        FØRINGEN SKIFTER!
+        {slam ? 'BODY SLAM!' : 'FØRINGEN SKIFTER!'}
       </motion.div>
 
       <div className="absolute top-[530px] left-1/2">
         {/* Det gamle førerhold */}
-        <motion.div
+        {slam ? <Slammed team={from} /> : <motion.div
           className="absolute"
           style={{ left: -OLD / 2, top: -OLD / 2, width: OLD }}
           initial={{ scale: 0.6, x: 0, y: 0, rotate: 0 }}
@@ -128,15 +156,15 @@ function Overtaking({ change: { from, to, score } }: { change: Change }) {
           <div className="absolute top-full left-1/2 mt-5 w-[700px] -translate-x-1/2 truncate text-center text-[52px]" style={{ color: from.color }}>
             {from.name}
           </div>
-        </motion.div>
+        </motion.div>}
 
         {/* Udfordreren */}
         <motion.div
           className="absolute rounded-3xl"
           style={{ left: -NEW / 2, top: -NEW / 2, width: NEW, boxShadow: `0 0 90px 10px ${to.color}` }}
           initial={{ x: -1500, rotate: -8 }}
-          animate={{ x: [-1500, 0, 46, 0], rotate: [-8, -8, 3, 0] }}
-          transition={{ delay: HIT - 0.32, duration: 0.8, times: [0, 0.4, 0.6, 1], ease: ['easeIn', 'easeOut', 'easeInOut'] }}
+          animate={slam ? { x: [-1500, -40, -40, 0], rotate: [-8, 0, 10, 0], y: [0, 0, 0, 0] } : { x: [-1500, 0, 46, 0], rotate: [-8, -8, 3, 0] }}
+          transition={slam ? { duration: HIT + 0.35, times: [0, 0.24, 0.76, 1], ease: ['easeIn', 'easeInOut', 'easeOut'] } : { delay: HIT - 0.32, duration: 0.8, times: [0, 0.4, 0.6, 1], ease: ['easeIn', 'easeOut', 'easeInOut'] }}
         >
           <TeamBadge team={to} size={NEW} />
         </motion.div>
@@ -163,7 +191,7 @@ function Overtaking({ change: { from, to, score } }: { change: Change }) {
           }}
           transition={{ duration: CROWNED + 0.25, times: FLIGHT, ease: ['linear', 'easeOut', 'easeIn', 'easeOut', 'easeIn'] }}
         >
-          👑
+          {slam ? <Belt width={430} style={{ margin: '24px 0 0 -65px' }} className="max-w-none" /> : '👑'}
         </motion.div>
       </div>
 
@@ -176,7 +204,7 @@ function Overtaking({ change: { from, to, score } }: { change: Change }) {
         <div className="truncate px-[60px] leading-tight" style={{ color: to.color, fontSize: nameSize, textShadow: '0 6px 0 #07030d' }}>
           {to.name}
         </div>
-        <div className="mt-2 text-[56px] leading-tight text-white">fører nu med {score} point</div>
+        <div className="mt-2 text-[56px] leading-tight text-white">{slam ? 'tager bæltet og fører' : 'fører nu'} med {score} point</div>
       </motion.div>
     </motion.div>
   )

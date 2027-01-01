@@ -16,7 +16,7 @@ export function BreakScene({ b, teams }: { b: LiveBreak; teams: Team[] }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const posters = usePosters(teams)
   const events = useShow((s) => s.snapshot.events)
-  const { number, total } = b
+  const { number, total, matches } = b
   useEffect(() => {
     const g = canvas.current?.getContext('2d')
     if (!g) return
@@ -41,7 +41,7 @@ export function BreakScene({ b, teams }: { b: LiveBreak; teams: Team[] }) {
     <motion.div className="absolute inset-0 bg-black" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }} data-break>
       <canvas ref={canvas} width={W} height={H} className="h-full w-full" />
       <div className="absolute inset-x-0 top-[44px] flex flex-col items-center text-center whitespace-nowrap">
-        <div className="font-retro text-[72px] leading-none font-black neon-cyan">{number === total ? 'SIDSTE SPØRGSMÅL' : `SPØRGSMÅL ${number} AF ${total}`}</div>
+        <div className="font-retro text-[72px] leading-none font-black neon-cyan">{matches ? (number === total ? 'HOVEDKAMPEN' : `KAMP ${number} AF ${total}`) : number === total ? 'SIDSTE SPØRGSMÅL' : `SPØRGSMÅL ${number} AF ${total}`}</div>
         <div className="mt-[20px] font-retro text-[36px] leading-none font-bold text-neon-yellow">{number === total ? 'Er I klar ved buzzeren?' : 'Snart går det løs igen'}</div>
       </div>
       <Leader standing={standings(teams, events)} />

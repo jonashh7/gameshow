@@ -251,7 +251,7 @@ function score(g: G, x: number, y: number, s: number, p: Pour, width: number, si
   at(g, x + 62 * size + px * 0.18, y - 34 * size, grow, 0, () => neonText(g, String(value), px, p.team.color, 'left'))
 }
 
-function neonText(g: G, text: string, px: number, color: string, align: CanvasTextAlign) {
+export function neonText(g: G, text: string, px: number, color: string, align: CanvasTextAlign) {
   g.font = RETRO(px)
   g.textAlign = align
   g.textBaseline = 'middle'
@@ -316,7 +316,7 @@ const splat = (g: G, kind: number) =>
   })
 
 const photos = new Map<string, HTMLImageElement>()
-function photoOf(url: string) {
+export function photoOf(url: string) {
   let img = photos.get(url)
   if (!img) {
     img = new Image()
@@ -465,7 +465,7 @@ function glass(g: G, team: Team) {
 
 const names = new Map<string, { text: string; px: number; y: number }[]>()
 /** Navnet under flasken på én linje, hvis det kan læses, ellers på to. */
-function neonName(g: G, { name }: Team, width: number) {
+export function neonName(g: G, { name }: Team, width: number) {
   const key = [name, width, document.fonts.check(RETRO(40))].join('|')
   let lines = names.get(key)
   if (!lines) {
