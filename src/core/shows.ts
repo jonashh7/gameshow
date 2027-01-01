@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { isWrestling } from './belt'
 import { scoresByTeam, standings } from './scores'
 import type { Snapshot } from './types'
 import { check } from './sync/errors'
@@ -26,6 +27,11 @@ export async function fetchShows(db: SupabaseClient, ownerId: string): Promise<S
   return (rows ?? []).map((r) => ({ id: r.id, title: r.name, subtitle: r.subtitle, locked: r.locked }))
 }
 
+/** En kopi kan hedde det samme som den quiz, den er lavet af, så udgaven og låsen står forrest, hvor de ikke klippes af på en telefon. */
+export function showLabel(s: ShowInfo): string {
+  return [isWrestling(s.id) && 'BODYSLAM EDITION', s.locked && 'Låst', s.title].filter(Boolean).join(' · ')
+}
+
 export async function setLocked(db: SupabaseClient, showId: string, locked: boolean) {
   check(await db.from('shows').update({ locked }).eq('id', showId))
 }
@@ -42,12 +48,11 @@ function rememberedShow(): string {
   }
 }
 
-/** Uden net bruges den, der var aktiv, sidst siden blev åbnet på denne enhed. */
-export async function fetchActiveShow(db: SupabaseClient | null): Promise<string> {
-  if (!db) return rememberedShow()
+/** null, hvis databasen ikke svarer. */
+export async function readActiveShow(db: SupabaseClient): Promise<string | null> {
   try {
     const row = check(await db.from('site').select('active_show').maybeSingle())
-    if (!row) return rememberedShow()
+    if (!row) return null
     try {
       localStorage.setItem(ACTIVE_KEY, row.active_show)
     } catch {
@@ -55,8 +60,13 @@ export async function fetchActiveShow(db: SupabaseClient | null): Promise<string
     }
     return row.active_show
   } catch {
-    return rememberedShow()
+    return null
   }
+}
+
+/** Uden net bruges den, der var aktiv, sidst siden blev åbnet på denne enhed. */
+export async function fetchActiveShow(db: SupabaseClient | null): Promise<string> {
+  return (db && (await readActiveShow(db))) ?? rememberedShow()
 }
 
 export async function setActiveShow(db: SupabaseClient, showId: string) {

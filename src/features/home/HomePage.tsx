@@ -14,7 +14,16 @@ import { CopyDialog } from './CopyDialog'
 export function HomePage() {
   const { needsLogin, loading, session } = useHostAuth()
   if (loading) return null
-  if (needsLogin) return <LoginForm />
+  if (needsLogin)
+    return (
+      <>
+        {/* Skærmen kræver ikke login. Den viser den quiz, der er valgt i kontrolpanelet. */}
+        <div className="mx-auto mt-16 max-w-sm p-4">
+          <Link to="/tv" className="btn tone c-cyan min-h-16 w-full text-xl font-black"><Tv size={24} /> Åbn skærmen</Link>
+        </div>
+        <LoginForm />
+      </>
+    )
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4 p-3 pt-8 pb-16 sm:p-6">
       <h1 className="font-display text-4xl leading-tight neon-pink sm:text-5xl">MINE QUIZZER</h1>
@@ -56,7 +65,7 @@ function Shows({ ownerId }: { ownerId: string }) {
 
   return (
     <>
-      <p className="text-sm text-white/60">Den aktive quiz er den, de korte adresser /tv og /vaert og gæsternes svarskilt følger.</p>
+      <p className="text-sm text-white/60">Skærmen på /tv og gæsternes svarskilt viser den quiz, der er valgt her eller øverst i kontrolpanelet.</p>
       {error && <p className="rounded-xl bg-red-900/60 p-3 text-sm">Det gik ikke: {error}</p>}
       {!data && !error && <p className="text-white/60">Henter quizzer…</p>}
       {data?.shows.map((s) => {
@@ -70,14 +79,14 @@ function Shows({ ownerId }: { ownerId: string }) {
               </div>
               <div className="flex shrink-0 gap-1 text-xs font-bold">
                 {s.locked && <span className="flex items-center gap-1 rounded-full bg-white/10 px-3 py-1"><Lock size={12} /> Låst</span>}
-                {active && <span className="rounded-full bg-neon-cyan px-3 py-1 text-black">Aktiv</span>}
+                {active && <span className="rounded-full bg-neon-cyan px-3 py-1 text-black">På skærmen</span>}
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               <Link to={`/host/${s.id}`} className="btn tone c-pink text-sm"><SlidersHorizontal size={18} /> Kontrolpanel</Link>
-              <Link to={`/screen/${s.id}`} className="btn tone c-cyan text-sm"><Tv size={18} /> Skærm</Link>
+              <Link to={active ? '/tv' : `/screen/${s.id}`} className="btn tone c-cyan text-sm"><Tv size={18} /> Skærm</Link>
               {!s.locked && <Link to={`/host/${s.id}/indhold`} className="btn tone c-blue text-sm"><Pencil size={18} /> Spørgsmål</Link>}
-              {!active && <button className="btn tone c-green text-sm" onClick={() => void run(() => setActiveShow(db, s.id))}><Radio size={18} /> Gør aktiv</button>}
+              {!active && <button className="btn tone c-green text-sm" onClick={() => void run(() => setActiveShow(db, s.id))}><Radio size={18} /> Vis på skærmen</button>}
               <button className="btn tone c-slate text-sm" onClick={() => setCopying(s)}><Copy size={18} /> Kopiér</button>
               {s.locked ? (
                 <button className="btn tone c-slate text-sm" onClick={() => setUnlocking(s)}><LockOpen size={18} /> Lås op</button>
