@@ -48,6 +48,14 @@ export async function saveSongs(songs: { questionId: string; file: File }[]) {
   await write((store) => songs.forEach((s) => store.put({ name: s.file.name, file: s.file } satisfies Song, s.questionId)))
 }
 
+/** En kopieret quiz får nye spørgsmål. Sangfilerne på denne computer følger med over. */
+export async function copySongs(ids: [from: string, to: string][]) {
+  const store = (await open()).transaction(STORE).objectStore(STORE)
+  const songs = await Promise.all(ids.map(async ([from, to]) => [to, await done<Song | undefined>(store.get(from))] as const))
+  const found = songs.filter((s): s is [string, Song] => s[1] !== undefined)
+  if (found.length) await write((st) => found.forEach(([to, song]) => st.put(song, to)))
+}
+
 export const removeSong = (questionId: string) => write((store) => store.delete(questionId))
 
 /** Beder browseren om aldrig selv at rydde op i filerne. Svaret er nej, hvis den ikke vil love det. */

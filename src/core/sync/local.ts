@@ -43,7 +43,7 @@ export function setAsideLocal(showId: string) {
  * De må ikke bruges: de kan få siden til at gå ned og overskrive nyere data.
  */
 export function isCurrent(s: Snapshot): boolean {
-  return Object.keys(initialLive()).every((k) => k in (s.live ?? {}))
+  return 'endText' in s && Object.keys(initialLive()).every((k) => k in (s.live ?? {}))
 }
 
 type Msg = { kind: 'snapshot'; snapshot: Snapshot } | { kind: 'hello' }

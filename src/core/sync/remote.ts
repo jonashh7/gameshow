@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { LiveContent, PhoneAnswer } from '../content'
 import type { LiveState, Mutation, ScoreEvent, Snapshot, Team } from '../types'
-import { initialLive } from '../types'
+import { DEFAULT_END_TEXT, initialLive } from '../types'
 import { check, checkInsert } from './errors'
 import { initialWheel, type Powerups, type WheelState } from '../wheel'
 
@@ -98,13 +98,15 @@ export async function fetchSnapshot(db: SupabaseClient, showId: string): Promise
     db.from('score_events').select('*').eq('show_id', showId).order('created_at').order('id'),
     db.from('live_state').select('*').eq('show_id', showId).maybeSingle(),
   ])
-  const showRow = check(show) as { id: string; name: string; subtitle?: string } | null
+  const showRow = check(show) as { id: string; name: string; subtitle?: string; end_text?: string; locked?: boolean } | null
   if (!showRow) return null
   const liveRow = check(live) as LiveRow | null
   return {
     showId,
     title: showRow.name,
     subtitle: showRow.subtitle ?? '',
+    endText: showRow.end_text ?? DEFAULT_END_TEXT,
+    locked: showRow.locked ?? false,
     teams: (check(teams) as TeamRow[]).map(teamFromRow),
     events: (check(events) as EventRow[]).map(eventFromRow),
     live: liveRow ? liveFromRow(liveRow) : initialLive(),
@@ -162,7 +164,7 @@ export async function applyRemote(db: SupabaseClient, m: Mutation, now: Snapshot
       check(await db.from('score_events').delete().eq('show_id', showId))
       return
     case 'show.rename':
-      check(await db.from('shows').update({ name: m.title, subtitle: m.subtitle }).eq('id', showId))
+      check(await db.from('shows').update({ name: m.title, subtitle: m.subtitle, end_text: m.endText }).eq('id', showId))
       return
     case 'live.set':
       check(await db.from('live_state').upsert(liveToRow(showId, now.live)))

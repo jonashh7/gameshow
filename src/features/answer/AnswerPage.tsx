@@ -1,9 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { fetchActiveShow } from '../../core/shows'
 import { supabase } from '../../core/supabase'
 import { followPhoneQuestion, type PhoneQuestion } from '../../core/sync/remote'
-
-/** QR-koden er kort og uden showets navn, så siden følger altid nytårsshowet. */
-const SHOW_ID = 'nytaar-2026'
 
 const MAX_LENGTH = 200
 const MIN_SIZE = 20
@@ -21,9 +19,20 @@ export function AnswerPage() {
     document.title = 'Jeres svar'
   }, [])
   useEffect(() => {
-    if (!supabase) return
-    // Samme spørgsmål igen må ikke tegne noget om, mens der skrives.
-    return followPhoneQuestion(supabase, SHOW_ID, (q) => setQuestion((old) => (old.id === q.id && old.kind === q.kind ? old : q)))
+    const db = supabase
+    if (!db) return
+    // QR-koden er kort og uden quizzens navn, så siden følger den aktive quiz.
+    let stop: (() => void) | undefined
+    let gone = false
+    void fetchActiveShow(db).then((showId) => {
+      if (gone) return
+      // Samme spørgsmål igen må ikke tegne noget om, mens der skrives.
+      stop = followPhoneQuestion(db, showId, (q) => setQuestion((old) => (old.id === q.id && old.kind === q.kind ? old : q)))
+    })
+    return () => {
+      gone = true
+      stop?.()
+    }
   }, [])
 
   // Et nyt spørgsmål begynder med et tomt skilt.

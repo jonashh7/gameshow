@@ -24,6 +24,8 @@ function loadLocal(showId: string): Content {
 type ContentStore = {
   showId: string
   content: Content
+  /** En låst quiz kan læses, men ikke rettes. */
+  locked: boolean
   loading: boolean
   error: string | null
   load: (showId: string) => Promise<void>
@@ -70,6 +72,7 @@ export const useContent = create<ContentStore>((set, get) => {
   })
 
   const commit = (content: Content, op?: Op) => {
+    if (get().locked) return
     const showId = get().showId
     set({ content })
     try {
@@ -86,17 +89,19 @@ export const useContent = create<ContentStore>((set, get) => {
   return {
     showId: '',
     content: empty(),
+    locked: false,
     loading: false,
     error: null,
 
     load: async (showId) => {
-      set({ showId, content: loadLocal(showId), loading: !!supabase, error: null })
+      set({ showId, content: loadLocal(showId), locked: false, loading: !!supabase, error: null })
       if (!supabase) return
       try {
         await outbox.flush(showId)
         const rev = outbox.rev(showId)
-        const c = await remote.fetchContent(supabase, showId)
+        const { locked, ...c } = await remote.fetchContent(supabase, showId)
         if (get().showId !== showId) return
+        set({ locked })
         // Er der ændringer, databasen ikke har fået, er det denne enheds udgave, der gælder.
         if (outbox.pending(showId) > 0 || outbox.rev(showId) !== rev) return set({ loading: false })
         set({ content: c, loading: false })

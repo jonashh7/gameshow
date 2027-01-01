@@ -24,7 +24,7 @@ const CUE = {
 const HITS = [CUE.reveal, CUE.remembered[0], CUE.newYear, CUE.drop]
 
 /** Showets afslutning i takt med vindersangen. Bliver stående, til hosten skifter. */
-export function WinnerScene({ startedAt, teams, events }: { startedAt: number; teams: Team[]; events: ScoreEvent[] }) {
+export function WinnerScene({ startedAt, teams, events, endText }: { startedAt: number; teams: Team[]; events: ScoreEvent[]; endText: string }) {
   // Genindlæses skærmen senere, vises slutbilledet med det samme uden optakt og lyd.
   const [late] = useState(() => Date.now() - startedAt > CUE.end * 1000)
   const { t, blocked } = useSongTime(WINNER_SRC, startedAt, CUE.end)
@@ -41,7 +41,7 @@ export function WinnerScene({ startedAt, teams, events }: { startedAt: number; t
   const winners = rows.filter((r) => r.rank === 1)
   const others = rows.filter((r) => r.rank > 1)
   const headline =
-    late || t >= CUE.newYear ? 'Godt nytår!'
+    late || t >= CUE.newYear ? endText
     : t >= CUE.remembered[0] ? 'remembered'
     : winners.length > 1 ? 'Uafgjort!' : 'Vinder!'
 
@@ -169,7 +169,9 @@ function Winners({ winners, score, headline, words }: { winners: Team[]; score: 
             </span>
           ))
         ) : (
-          <span className="text-[116px] neon-pink">{headline}</span>
+          <span className="neon-pink" style={{ fontSize: Math.min(116, Math.floor(1900 / headline.length)) }}>
+            {headline}
+          </span>
         )}
       </motion.div>
       <div className="flex flex-wrap items-start justify-center gap-x-10 gap-y-5">

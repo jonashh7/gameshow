@@ -67,6 +67,10 @@ export type Snapshot = {
   /** Showets titel, vises på venteskærmen. */
   title: string
   subtitle: string
+  /** Sidste tekst i vinderfejringen. */
+  endText: string
+  /** En låst quiz kan ses, men ikke ændres. Databasen håndhæver det samme. */
+  locked: boolean
   teams: Team[]
   events: ScoreEvent[]
   live: LiveState
@@ -80,7 +84,7 @@ export type Mutation =
   | { type: 'score.reset' }
   /** Genstart quizzen: alle point og skærmstatus nulstilles. Holdene beholdes, hvis keepTeams. */
   | { type: 'show.restart'; keepTeams: boolean }
-  | { type: 'show.rename'; title: string; subtitle: string }
+  | { type: 'show.rename'; title: string; subtitle: string; endText: string }
   | { type: 'live.set'; patch: Partial<Omit<LiveState, 'version'>> }
 
 export const initialLive = (): LiveState => ({
@@ -108,11 +112,14 @@ export const canSignUp = (l: LiveState) => l.signupOpen && !l.isLive
 
 export const DEFAULT_TITLE = "Jonas's store nytårs quiz 2026"
 export const DEFAULT_SUBTITLE = 'elsker alle Rasmus?'
+export const DEFAULT_END_TEXT = 'Godt nytår!'
 
 export const emptySnapshot = (showId: string): Snapshot => ({
   showId,
   title: DEFAULT_TITLE,
   subtitle: DEFAULT_SUBTITLE,
+  endText: DEFAULT_END_TEXT,
+  locked: false,
   teams: [],
   events: [],
   live: initialLive(),

@@ -20,7 +20,7 @@ export function ContentPage() {
 }
 
 function ContentEditor({ showId }: { showId: string }) {
-  const { content, load, loading, error, saveRounds, replace } = useContent()
+  const { content, load, loading, error, locked, saveRounds, replace } = useContent()
   const fileRef = useRef<HTMLInputElement>(null)
   const [importError, setImportError] = useState<string | null>(null)
 
@@ -44,6 +44,15 @@ function ContentEditor({ showId }: { showId: string }) {
         config: {},
       },
     ])
+
+  if (locked)
+    return (
+      <div className="mx-auto flex max-w-4xl flex-col gap-4 p-6">
+        <h1 className="text-2xl font-black">Quizzen er låst</h1>
+        <p className="text-white/70">Spørgsmålene kan ikke rettes. Kopiér quizzen på forsiden, og ret i kopien, eller lås den op samme sted.</p>
+        <Link to="/" className="btn tone c-slate">Forside</Link>
+      </div>
+    )
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4 p-3 pb-24 sm:p-6">
