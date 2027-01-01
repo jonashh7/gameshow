@@ -1,3 +1,4 @@
+import { isWrestling } from '../../core/belt'
 import { Copy, Lock, LockOpen, Pencil, Radio, SlidersHorizontal, Tv } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
@@ -64,7 +65,7 @@ function Shows({ ownerId }: { ownerId: string }) {
           <section key={s.id} className={`card flex flex-col gap-3 ${active ? 'border-neon-cyan!' : ''}`}>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h2 className="text-xl leading-tight font-black">{s.title}</h2>
+                <h2 className="text-xl leading-tight font-black">{s.title}{isWrestling(s.id) && <span className="ml-2 inline-block rounded bg-[#c1121f] px-2 py-0.5 align-middle text-xs text-white">BODYSLAM EDITION</span>}</h2>
                 {s.subtitle && <p className="text-sm text-white/60">{s.subtitle}</p>}
               </div>
               <div className="flex shrink-0 gap-1 text-xs font-bold">
