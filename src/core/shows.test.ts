@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resultOf, slug } from './shows'
+import { resultOf, showLabel, slug } from './shows'
 import { emptySnapshot, type Snapshot } from './types'
 
 const snapshot = (): Snapshot => ({
@@ -23,6 +23,14 @@ describe('resultOf', () => {
     expect(r.history.map((h) => h.team)).toEqual(['A', 'B'])
   })
   it('er tom uden point', () => expect(resultOf({ ...snapshot(), events: [] })).toBeNull())
+})
+
+describe('showLabel', () => {
+  it('skelner mellem en quiz og dens Body Slam-udgave', () => {
+    const show = { id: 'nytaar-2026', title: 'Nytårsquiz', subtitle: '', locked: true }
+    expect(showLabel(show)).toBe('Låst · Nytårsquiz')
+    expect(showLabel({ ...show, id: 'body-slam-2027', locked: false })).toBe('BODYSLAM EDITION · Nytårsquiz')
+  })
 })
 
 describe('slug', () => {

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router'
 import { loadSealed } from '../../core/sealedVideo'
 import { JINGLE_INTROS } from '../../core/music'
 import { useShow } from '../../core/store'
@@ -20,8 +19,7 @@ import { Stage } from './Stage'
 import { useWakeLock } from '../useWakeLock'
 
 /** Deltagerskærmen. Viser KUN det, hosten har sendt live. Ingen knapper, ingen svar. */
-export function ScreenPage() {
-  const { showId = '' } = useParams()
+export function ScreenPage({ showId }: { showId: string }) {
   const connect = useShow((s) => s.connect)
 
   // Hent sangene og tegn introerne med det samme, så de er klar, når hosten skal bruge dem.
@@ -45,7 +43,7 @@ export function ScreenPage() {
 
   return (
     <Stage>
-      <ScreenView showId={showId} />
+      <ScreenView key={showId} showId={showId} />
       <BackgroundMusic />
       <FrameMeter />
 

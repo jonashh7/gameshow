@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { fetchActiveShow } from '../../core/shows'
 import { supabase } from '../../core/supabase'
+import { useActiveShow } from '../../core/useActiveShow'
 import { followPhoneQuestion, type PhoneQuestion } from '../../core/sync/remote'
 
 const MAX_LENGTH = 200
@@ -18,22 +18,13 @@ export function AnswerPage() {
   useEffect(() => {
     document.title = 'Jeres svar'
   }, [])
+  // QR-koden er kort og uden quizzens navn, så siden følger den aktive quiz.
+  const [showId] = useActiveShow()
   useEffect(() => {
-    const db = supabase
-    if (!db) return
-    // QR-koden er kort og uden quizzens navn, så siden følger den aktive quiz.
-    let stop: (() => void) | undefined
-    let gone = false
-    void fetchActiveShow(db).then((showId) => {
-      if (gone) return
-      // Samme spørgsmål igen må ikke tegne noget om, mens der skrives.
-      stop = followPhoneQuestion(db, showId, (q) => setQuestion((old) => (old.id === q.id && old.kind === q.kind ? old : q)))
-    })
-    return () => {
-      gone = true
-      stop?.()
-    }
-  }, [])
+    if (!supabase || !showId) return
+    // Samme spørgsmål igen må ikke tegne noget om, mens der skrives.
+    return followPhoneQuestion(supabase, showId, (q) => setQuestion((old) => (old.id === q.id && old.kind === q.kind ? old : q)))
+  }, [showId])
 
   // Et nyt spørgsmål begynder med et tomt skilt.
   return question.kind === 'yesno' ? <YesNo key={question.id} /> : <Written key={question.id} />

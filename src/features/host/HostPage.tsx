@@ -7,7 +7,8 @@ import { supabase } from '../../core/supabase'
 import { createShow } from '../../core/sync/remote'
 import { DEFAULT_SUBTITLE, DEFAULT_TITLE } from '../../core/types'
 import { useHostAuth } from '../../core/useHostAuth'
-import { ActiveNotice } from './ActiveNotice'
+import { useActiveShow } from '../../core/useActiveShow'
+import { ActiveShow } from './ActiveShow'
 import { LockedPanel } from './LockedPanel'
 import { HistoryPanel } from './HistoryPanel'
 import { ScreenPanel } from './ScreenPanel'
@@ -40,7 +41,7 @@ export function HostPage() {
 
   if (loading) return null
   if (needsLogin) return <LoginForm />
-  return <HostPanel showId={showId} />
+  return <HostPanel key={showId} showId={showId} />
 }
 
 function HostPanel({ showId }: { showId: string }) {
@@ -59,6 +60,8 @@ function HostPanel({ showId }: { showId: string }) {
   useEffect(() => {
     void loadContent(showId)
   }, [loadContent, showId])
+  const [active, setActive] = useActiveShow()
+  const activeShow = <ActiveShow showId={showId} active={active} onActive={setActive} />
   useShortcuts()
   useStepTracker(showId)
   useWakeLock(live.isLive && !locked)
@@ -74,7 +77,7 @@ function HostPanel({ showId }: { showId: string }) {
         {/* Skærmen åbnes på computeren. På telefon og tablet ville den bare lægge sig oven på panelet. */}
         <button
           className="btn tone c-cyan hidden min-h-10 text-sm sm:inline-flex pointer-coarse:hidden"
-          onClick={() => window.open(`${import.meta.env.BASE_URL}screen/${showId}`, `screen-${showId}`, 'popup,width=1280,height=720')}
+          onClick={() => window.open(import.meta.env.BASE_URL + (active === showId ? 'tv' : `screen/${showId}`), `screen-${active === showId ? 'tv' : showId}`, 'popup,width=1280,height=720')}
         >
           <Tv size={18} /> Åbn skærm
         </button>
@@ -88,13 +91,15 @@ function HostPanel({ showId }: { showId: string }) {
 
       {contentError && <div className="rounded-xl bg-red-900/60 p-3 text-sm">Indhold: {contentError}</div>}
 
+      {/* Under showet ligger valget i opsætningen, så skærmen ikke skiftes ved et uheld. */}
+      {(!live.isLive || locked || (active !== null && active !== showId)) && activeShow}
+
       {!showExists ? (
         <CreateShow showId={showId} />
       ) : locked ? (
         <LockedPanel />
       ) : (
         <>
-          <ActiveNotice key={showId} showId={showId} />
           {/* Næste øverst, det, der sker lige nu, i midten, og point og nødknapper nederst. Resten er reserve. */}
           <NextButton />
           {/* Med fingrene skal pointene altid ligge samme sted: nederst på skærmen. */}
@@ -112,6 +117,7 @@ function HostPanel({ showId }: { showId: string }) {
             </div>
           </Fold>
           <Fold title="Opsætning og historik" icon={Settings}>
+            {live.isLive && active === showId && <div className="mb-4">{activeShow}</div>}
             <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
               <SettingsPanel />
               <div className="flex min-w-0 flex-col gap-4">
