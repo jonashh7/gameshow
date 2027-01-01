@@ -7,6 +7,8 @@ import { supabase } from '../../core/supabase'
 import { createShow } from '../../core/sync/remote'
 import { DEFAULT_SUBTITLE, DEFAULT_TITLE } from '../../core/types'
 import { useHostAuth } from '../../core/useHostAuth'
+import { ActiveNotice } from './ActiveNotice'
+import { LockedPanel } from './LockedPanel'
 import { HistoryPanel } from './HistoryPanel'
 import { ScreenPanel } from './ScreenPanel'
 import { LoginForm } from './LoginForm'
@@ -45,6 +47,7 @@ function HostPanel({ showId }: { showId: string }) {
   const connect = useShow((s) => s.connect)
   const showExists = useShow((s) => s.showExists)
   const status = useShow((s) => s.status)
+  const locked = useShow((s) => s.snapshot.locked)
   const pending = useShow((s) => s.pending)
   const live = useShow((s) => s.snapshot.live)
   const lastError = useShow((s) => s.lastError)
@@ -58,7 +61,7 @@ function HostPanel({ showId }: { showId: string }) {
   }, [loadContent, showId])
   useShortcuts()
   useStepTracker(showId)
-  useWakeLock(live.isLive)
+  useWakeLock(live.isLive && !locked)
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-2 p-2 pb-10 sm:gap-3 sm:px-6 sm:py-3" data-host>
@@ -87,8 +90,11 @@ function HostPanel({ showId }: { showId: string }) {
 
       {!showExists ? (
         <CreateShow showId={showId} />
+      ) : locked ? (
+        <LockedPanel />
       ) : (
         <>
+          <ActiveNotice key={showId} showId={showId} />
           {/* Næste øverst, det, der sker lige nu, i midten, og point og nødknapper nederst. Resten er reserve. */}
           <NextButton />
           {/* Med fingrene skal pointene altid ligge samme sted: nederst på skærmen. */}

@@ -33,7 +33,7 @@ export function reduce(s: Snapshot, m: Mutation): Snapshot {
     case 'score.reset':
       return { ...s, events: [] }
     case 'show.rename':
-      return { ...s, title: m.title, subtitle: m.subtitle }
+      return { ...s, title: m.title, subtitle: m.subtitle, endText: m.endText }
     case 'live.set':
       return { ...s, live: { ...s.live, ...m.patch, version: s.live.version + 1 } }
   }

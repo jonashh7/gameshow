@@ -169,6 +169,7 @@ export const useShow = create<ShowStore>((set, get) => {
     },
 
     dispatch: (m) => {
+      if (get().snapshot.locked) return
       const next = reduce(get().snapshot, m)
       accept(next)
       publish?.(next)

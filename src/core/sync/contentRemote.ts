@@ -83,14 +83,16 @@ const questionToRow = (showId: string, q: Question): QuestionRow => ({
   phone_answer: q.phoneAnswer ?? false,
 })
 
-export async function fetchContent(db: SupabaseClient, showId: string): Promise<Content> {
-  const [rounds, questions] = await Promise.all([
+export async function fetchContent(db: SupabaseClient, showId: string): Promise<Content & { locked: boolean }> {
+  const [rounds, questions, show] = await Promise.all([
     db.from('rounds').select('*').eq('show_id', showId).order('sort'),
     db.from('questions').select('*').eq('show_id', showId).order('sort'),
+    db.from('shows').select('locked').eq('id', showId).maybeSingle(),
   ])
   return {
     rounds: (check(rounds) as RoundRow[]).map(roundFromRow),
     questions: (check(questions) as QuestionRow[]).map(questionFromRow),
+    locked: check(show)?.locked ?? false,
   }
 }
 

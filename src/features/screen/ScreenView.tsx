@@ -25,7 +25,7 @@ import { WinnerScene } from './WinnerScene'
 
 /** Alt, deltagerskærmen viser lige nu. */
 export function ScreenView({ showId }: { showId: string }) {
-  const { teams, events, title } = useShow((s) => s.snapshot)
+  const { teams, events, title, endText } = useShow((s) => s.snapshot)
   const live = useScreenLive()
   useEffect(() => loadPhotos(teams), [teams])
   const introOver = useIntroOver(live.scene === 'intro' ? live.introStartedAt : null)
@@ -57,7 +57,7 @@ export function ScreenView({ showId }: { showId: string }) {
           {scene === 'scoreboard' && secret && <SecretScores teams={teams} />}
           {scene === 'scoreboard' && !secret && <ScoreboardScene startedAt={teams.length > 1 ? live.corksAt : null} teams={teams} events={events} />}
           {scene === 'wheel' && <WheelScene wheel={live.wheel} teams={teams} />}
-          {scene === 'winner' && <WinnerScene key={live.winnerAt} startedAt={live.winnerAt ?? 0} teams={teams} events={events} />}
+          {scene === 'winner' && <WinnerScene key={live.winnerAt} startedAt={live.winnerAt ?? 0} teams={teams} events={events} endText={endText} />}
           {scene === 'content' && <ContentScene content={live.content} teams={teams} />}
         </motion.div>
       </AnimatePresence>

@@ -78,7 +78,7 @@ export function nextAction(input: NextInput): NextAction {
         return { label: 'Spring introen over', hint: 'Introen spiller', color: 'slate', run: { do: 'map' } }
       return toStop(input, live.progress + 1)
     case 'winner':
-      return wait('Showet er slut', 'Godt nytår!')
+      return wait('Showet er slut', 'Tak for i aften!')
     case 'wheel':
       return onWheel(input)
     case 'scoreboard':
@@ -91,7 +91,7 @@ export function nextAction(input: NextInput): NextAction {
 /** Videre til et felt på spillepladen. */
 function toStop({ content }: NextInput, index: number): NextAction {
   const stop = route(content.rounds)[index]
-  if (!stop) return wait('Showet er slut', 'Godt nytår!')
+  if (!stop) return wait('Showet er slut', 'Tak for i aften!')
   if (stop.art === 'winner') return { label: 'Kår vinderen', hint: 'Tjek pointene først', color: 'orange', run: { do: 'winner', stop: index } }
   const beyond = route(content.rounds)[index + 1]
   if (stop.art === 'chance' && beyond?.round)

@@ -12,6 +12,7 @@ import { isVar, verdictOf, type Verdict } from '../../core/varCheck'
 import { useIntroOver } from '../../core/useIntroOver'
 import { formatTimer, useTimerLeft } from '../../core/useTimerLeft'
 import { accuse, crownTask, currentLiveQuestion, findTiebreak, decideVar, goToStep, markWrong, mediaControl, popCorks, roundNumber, routeNow, setQr, setTurn, showTiebreak, showTimer, teamOrder, toggleHardCard, toggleTimer } from './liveContent'
+import { SaveResult } from '../results/SaveResult'
 import { usePrepared } from './prepared'
 import { PerksPicker } from './PerksPicker'
 import { Note, QuestionDetails } from './QuestionDetails'
@@ -90,7 +91,7 @@ function Now({ round }: { round?: Round }) {
   if (isVar(live.scene)) return <VarPanel verdict={verdictOf(live.scene)} />
   if (live.scene === 'intro' && introOver) return <Rules />
   if (live.scene === 'intro') return <Stage title="Introen"><Text>Når sangen er slut, kommer spillepladen frem, så du kan forklare reglerne.</Text></Stage>
-  if (live.scene === 'winner') return <Stage title="Vinderen kåres 🏆" />
+  if (live.scene === 'winner') return <Stage title="Vinderen kåres 🏆"><SaveResult /></Stage>
   if (live.scene === 'waiting') return <Stage title="Venteskærmen er fremme" />
   if (live.scene === 'scoreboard') return <Stage title="Stillingen er fremme"><Text>Fortæl, hvem der fører. Mangler et hold point, kan du give dem nu.</Text><CorksButton /><TiebreakButton /></Stage>
 
