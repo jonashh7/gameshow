@@ -72,7 +72,7 @@ export function QuizList({ ownerId, showId, onSwitch }: { ownerId: string; showI
               </div>
             </div>
             {!active && <button className="btn tone c-green" onClick={() => (isLive ? setSwitching(s) : void switchTo(s.id))}><Radio size={18} /> Skift til denne</button>}
-            <div className="grid grid-cols-3 gap-2">
+            <div className="flex gap-2 *:grow">
               {!s.locked && <Link to={`/host/${s.id}/indhold`} className="btn tone c-blue gap-1.5 px-2! text-sm whitespace-nowrap"><Pencil size={16} className="shrink-0" /> Spørgsmål</Link>}
               <button className="btn tone c-slate gap-1.5 px-2! text-sm whitespace-nowrap" onClick={() => setCopying(s)}><Copy size={18} /> Kopiér</button>
               {s.locked ? (
